@@ -4,6 +4,35 @@ import {defineConfig} from 'vitepress';
 // (decided with the user 2026-10-27); always with a leading and a trailing slash.
 const base = ('/' + (process.env.HAKKAS_MANUAL_BASE ?? '/hakkas/user-manual/') + '/').replace(/\/+/g, '/');
 
+// HAKKAS_MANUAL_SITE=currentmakers builds the manual as a part of currentmakers.com (the user's
+// request 2026-11-15): the site's logo, its navigation and its dark look (theme/currentmakers.css).
+// The site's pages are at HAKKAS_MANUAL_SITE_URL (default https://currentmakers.com), so that a
+// test build can point at a local copy. Without it, the manual is plain VitePress.
+const currentMakers = process.env.HAKKAS_MANUAL_SITE === 'currentmakers';
+const siteUrl = (process.env.HAKKAS_MANUAL_SITE_URL ?? 'https://currentmakers.com').replace(/\/+$/, '');
+const siteLink = (text: string, path: string) => ({text, link: siteUrl + path, target: '_self', rel: ''});
+const currentMakersConfig = {
+    appearance: 'force-dark' as const,
+    head: [
+        ['script', {}, "document.documentElement.classList.add('cm-site')"],
+        ['link', {rel: 'icon', href: siteUrl + '/favicon.ico'}],
+    ] as [string, Record<string, string>, string?][],
+    themeConfig: {
+        logo: siteUrl + '/logo_no-text.svg',
+        logoLink: siteUrl + '/',
+        siteTitle: 'CurrentMakers',
+        nav: [
+            siteLink('Home', '/'),
+            siteLink('Products', '/products/'),
+            siteLink('Software', '/software/'),
+            siteLink('Hakkas', '/software/hakkas/'),
+            {text: "User's Manual", link: '/'},
+            siteLink('Shop', '/products/catalog/'),
+            siteLink('Contact', '/contact/'),
+        ],
+    },
+};
+
 // The hakkas User's Manual (plan Section U): the outline decided with the user on 2026-10-27,
 // one page per chapter, grouped by part.
 export default defineConfig({
@@ -13,7 +42,9 @@ export default defineConfig({
     base,
     cleanUrls: true,
     lastUpdated: false,
+    ...(currentMakers ? {appearance: currentMakersConfig.appearance, head: currentMakersConfig.head} : {}),
     themeConfig: {
+        ...(currentMakers ? currentMakersConfig.themeConfig : {}),
         search: {provider: 'local'},
         outline: {level: [2, 3], label: 'In this chapter'},
         docFooter: {prev: 'Previous', next: 'Next'},

@@ -1232,6 +1232,12 @@ missing.
   registered types; descriptions and ports from `hakkas describe type`; short user notes per type
   kept in the script. Diagram `sr-latch.svg`. Found while writing Chapter 16: the bindings file
   form in `README.md` and 05 §2.3 still named block ports (before task 70); corrected.
+- [x] **U9. The manual on currentmakers.com** (the user's request 2026-11-15): under
+  `/software/hakkas/manual/`, next to the site's Hakkas page. `npm run build:currentmakers`
+  (`HAKKAS_MANUAL_SITE=currentmakers`) gives it the site's logo, navigation and dark slate and
+  emerald look (`.vitepress/theme/currentmakers.css`, only under `html.cm-site`); the plain build
+  is unchanged. The site's server builds it from this repository (the infrastructure's `site_cm`
+  Ansible role) and Apache serves it as static files.
 
 ## Known issues (noted 2026-10-25, to evaluate later; not critical)
 

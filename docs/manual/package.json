@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vitepress dev",
     "build": "vitepress build",
+    "build:currentmakers": "HAKKAS_MANUAL_SITE=currentmakers HAKKAS_MANUAL_BASE=/software/hakkas/manual/ vitepress build",
     "preview": "vitepress preview",
     "reference": "node scripts/block-types.mjs"
   },
