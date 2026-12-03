@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright CurrentMakers
+
+menuconfig HAKKAS
+	bool "Hakkas flow-based programming runtime"
+	depends on NETWORKING && NET_SOCKETS && NET_TCP
+	depends on FILE_SYSTEM
+	depends on CSPRNG_ENABLED
+	select ZVFS_EVENTFD
+	select REQUIRES_FLOAT_PRINTF
+	help
+	  The Hakkas engine (portable core) with its Zephyr platform layer.
+	  The application creates and runs the engine through hakkas.h, for
+	  example with hakkas_zephyr_run() (platform/zephyr/zephyr_host.h).
+
+if HAKKAS
+
+config HAKKAS_WS_OUT_BUFFER_SIZE
+	int "Outgoing buffer per WebSocket connection (bytes)"
+	default 16384
+	range 1024 1048576
+	help
+	  WS_OUT_BUFFER_SIZE (02 §0, "Outgoing buffer"): allocated for each
+	  upgraded WebSocket connection, so the RAM cost is this times
+	  max_connections. A graph:connect snapshot must fit in it.
+
+config HAKKAS_HTTP_HEAD_MAX
+	int "Request head buffer per HTTP connection (bytes)"
+	default 4096
+	range 1024 8192
+	help
+	  HTTP_HEAD_MAX: the request head limit of the web server and of the
+	  WebSocket upgrade (a larger head is refused with 431). Each open
+	  connection holds this buffer, and a browser keeps up to 6
+	  connections to the web server, so it is sized for the MCU's heap;
+	  a browser's request head to the device is well under 1 KiB.
+
+config HAKKAS_WEB_OUT_CAP
+	int "Outgoing buffer per web server connection (bytes)"
+	default 4096
+	range 1024 65536
+	help
+	  WEB_OUT_CAP: the web server streams each file through it.
+
+config HAKKAS_QUEUE_CAPACITY
+	int "Entries of the engine's work queue"
+	default 256
+	range 16 4096
+	help
+	  HAKKAS_QUEUE_CAPACITY (01 §3.2 item 9): a fixed array inside the
+	  engine, 40 bytes per entry on a 32-bit MCU (the POSIX default of
+	  1024 takes 40 KiB of heap at idle). A full queue drops its oldest
+	  entry, counted and logged.
+
+config HAKKAS_OPEN_FILES
+	int "Files open at once for streaming reads"
+	default 4
+	range 1 32
+	help
+	  The PAL's table of open files (pal_file_open), used by the web
+	  server for its assets. The file system needs room for these plus
+	  the files the rest of the application opens
+	  (CONFIG_FS_LITTLEFS_NUM_FILES).
+
+config HAKKAS_HANDOFF_CAPACITY
+	int "Entries of the cross-context handoff"
+	default 64
+	range 1 1024
+
+endif

@@ -112,6 +112,17 @@ set(HAKKAS_POSIX_PAL_SOURCES
   ${HAKKAS_SOURCE_ROOT}/platform/posix/wakeup.c
 )
 
+# The Zephyr PAL implementation (plan task 25), compiled by the Zephyr module
+# (zephyr/CMakeLists.txt) together with the core sources.
+set(HAKKAS_ZEPHYR_PAL_SOURCES
+  ${HAKKAS_SOURCE_ROOT}/platform/zephyr/log_console.c
+  ${HAKKAS_SOURCE_ROOT}/platform/zephyr/pal.c
+  ${HAKKAS_SOURCE_ROOT}/platform/zephyr/socket.c
+  ${HAKKAS_SOURCE_ROOT}/platform/zephyr/storage.c
+  ${HAKKAS_SOURCE_ROOT}/platform/zephyr/wakeup.c
+  ${HAKKAS_SOURCE_ROOT}/platform/zephyr/zephyr_host.c
+)
+
 # The POSIX command line (05 §1.2): the hakkas_cli_posix library, linked by
 # the runtime and by its tests.
 set(HAKKAS_POSIX_CLI_SOURCES

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright CurrentMakers
+#
+# Hakkas as a Zephyr module (plan task 25): the portable core plus the Zephyr
+# PAL (src/platform/zephyr/), enabled with CONFIG_HAKKAS. The host
+# application (colibri-runtime) starts the engine.
+name: hakkas
+build:
+  cmake: zephyr
+  kconfig: zephyr/Kconfig

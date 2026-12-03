@@ -1,8 +1,8 @@
 # Hakkas
 
 A flow-based-programming runtime in C. The portable core runs on any hosted C toolchain; the
-POSIX runtime runs it on Linux (x86_64 desktop, Raspberry Pi), and a Zephyr port will run it on
-MCUs. The design lives in [`specifications/`](specifications/00-README.md).
+POSIX runtime runs it on Linux (x86_64 desktop, Raspberry Pi), and the Zephyr port runs it on
+MCUs (a Zephyr module, see "Zephyr" below). The design lives in [`specifications/`](specifications/00-README.md).
 
 ## Layout
 
@@ -235,9 +235,21 @@ interface is `#include "hakkas.h"` (`src/hakkas.h`, 02 §6): create the runtime 
 inputs and outputs implements the environment interface of `src/hakkas_env.h` (04 §0) and hands
 it to `hakkas_create` (`HakkasParams.environment`). As a
 subproject, only the core library is built by default. A port with its own build integration,
-such as the future Zephyr module, can instead include `cmake/HakkasSources.cmake` and compile
+such as the Zephyr module, can instead include `cmake/HakkasSources.cmake` and compile
 `HAKKAS_CORE_SOURCES` and `HAKKAS_THIRD_PARTY_SOURCES` (with the matching include directories
 and definitions) with its own toolchain and flags.
+
+## Zephyr
+
+The repository is also a Zephyr module (`zephyr/module.yml`): in a west workspace that lists it,
+`CONFIG_HAKKAS=y` builds the core with the Zephyr PAL (`src/platform/zephyr/`) into the
+application. The application is the host: it mounts the file systems, registers a log sink
+(`platform/zephyr/log_console.h`) and calls `hakkas_zephyr_config`, `hakkas_zephyr_net_up` and
+`hakkas_zephyr_run` (`platform/zephyr/zephyr_host.h`) on a thread of its own, about 16 KiB of
+stack. It needs networking with TCP sockets, a file system and a hardware entropy source
+(`zephyr/Kconfig`). Defaults on the device (05 §1.3): configuration and users in
+`/carrier/config`, processes in `/carrier`, the frontend (gzipped files are enough) in
+`/mcu/web`. The Colibri firmware (colibri-runtime) is the reference host.
 
 ## CLion
 

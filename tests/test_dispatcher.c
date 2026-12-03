@@ -1206,33 +1206,61 @@ static void test_bursts(void)
 	conn_open(&f);
 	const char *s = login_as(&f, USER_ROLE_VIEWER);
 	size_t types = block_types_count();
-	/* Does not fit now, the buffer holds data: deferred to drained. */
+	/* Streamed (02 §1.2 "Bursts"): as many whole messages as fit now, the
+	 * buffer holding data, and the rest at on_drained. */
+	f.consume = true;
 	f.space = 2000;
 	f.pending = 100;
-	command(&f, "component", "list", "{}", s);
-	CHECK(f.count == 0 && !f.closed);
 	command(&f, "runtime", "getruntime", "{}", s);
-	CHECK(f.count == 0 && !f.closed);
-	/* Another reply meanwhile goes out at once. */
+	size_t first = f.count;
+	CHECK(first > 0 && first < types + 3 && !f.closed);
+	CHECK(strstr(msg(&f, 0), "\"command\":\"runtime\"") != NULL);
+	/* Another reply meanwhile goes out at once, between the messages. */
+	f.space = 2000;
 	command(&f, "trace", "stop", "{'graph':'g'}", s);
-	CHECK(f.count == 1);
+	CHECK(f.count == first + 1);
+	/* Drained: the rest of the reply, then the status broadcast. */
+	f.space = 1u << 20;
+	f.pending = 0;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == types + 4 && !f.closed);
+	size_t components = 0;
+	for (size_t i = 0; i < f.count; i++) {
+		if (strstr(msg(&f, i), "\"command\":\"component\"") != NULL)
+			components++;
+	}
+	CHECK(components == types);
+	CHECK(strstr(msg(&f, types + 2), "componentsready") != NULL);
+	CHECK(strstr(msg(&f, types + 3), "\"command\":\"status\"") != NULL);
+	clear(&f);
+	protocol_conn_drained(f.pc); /* nothing pending */
+	CHECK(f.count == 0);
+	/* component:list streams the same way; a new one replaces one still
+	 * streaming. */
+	f.space = 1500;
+	f.pending = 100;
+	command(&f, "component", "list", "{}", s);
+	CHECK(f.count > 0 && f.count < types + 1);
+	clear(&f);
+	f.space = 1500;
+	command(&f, "component", "list", "{}", s);
+	CHECK(f.count > 0 && strstr(msg(&f, 0), "\"command\":\"component\"") != NULL);
 	clear(&f);
 	f.space = 1u << 20;
 	f.pending = 0;
 	protocol_conn_drained(f.pc);
-	CHECK(f.count == (types + 3) + (types + 1));
-	CHECK(strstr(msg(&f, 0), "\"command\":\"runtime\"") != NULL);
-	CHECK(strstr(msg(&f, types + 1), "componentsready") != NULL);
-	CHECK(strstr(msg(&f, types + 2), "\"command\":\"status\"") != NULL);
-	CHECK(strstr(msg(&f, types + 3), "\"command\":\"component\"") != NULL);
+	CHECK(f.count > 0 && strstr(msg(&f, f.count - 1), "componentsready") != NULL);
 	clear(&f);
-	protocol_conn_drained(f.pc); /* nothing pending */
-	CHECK(f.count == 0);
-	/* Does not fit an empty buffer: "Reply too large". */
-	f.space = 2000;
+	/* A single message that does not fit even an empty buffer: "Reply too
+	 * large", and the reply ends. */
+	f.consume = false;
+	f.space = 150;
 	command(&f, "component", "list", "{}", s);
 	expect_error(&f, "Reply too large");
 	CHECK(!f.closed);
+	f.space = 1u << 20;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 0);
 	/* A broadcast that does not fit closes the connection (02 §0). */
 	f.space = 20;
 	CHECK(graphs_new_graph(&gs, "g2", NULL, NULL, NULL, NULL, NULL) == GRAPH_OK);
@@ -2631,22 +2659,27 @@ static void test_data_reserve(void)
 	protocol_conn_drained(f.pc);
 	CHECK(f.count == 0);
 
-	/* A deferred burst goes first: values wait for it even when they would
-	 * fit, then follow it at the drain. */
+	/* A streamed burst waiting for the drain goes first: values wait for
+	 * it even when they would fit, then follow it at the drain. */
 	size_t types = block_types_count();
-	f.capacity = f.space = 2000;
+	f.consume = true;
+	f.capacity = 1u << 20;
+	f.space = 2000;
 	f.pending = 100;
 	command(&f, "component", "list", "{}", s);
-	CHECK(f.count == 0);
-	f.capacity = f.space = 1u << 20;
+	size_t first = f.count;
+	CHECK(first > 0 && first < types + 1);
+	f.space = 1u << 20;
 	set_initial("n1", "in1", 5);
 	set_initial("n1", "in1", 6);
-	CHECK(f.count == 0 && !f.closed);
+	CHECK(f.count == first && !f.closed);
 	f.pending = 0;
 	protocol_conn_drained(f.pc);
 	CHECK(f.count == types + 2);
 	CHECK(strstr(msg(&f, types), "componentsready") != NULL);
 	CHECK(json_equal(msg(&f, types + 1), data_json("g1", "a", "b", "n1", "in1", "6")));
+	f.consume = false;
+	f.capacity = f.space = 1u << 20;
 	clear(&f);
 	/* Afterwards values go out at once again. */
 	set_initial("n1", "in1", 7);

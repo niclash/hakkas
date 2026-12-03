@@ -690,7 +690,7 @@ static void test_handshake(void)
 	CHECK(ws_server_conn_count(server) == 1);
 	CHECK_STREQ(ws_peer(ev.conn)->addr, "127.0.0.1");
 	/* The out buffer grew on the upgrade. */
-	CHECK(ws_send_space(ev.conn) == WS_OUT_CAP - 4);
+	CHECK(ws_send_space(ev.conn) == WS_OUT_BUFFER_SIZE - 4);
 	send_text(&cl, "hello");
 	expect_text(&cl, "hello", 5);
 

@@ -58,12 +58,12 @@
  *    silently). All of them are checked by one tick hook.
  *  - Outgoing buffer (01 §3.2.1, §4): during the handshake a connection has
  *    WS_HANDSHAKE_OUT_CAP bytes; on the upgrade it grows to out_cap
- *    (WS_OUT_CAP, 64 KiB by default, a per-build override). Every message
+ *    (WS_OUT_BUFFER_SIZE, 64 KiB by default, a per-build override). Every message
  *    sent is framed into it whole; one that does not fit closes the
  *    connection without a close frame (the buffer is full) and on_close
  *    follows. A burst such as the graph:connect snapshot (02 §4.1.1) must
  *    therefore fit the free space (ws_send_space); on_drained tells when
- *    all of it is free. The Zephyr build sets a smaller WS_OUT_CAP (02 §0:
+ *    all of it is free. The Zephyr build sets a smaller WS_OUT_BUFFER_SIZE (02 §0:
  *    its memory cost).
  *  - Fairness: on_readable reads at most WS_READ_BUDGET bytes per iteration.
  *  - Memory per connection: the HTTP head buffer (head_max, HTTP_HEAD_MAX)
@@ -92,8 +92,8 @@
 #include "system/config.h"
 
 /* Defaults; a port's build may define each. */
-#ifndef WS_OUT_CAP
-#define WS_OUT_CAP (64 * 1024) /* outgoing buffer per upgraded connection */
+#ifndef WS_OUT_BUFFER_SIZE
+#define WS_OUT_BUFFER_SIZE (64 * 1024) /* outgoing buffer per upgraded connection */
 #endif
 #ifndef WS_PENDING_MAX
 #define WS_PENDING_MAX 4 /* connections in the handshake beyond max_connections */
@@ -111,7 +111,7 @@
 #define WS_MSG_KEEP 4096
 
 /* The smallest out_cap: a close frame, a pong, a small message. */
-#define WS_OUT_CAP_MIN 1024
+#define WS_OUT_BUFFER_SIZE_MIN 1024
 
 typedef struct WsServer WsServer;
 typedef struct WsConn WsConn;
@@ -146,7 +146,7 @@ typedef struct {
 	/* Extra Origin values accepted (copied). */
 	const char *const *allowed_origins;
 	size_t allowed_origin_count;
-	size_t out_cap;	 /* >= WS_OUT_CAP_MIN */
+	size_t out_cap;	 /* >= WS_OUT_BUFFER_SIZE_MIN */
 	size_t head_max; /* > 0 */
 	uint32_t handshake_timeout_ms;
 	uint32_t ping_interval_ms; /* 0: never ping */

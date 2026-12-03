@@ -12,7 +12,7 @@ Read `specifications/` before designing or changing anything, in this order: `00
 
 ## Rules that must not be broken
 
-- **Portable core**: no Zephyr or POSIX headers outside `src/platform/<port>/` (`posix/`, later `zephyr/`). Everything else talks only to the PAL (`01` §0), so the full system, including simulated IO, runs on a desktop.
+- **Portable core**: no Zephyr or POSIX headers outside `src/platform/<port>/` (`posix/`, `zephyr/`). Everything else talks only to the PAL (`01` §0), so the full system, including simulated IO, runs on a desktop.
 - **The engine is the single source of truth** (`02` §1.1): the UI never updates its own view. Commands go to the engine, which applies or refuses each one and broadcasts the resulting events to every subscribed client, including the sender. Events describe the state that was applied, not the request.
 - **Single-threaded engine with one global FIFO work queue** (`01` §3.2). Timers are core deadlines fired from the engine loop (no PAL timers); IO workers only enqueue and never touch block state.
 - **No fan-in**: an input has at most one source, an edge or an initial. A severed input reverts to its port's default (`01` §2.2).
@@ -23,7 +23,7 @@ Read `specifications/` before designing or changing anything, in this order: `00
 
 ## Building
 
-CMake is the canonical build system. The repository is a plain CMake project with no Zephyr dependency: the portable core library (`hakkas_core`), the POSIX runtime (`hakkas`), and the unit tests. Zephyr integration comes later as a separate layer over the same core sources. See `README.md`.
+CMake is the canonical build system. The repository is a plain CMake project with no Zephyr dependency: the portable core library (`hakkas_core`), the POSIX runtime (`hakkas`), and the unit tests. The Zephyr build is a separate layer over the same core sources: the repository is also a Zephyr module (`zephyr/module.yml`, `zephyr/CMakeLists.txt`, `zephyr/Kconfig`, the PAL in `src/platform/zephyr/`), enabled with `CONFIG_HAKKAS` and hosted by colibri-runtime (plan task 25). See `README.md`.
 
 - `cmake --preset debug && cmake --build --preset debug && ctest --preset debug` (also `clang`, `asan`, `release`)
 - The frontend (`frontend/`, `06`) is built separately: `npm install && npm run build` in `frontend/` gives `frontend/dist`, which a development build's `webdir` defaults to. Its tests: `npm test` (unit) and `npm run test:e2e` (browser + a real engine per test, needs `build/debug/hakkas`; `06` §6).

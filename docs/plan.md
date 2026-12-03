@@ -176,7 +176,7 @@ primitives (01 §6). Task 14 uses `src/system/crypto.h` (`crypto_sha1`, `crypto_
   (subscription from login, unscoped), 05 §4 (mirroring).
 - [x] **18. `graph:*` and `network:*` commands**: every command and broadcast of 02 §3.3–§3.4,
   `graph:connect` snapshot, scoping, `network:edges` live values (02 §4).
-  The snapshot must fit the connection's free outgoing space (`ws_send_space`; `WS_OUT_CAP`,
+  The snapshot must fit the connection's free outgoing space (`ws_send_space`; `WS_OUT_BUFFER_SIZE`,
   64 KiB by default, smaller on the MCU, 02 §0 "Outgoing buffer"): if it does not, wait for
   `on_drained` and generate it then (still atomic). Decide (and record in 02 §4.1.1) the
   answer to a graph whose snapshot exceeds the whole buffer — e.g. a `network:error` instead
@@ -258,7 +258,7 @@ primitives (01 §6). Task 14 uses `src/system/crypto.h` (`crypto_sha1`, `crypto_
   transport (exact payloads, two editors and a viewer, refusals, scoping, snapshot order,
   placeholders, too-large and deferred snapshots, initial encoding, `network:edges`, the users
   file reload); the end-to-end tests should add what only a real socket shows: the snapshot
-  against the real `ws_send_space` with `WS_OUT_CAP` (a graph just under and just over the
+  against the real `ws_send_space` with `WS_OUT_BUFFER_SIZE` (a graph just under and just over the
   buffer: `"Graph too large to send: <id>"`, connection open), the deferred snapshot after a
   burst that filled the buffer (`on_drained`), `network:data` coalescing while the client does
   not read, and a users-file edit while the engine runs (next login).
@@ -592,13 +592,43 @@ primitives (01 §6). Task 14 uses `src/system/crypto.h` (`crypto_sha1`, `crypto_
   manual and bumpless transfer, start in manual, stop/restart, `sample_ms` re-arm and idle,
   skipped ticks, NaN inputs), `test_block_types` (descriptor). Specs: 03 §3 table, §6 intro,
   §6.1 (port table, decisions); 01 §2.3 (`BlockCtx.period_ms`), §3.2 (periodic timers).
-- [ ] **25. Zephyr port** (`src/platform/zephyr/` + Zephyr module) — after phase 3. Set a
-  smaller `WS_OUT_CAP` (e.g. 16 KiB) for the WebSocket connections' outgoing buffers (02 §0,
+- [~] **25. Zephyr port** (`src/platform/zephyr/` + Zephyr module) — after phase 3.
+  **Done 2026-12-03** (running on Colibri MCU6 + Colibri 8 rev B + Comm Ethernet, W5500; the
+  editor logs in, creates processes and connects blocks; no environment yet):
+  - The Zephyr module: `zephyr/module.yml`, `zephyr/CMakeLists.txt` (the same
+    `HakkasSources.cmake` lists, `hakkas_version.h` generated as on POSIX, the third-party
+    headers private to the library) and `zephyr/Kconfig`: `CONFIG_HAKKAS` and the per-build
+    sizes `HAKKAS_WS_OUT_BUFFER_SIZE` (16 KiB), `HAKKAS_HTTP_HEAD_MAX` (4 KiB),
+    `HAKKAS_WEB_OUT_CAP` (4 KiB), `HAKKAS_QUEUE_CAPACITY` (256), `HAKKAS_OPEN_FILES`,
+    `HAKKAS_HANDOFF_CAPACITY`.
+  - The Zephyr PAL in `src/platform/zephyr/`: `pal.c` (k_uptime, the realtime clock,
+    `sys_csrand_get`), `storage.c` (fs_* with `.tmp` + `fs_sync` + `fs_rename`, a fixed
+    table of open files), `socket.c` (zsock_*, non-blocking), `wakeup.c` (a Zephyr eventfd
+    polled with the sockets, a spinlock-protected handoff), `log_console.c` (printk sink).
+  - `zephyr_host.c/.h`, board-agnostic: the 05 §1.3 defaults and `config_load`, IPv4 from
+    the `net.*` keys (DHCPv4 with the lease logged, or a static address), and the engine run
+    like `run daemon`. colibri-runtime (`src/hakkas/hakkas-host.c`) calls them on a 16 KiB
+    thread of its own.
+  - Found on the device: the browser's 6 keep-alive HTTP connections took about 100 KiB of
+    heap with the POSIX buffer sizes (now 4 KiB each on the MCU); the reply after login
+    (about 29 KiB) did not fit the 16 KiB WebSocket buffer, so bursts are now streamed
+    (02 §1.2, decided with the user).
+  - Memory on MCU6: flash 570 KiB of 1 MiB with networking; heap (the C library arena) about
+    140 KiB. Idle (no process, no client) was 63 KiB, 40 KiB of it the work queue's 1024
+    entries; with `HAKKAS_QUEUE_CAPACITY` 256 on Zephyr it is 32 KiB, and a browser session
+    (login, the streamed palette) peaks at 86 KiB.
+  **Still open**: the Colibri environment (colibri-io, slot channels from the EEPROMs);
+  `environment.pictures`; mDNS/DNS-SD and IPv4 link-local (04 §6); SNTP for the wall clock;
+  TLS; a frontend upload path other than MCUmgr. The shell commands of
+  05 §1.3 are not planned: users are provisioned with the POSIX `hakkas user` commands and
+  an MCUmgr upload (decided 2026-12-03).
+  Original scope: set a
+  smaller `WS_OUT_BUFFER_SIZE` (e.g. 16 KiB) for the WebSocket connections' outgoing buffers (02 §0,
   "Outgoing buffer": 64 KiB × `max_connections` is too much SRAM).
   Decided with the user 2026-12-03:
   - The host is **colibri-runtime** (the integration project); no separate Zephyr host app and
     no `native_sim` build (customers test with the POSIX build and the Colibri emulator).
-  - `WS_OUT_CAP` is renamed **`WS_OUT_BUFFER_SIZE`** and becomes a build setting (default
+  - `WS_OUT_CAP` is renamed **`WS_OUT_BUFFER_SIZE`** (done) and becomes a build setting (default
     64 KiB; Kconfig `HAKKAS_WS_OUT_BUFFER_SIZE` on Zephyr, 16 KiB on the MCU). The connection
     limit stays `max_connections` in the configuration file.
   - Users on the device: no default credentials. The users file is made on a PC with the POSIX

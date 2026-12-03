@@ -103,12 +103,14 @@
  * graph); protocol_conn_scope is graph:connect's re-scoping.
  * Each event's message is built once for all connections.
  *
- * Bursts (02 §0 "Outgoing buffer"): the getruntime and component:list
- * replies are sent whole only if they fit the free space (send_space, with
- * PROTO_FRAME_OVERHEAD per message); otherwise the reply is made again on
- * on_drained (protocol_conn_drained), when the buffer is empty. A reply that
- * does not fit even an empty buffer is network:error "Reply too large".
- * Other replies meanwhile may overtake the deferred one.
+ * Bursts (02 §1.2): the getruntime and component:list replies are streamed:
+ * their messages go out one by one, each whole, as long as they fit the free
+ * space (send_space, with PROTO_FRAME_OVERHEAD per message); the rest follows
+ * at on_drained (protocol_conn_drained), so the reply may be larger than the
+ * outgoing buffer. Only a single message that does not fit even an empty
+ * buffer is network:error "Reply too large". Other replies and broadcasts
+ * may come between the stream's messages. The graph:connect snapshot is
+ * still sent whole (02 §4.1.1).
  *
  * Log mirroring (05 §4, 02 §3.3): with log.mirror, a log sink sends each log
  * line, as formatted, to every authenticated connection: network:error

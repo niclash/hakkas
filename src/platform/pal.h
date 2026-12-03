@@ -1,7 +1,7 @@
 /*
  * The Platform Abstraction Layer interface (01 §0): the only functions through
  * which the portable core reaches the platform. Each port implements them
- * once, under src/platform/<port>/ (POSIX now, Zephyr later). This header is
+ * once, under src/platform/<port>/ (posix/, zephyr/). This header is
  * portable: it includes no platform header.
  *
  * Naming: functions are prefixed pal_, the status enum PAL_ / pal_err.

@@ -756,7 +756,7 @@ void ws_server_config_defaults(WsServerConfig *cfg, const char *host, uint16_t p
 		.port = port,
 		.max_connections = CONFIG_DEFAULT_MAX_CONNECTIONS,
 		.max_message_bytes = CONFIG_DEFAULT_MAX_MESSAGE_BYTES,
-		.out_cap = WS_OUT_CAP,
+		.out_cap = WS_OUT_BUFFER_SIZE,
 		.head_max = HTTP_HEAD_MAX,
 		.handshake_timeout_ms = WS_HANDSHAKE_TIMEOUT_MS,
 		.ping_interval_ms = WS_PING_INTERVAL_MS,
@@ -793,7 +793,7 @@ enum pal_err ws_server_open(Loop *loop, const WsServerConfig *cfg, WsServer **ou
 	*out = NULL;
 	if (cfg == NULL || cfg->host == NULL || cfg->max_connections == 0 ||
 	    cfg->max_message_bytes == 0 || cfg->max_message_bytes >= SIZE_MAX / 2 ||
-	    cfg->out_cap < WS_OUT_CAP_MIN || cfg->head_max == 0 ||
+	    cfg->out_cap < WS_OUT_BUFFER_SIZE_MIN || cfg->head_max == 0 ||
 	    (cfg->allowed_origin_count > 0 && cfg->allowed_origins == NULL))
 		return PAL_ERR_INVALID;
 	WsServer *srv = calloc(1, sizeof(*srv));

@@ -51,6 +51,14 @@ struct ProtoConn {
 	bool subscribed;
 	bool closing; /* a close started or a send failed: send nothing more */
 	unsigned pending;
+	/* The getruntime or component:list reply in progress (02 §1.2
+	 * "Bursts"): PENDING_RUNTIME or PENDING_COMPONENTS, 0 for none. It is
+	 * sent as whole messages, as many as fit, and goes on at on_drained;
+	 * stream_next is the next one: 0 runtime:runtime (getruntime only),
+	 * 1..types the component:component of type stream_next - 1, then
+	 * component:componentsready. */
+	unsigned stream;
+	size_t stream_next;
 	char connect_id[GRAPH_ID_MAX + 1]; /* PENDING_CONNECT: the graph */
 	/* The network:edges set (02 §4.2): watch_count watches on watch_graph. */
 	EdgeWatch *watches;
@@ -292,8 +300,6 @@ typedef struct {
 	bool failed;  /* out of memory */
 } Burst;
 
-#define BURST_NO_LIMIT SIZE_MAX
-
 /* Adds msg (taken over; NULL is out of memory), unless the burst failed or
  * went over its limit already. */
 static void burst_add(Burst *b, char *msg)
@@ -333,20 +339,6 @@ static void burst_free(Burst *b)
 	*b = (Burst){0};
 }
 
-/* The component:component messages of every registered type and the
- * component:componentsready (02 §3.5), after a first message if not NULL. */
-static bool burst_components(Burst *b, char *first)
-{
-	size_t types = block_types_count();
-	b->limit = BURST_NO_LIMIT;
-	if (first != NULL)
-		burst_add(b, first);
-	for (size_t i = 0; i < types; i++)
-		burst_add(b, proto_msg_component(block_types_at(i)));
-	burst_add(b, proto_msg_componentsready(types));
-	return !b->failed;
-}
-
 /* Sends every message of b; false if the connection is closing. */
 static bool burst_emit(ProtoConn *c, const Burst *b)
 {
@@ -357,55 +349,87 @@ static bool burst_emit(ProtoConn *c, const Burst *b)
 	return true;
 }
 
-enum burst_result {
-	BURST_SENT,
-	BURST_DEFERRED,
-	BURST_FAILED, /* reported to the client, or the connection is closing */
-};
-
-/* Sends the burst whole if it fits; otherwise defers it as flag (made again
- * on drained) or, if the buffer is already empty, answers "Reply too
- * large". */
-static enum burst_result burst_send(ProtoConn *c, Burst *b, unsigned flag)
+/* Sends the stream's next messages (ProtoConn.stream), each whole, as long
+ * as they fit the free space. When one does not fit while the buffer holds
+ * data, it waits for on_drained (c->pending gets the stream's flag); one that
+ * does not fit even an empty buffer ends the stream with "Reply too large".
+ * Block types registered or removed meanwhile are taken as they are when
+ * each message is made (decided 2026-12-03, 02 §1.2 "Bursts"). At the end of
+ * a getruntime, a network:status broadcast per graph (02 §3.2). */
+static void stream_run(ProtoConn *c)
 {
-	if (b->need > c->t->send_space(c->conn)) {
-		if (c->t->send_pending(c->conn) > 0) {
-			c->pending |= flag;
-			return BURST_DEFERRED;
+	for (;;) {
+		unsigned kind = c->stream;
+		if (kind == 0 || c->closing) {
+			c->stream = 0;
+			return;
 		}
-		reply_error(c, "Reply too large", NULL);
-		return BURST_FAILED;
+		uint32_t caps = caps_of(c);
+		if (caps == 0) { /* logged out meanwhile */
+			c->stream = 0;
+			if (kind == PENDING_RUNTIME && c->stream_next == 0)
+				reply(c, proto_msg_runtime(c->p->engine_id, c->p->label, 0));
+			return;
+		}
+		size_t types = block_types_count();
+		char *m;
+		if (c->stream_next == 0) {
+			m = proto_msg_runtime(c->p->engine_id, c->p->label, caps);
+		} else if (c->stream_next <= types) {
+			m = proto_msg_component(block_types_at(c->stream_next - 1));
+		} else if (c->stream_next == types + 1) {
+			m = proto_msg_componentsready(types);
+		} else {
+			c->stream = 0;
+			if (kind == PENDING_RUNTIME)
+				graphs_status_all(c->p->graphs);
+			return;
+		}
+		if (m == NULL) {
+			c->stream = 0;
+			reply(c, NULL); /* out of memory: closes */
+			return;
+		}
+		size_t len = strlen(m);
+		if (len + PROTO_FRAME_OVERHEAD > c->t->send_space(c->conn)) {
+			free(m);
+			if (c->t->send_pending(c->conn) > 0) {
+				c->pending |= kind;
+				return;
+			}
+			c->stream = 0;
+			reply_error(c, "Reply too large", NULL);
+			return;
+		}
+		bool ok = send_raw(c, m, len);
+		free(m);
+		if (!ok) {
+			c->stream = 0;
+			return;
+		}
+		c->stream_next++;
 	}
-	return burst_emit(c, b) ? BURST_SENT : BURST_FAILED;
 }
 
 /* getruntime after login: runtime:runtime, the components, then a
- * network:status broadcast per graph (02 §3.2). */
-static void send_runtime_burst(ProtoConn *c, uint32_t caps)
+ * network:status broadcast per graph (02 §3.2). A new one replaces one in
+ * progress. */
+static void send_runtime_burst(ProtoConn *c)
 {
-	Protocol *p = c->p;
-	Burst b = {0};
-	if (!burst_components(&b, proto_msg_runtime(p->engine_id, p->label, caps))) {
-		burst_free(&b);
-		reply(c, NULL);
-		return;
-	}
-	enum burst_result r = burst_send(c, &b, PENDING_RUNTIME);
-	burst_free(&b);
-	if (r == BURST_SENT)
-		graphs_status_all(p->graphs);
+	c->pending &= ~(PENDING_RUNTIME | PENDING_COMPONENTS);
+	c->stream = PENDING_RUNTIME;
+	c->stream_next = 0;
+	stream_run(c);
 }
 
+/* component:list: the components and component:componentsready. A new one
+ * replaces one in progress. */
 static void send_component_burst(ProtoConn *c)
 {
-	Burst b = {0};
-	if (!burst_components(&b, NULL)) {
-		burst_free(&b);
-		reply(c, NULL);
-		return;
-	}
-	burst_send(c, &b, PENDING_COMPONENTS);
-	burst_free(&b);
+	c->pending &= ~(PENDING_RUNTIME | PENDING_COMPONENTS);
+	c->stream = PENDING_COMPONENTS;
+	c->stream_next = 1;
+	stream_run(c);
 }
 
 /* ---- Payload fields ------------------------------------------------------------------- */
@@ -545,7 +569,7 @@ static void cmd_getruntime(ProtoConn *c, const Envelope *env)
 	if (caps == 0) /* before login: only runtime:runtime, no capabilities */
 		reply(c, proto_msg_runtime(c->p->engine_id, c->p->label, 0));
 	else
-		send_runtime_burst(c, caps);
+		send_runtime_burst(c);
 }
 
 static void cmd_new_graph(ProtoConn *c, const Envelope *env)
@@ -2008,15 +2032,8 @@ void protocol_conn_drained(ProtoConn *c)
 		return;
 	unsigned pending = c->pending;
 	c->pending = 0;
-	if (pending & PENDING_RUNTIME) {
-		uint32_t caps = caps_of(c);
-		if (caps == 0) /* logged out meanwhile */
-			reply(c, proto_msg_runtime(c->p->engine_id, c->p->label, 0));
-		else
-			send_runtime_burst(c, caps);
-	}
-	if ((pending & PENDING_COMPONENTS) && caps_of(c) != 0)
-		send_component_burst(c);
+	if (pending & (PENDING_RUNTIME | PENDING_COMPONENTS))
+		stream_run(c);
 	if ((pending & PENDING_CONNECT) && caps_of(c) != 0 && !c->closing)
 		send_snapshot(c, c->connect_id);
 	if (pending & PENDING_DATA)

@@ -88,9 +88,9 @@ static size_t burst_need(char **msgs, int n)
 }
 
 /* The free space of an empty upgraded connection's outgoing buffer as
- * ws_send_space reports it: WS_OUT_CAP less the largest frame header a
+ * ws_send_space reports it: WS_OUT_BUFFER_SIZE less the largest frame header a
  * message of that size needs (02 §0, engine/ws_server.c). */
-#define EMPTY_SPACE (WS_OUT_CAP - 4)
+#define EMPTY_SPACE (WS_OUT_BUFFER_SIZE - 4)
 
 /* ---- Command → event (02 §1.1) ---------------------------------------------------- */
 
