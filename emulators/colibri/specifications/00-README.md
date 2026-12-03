@@ -57,7 +57,7 @@ Collected 2026-10-23 from the CurrentMakers catalogue (https://currentmakers.com
 | `colibri_pid1` | Colibri PID1 | 1 × Pt1000 in (MAX31865), 1 × 0–10 V out (MCP4725 12-bit), STM32F030 running a full PID regulator |
 | `colibri_rs485i`, `colibri_rs485u` | Colibri RS485I, Colibri RS485U | RS-485 — not defined yet; outside the scope of the emulator and of hakkas (*decided*, 2026-10-23) |
 
-The catalogue also lists MCU modules (MCU1 STM32WLE5, MCU2 STM32H562RG, MCU3 STM32F405RG, MCU5 STM32F103RE, MCU6 STM32H735RG, MCU7 RP2350) and the carriers Colibri 3a and Colibri 8; neither kind is emulated (the Colibri 8 carrier board is, §5.4).
+The catalogue also lists MCU modules (the supported ones: MCU2 STM32H562RG, MCU6 STM32H735RG, MCU7 RP2350) and the carriers Colibri 3a and Colibri 8; neither kind is emulated (the Colibri 8 carrier board is, §5.4).
 
 **The channels** (*decided*, 2026-10-25, the values **provisional**): per module, its channel groups. Direction *in* is a module input (a sensor to hakkas), *out* a module output (an actuator). A group of one channel is a plain port; several make an addressable port (§6). *Res.* is the resolution values are rounded to, *Noise* the default noise (§7.2), *UI* the default control or indicator.
 
