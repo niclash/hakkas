@@ -595,6 +595,16 @@ primitives (01 §6). Task 14 uses `src/system/crypto.h` (`crypto_sha1`, `crypto_
 - [ ] **25. Zephyr port** (`src/platform/zephyr/` + Zephyr module) — after phase 3. Set a
   smaller `WS_OUT_CAP` (e.g. 16 KiB) for the WebSocket connections' outgoing buffers (02 §0,
   "Outgoing buffer": 64 KiB × `max_connections` is too much SRAM).
+  Decided with the user 2026-12-03:
+  - The host is **colibri-runtime** (the integration project); no separate Zephyr host app and
+    no `native_sim` build (customers test with the POSIX build and the Colibri emulator).
+  - `WS_OUT_CAP` is renamed **`WS_OUT_BUFFER_SIZE`** and becomes a build setting (default
+    64 KiB; Kconfig `HAKKAS_WS_OUT_BUFFER_SIZE` on Zephyr, 16 KiB on the MCU). The connection
+    limit stays `max_connections` in the configuration file.
+  - Users on the device: no default credentials. The users file is made on a PC with the POSIX
+    `hakkas user add|passwd|del` (salted SCRAM keys, no passwords) and uploaded with MCUmgr to
+    `/carrier/config/users.json`; the frontend goes to `/mcu/web` (gzipped assets) the same
+    way. No new file format and no device-side user command.
   From task 19: the boot builds a `Config` from `/carrier/config/hakkas.json`; the LittleFS
   volumes `/mcu` and `/carrier` (two W25Q128s; the file locations of open question 14,
   05 §1.3) are mounted and `pal_init` done before the configuration is read, and networking (which needs the
