@@ -15,6 +15,7 @@
 #include <zephyr/net/net_mgmt.h>
 #include <zephyr/net/net_ip.h>
 #include <zephyr/net/socket.h>
+#include <zephyr/toolchain.h>
 
 #include "platform/pal.h"
 #include "system/log.h"
@@ -29,6 +30,17 @@ enum config_status hakkas_zephyr_config(Config *cfg)
 		return st;
 	/* environment.pictures has a Zephyr default (05 §1.1, §1.3). */
 	strcpy(cfg->environment.pictures, HAKKAS_ZEPHYR_PICTURES);
+	/* The net.* defaults come from Kconfig (05 §1.1, §1.3). */
+#if !defined(CONFIG_HAKKAS_NET_DHCP)
+	BUILD_ASSERT(sizeof(CONFIG_HAKKAS_NET_ADDRESS) <= sizeof(cfg->net.address) &&
+			     sizeof(CONFIG_HAKKAS_NET_NETMASK) <= sizeof(cfg->net.netmask) &&
+			     sizeof(CONFIG_HAKKAS_NET_GATEWAY) <= sizeof(cfg->net.gateway),
+		     "CONFIG_HAKKAS_NET_*: expected a dotted-quad IPv4 address");
+	cfg->net.dhcp = false;
+	strcpy(cfg->net.address, CONFIG_HAKKAS_NET_ADDRESS);
+	strcpy(cfg->net.netmask, CONFIG_HAKKAS_NET_NETMASK);
+	strcpy(cfg->net.gateway, CONFIG_HAKKAS_NET_GATEWAY);
+#endif
 	st = config_load(cfg);
 	if (st != CONFIG_OK)
 		return st;

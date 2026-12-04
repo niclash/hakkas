@@ -67,4 +67,32 @@ config HAKKAS_HANDOFF_CAPACITY
 	default 64
 	range 1 1024
 
+config HAKKAS_NET_DHCP
+	bool "Default of net.dhcp: DHCPv4"
+	default y
+	help
+	  The build's default for the net.* keys of hakkas.json (05 §1.1);
+	  the file's keys override it. With n, the default is the static
+	  address of HAKKAS_NET_ADDRESS, HAKKAS_NET_NETMASK and
+	  HAKKAS_NET_GATEWAY, e.g. a fixed address on a development bench.
+
+if !HAKKAS_NET_DHCP
+
+config HAKKAS_NET_ADDRESS
+	string "Default of net.address"
+	help
+	  A dotted-quad IPv4 address.
+
+config HAKKAS_NET_NETMASK
+	string "Default of net.netmask"
+	default "255.255.255.0"
+
+config HAKKAS_NET_GATEWAY
+	string "Default of net.gateway"
+	default ""
+	help
+	  "" means no gateway.
+
+endif
+
 endif

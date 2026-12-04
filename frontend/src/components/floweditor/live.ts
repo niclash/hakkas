@@ -6,6 +6,7 @@ import {reactive} from "vue";
 import {NodeEditor} from "rete";
 import {PrimitiveNode, Schemes, vueModel} from "@/components/model";
 import {Point, pointKey, Watch, Watches} from "@/components/watches";
+import {watchEnvironment} from "@/components/device";
 
 export const live = reactive({
     // The latest value of each watched input, by pointKey(tgt); `stale` once the connection to
@@ -53,6 +54,9 @@ function send() {
             live.values.delete(key);
     }
     vueModel.connection.value?.proto.network.request_edges(list as never);
+    // "Watch all" also shows the bound process ports' channels (06 §4.7), from the environment's
+    // values (environment:watch, shared with the device window).
+    watchEnvironment(vueModel.connection.value, "ports", watches.all && graph !== "");
 }
 
 // Sends the set once the events of a burst (e.g. a snapshot) have been applied.

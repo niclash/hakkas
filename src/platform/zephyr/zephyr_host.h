@@ -23,7 +23,8 @@
 #define HAKKAS_ZEPHYR_PICTURES "/carrier/pictures"
 
 /* Startup step 1 (05 §1.4): cfg becomes the defaults with the Zephyr
- * locations, then <confdir>/hakkas.json applied over them (a missing file is
+ * locations and the net.* defaults of Kconfig (CONFIG_HAKKAS_NET_*), then
+ * <confdir>/hakkas.json applied over them (a missing file is
  * all defaults); the log threshold is set from log.level. pal_init must have
  * run and the file systems must be mounted. CONFIG_OK, or the failure
  * (logged): the engine must not start then. */

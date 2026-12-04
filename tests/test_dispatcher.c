@@ -1207,7 +1207,9 @@ static void test_bursts(void)
 	const char *s = login_as(&f, USER_ROLE_VIEWER);
 	size_t types = block_types_count();
 	/* Streamed (02 §1.2 "Bursts"): as many whole messages as fit now, the
-	 * buffer holding data, and the rest at on_drained. */
+	 * buffer holding data, leaving the reserve (1000 of 4000 bytes) free,
+	 * and the rest at on_drained. */
+	f.capacity = 4000;
 	f.consume = true;
 	f.space = 2000;
 	f.pending = 100;
@@ -1237,12 +1239,12 @@ static void test_bursts(void)
 	CHECK(f.count == 0);
 	/* component:list streams the same way; a new one replaces one still
 	 * streaming. */
-	f.space = 1500;
+	f.space = 2500;
 	f.pending = 100;
 	command(&f, "component", "list", "{}", s);
 	CHECK(f.count > 0 && f.count < types + 1);
 	clear(&f);
-	f.space = 1500;
+	f.space = 2500;
 	command(&f, "component", "list", "{}", s);
 	CHECK(f.count > 0 && strstr(msg(&f, 0), "\"command\":\"component\"") != NULL);
 	clear(&f);
@@ -1250,6 +1252,24 @@ static void test_bursts(void)
 	f.pending = 0;
 	protocol_conn_drained(f.pc);
 	CHECK(f.count > 0 && strstr(msg(&f, f.count - 1), "componentsready") != NULL);
+	clear(&f);
+	/* The stream leaves the reserve free for replies and events while the
+	 * buffer holds data (02 §0): with no more room than the reserve,
+	 * nothing is streamed; into an empty buffer it may take the reserve. */
+	f.capacity = 4000;
+	f.space = 4000 / PROTO_DATA_RESERVE_DIV + 50;
+	f.pending = 100;
+	command(&f, "component", "list", "{}", s);
+	CHECK(f.count == 0 && !f.closed);
+	f.space = 4000 / PROTO_DATA_RESERVE_DIV + 50;
+	f.pending = 0;
+	f.consume = false;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count > 0 && !f.closed);
+	clear(&f);
+	f.capacity = 1u << 20;
+	f.space = 1u << 20;
+	protocol_conn_drained(f.pc);
 	clear(&f);
 	/* A single message that does not fit even an empty buffer: "Reply too
 	 * large", and the reply ends. */
@@ -2663,7 +2683,7 @@ static void test_data_reserve(void)
 	 * it even when they would fit, then follow it at the drain. */
 	size_t types = block_types_count();
 	f.consume = true;
-	f.capacity = 1u << 20;
+	f.capacity = 4000;
 	f.space = 2000;
 	f.pending = 100;
 	command(&f, "component", "list", "{}", s);
@@ -2697,6 +2717,56 @@ static const char *values_json(const char *entries)
 	snprintf(p, 1024, "{'protocol':'environment','command':'values','payload':{'values':[%s]}}",
 		 entries);
 	return p;
+}
+
+/* environment:describe under back-pressure (02 §3.7): a reply that does
+ * not fit the free space waits for the drain instead of closing the
+ * connection, and goes out whole; a newer describe or a logout replaces or
+ * drops it; one that does not fit an empty buffer is refused. */
+static void test_env_describe_deferred(void)
+{
+	with_env = &env;
+	setup();
+	FakeConn f;
+	conn_open(&f);
+	const char *s = login_as(&f, USER_ROLE_VIEWER);
+	command(&f, "environment", "describe", "{}", s);
+	CHECK(f.count == 1 && strstr(msg(&f, 0), "\"command\":\"description\"") != NULL);
+	size_t len = strlen(msg(&f, 0));
+	clear(&f);
+	/* The buffer holds data and has too little room: deferred. */
+	f.pending = 100;
+	f.space = len - 1;
+	command(&f, "environment", "describe", "{}", s);
+	CHECK(f.count == 0 && !f.closed);
+	command(&f, "environment", "describe", "{}", s); /* replaces it */
+	CHECK(f.count == 0 && !f.closed);
+	f.space = 1u << 20;
+	f.pending = 0;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 1 && strlen(msg(&f, 0)) == len && !f.closed);
+	clear(&f);
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 0);
+	/* A logout drops a deferred one. */
+	f.pending = 100;
+	f.space = len - 1;
+	command(&f, "environment", "describe", "{}", s);
+	CHECK(f.count == 0);
+	f.space = 1u << 20;
+	command(&f, "auth", "logout", "{}", "");
+	clear(&f);
+	f.pending = 0;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 0 && !f.closed);
+	/* Too large for an empty buffer: refused, the connection stays. */
+	s = login_as(&f, USER_ROLE_VIEWER);
+	f.space = len - 1;
+	command(&f, "environment", "describe", "{}", s);
+	expect_error(&f, "Reply too large");
+	CHECK(!f.closed);
+	conn_close(&f);
+	teardown();
 }
 
 /* environment:watch and unwatch (02 §3.7, plan task 76): the echo, every
@@ -3703,6 +3773,7 @@ int main(void)
 	RUN(test_network_edges);
 	RUN(test_data_reserve);
 	RUN(test_env_watch);
+	RUN(test_env_describe_deferred);
 	RUN(test_users_reload);
 	RUN(test_composite);
 	RUN(test_groups);

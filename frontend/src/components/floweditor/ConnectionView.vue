@@ -12,6 +12,12 @@
         <span>{{ text }}</span>
       </div>
     </foreignObject>
+    <foreignObject v-else-if="channelText !== undefined" :x="middle.x - 140" :y="middle.y - 24" width="280" height="48">
+      <div class="hk-live" data-testid="port-live-value" :data-port="portKey"
+           :title="'Live value of ' + channelLabel">
+        <span>{{ channelText }}</span>
+      </div>
+    </foreignObject>
   </svg>
 </template>
 
@@ -19,6 +25,7 @@
 import {computed, nextTick, ref, watch} from "vue";
 import {isPortNode, isValueNode, PrimitiveNode, vueModel} from "@/components/model";
 import {bindingsAt} from "@/components/environment";
+import {device, valueKey} from "@/components/device";
 import {editor} from "./viewmodel/default";
 import {live, liveValue} from "./live";
 import {formatLive} from "@/components/watches";
@@ -35,10 +42,29 @@ const kind = computed(() => {
     return "value";
   return isPortNode(source) || isPortNode(target) ? "port" : "connection";
 });
-// A port's line whose port has an environment binding (06 §4.14).
-const bound = computed(() => {
-  const marker = [editor.getNode(props.data.source), editor.getNode(props.data.target)].find(isPortNode);
-  return marker !== undefined && bindingsAt(vueModel.currentGraphId.value, marker.direction, marker.name).length > 0;
+const marker = computed(() => [editor.getNode(props.data.source), editor.getNode(props.data.target)].find(isPortNode));
+// The environment bindings of a port's line (06 §4.14).
+const bindings = computed(() => {
+  const m = marker.value;
+  return m !== undefined ? bindingsAt(vueModel.currentGraphId.value, m.direction, m.name) : [];
+});
+const bound = computed(() => bindings.value.length > 0);
+const portKey = computed(() => marker.value ? marker.value.direction + ":" + marker.value.name : "");
+const channelLabel = computed(() => {
+  const b = bindings.value[0];
+  return b ? valueKey(b.env, b.index) : "";
+});
+// With "watch all", a bound port's line shows its channel's value (06 §4.7): the sensor's for an
+// inport, the value last written to the actuator for an outport (the first, if it drives several:
+// they all get the same value). Nothing until the environment has given one.
+const channelText = computed(() => {
+  if (kind.value !== "port" || !live.all || !bound.value)
+    return undefined;
+  const b = bindings.value[0];
+  const v = device.values[valueKey(b.env, b.index)];
+  if (v === undefined || v === null)
+    return undefined;
+  return typeof v === "boolean" ? String(v) : formatLive("number", String(v));
 });
 const block = computed(() => {
   void live.version;
@@ -60,7 +86,7 @@ const text = computed(() =>
 // The middle of the drawn line, where the label goes.
 const line = ref<SVGPathElement | null>(null);
 const middle = ref({x: 0, y: 0});
-watch(() => [props.path, value.value !== undefined], async () => {
+watch(() => [props.path, value.value !== undefined, channelText.value !== undefined], async () => {
   await nextTick();
   const path = line.value;
   if (path === null || props.path === "")

@@ -22,10 +22,11 @@ enum {
 	PENDING_CONNECT = 1u << 2,    /* the graph:connect snapshot of connect_id */
 	PENDING_DATA = 1u << 3,	      /* network:data of a dirty link-value watch */
 	PENDING_ENV = 1u << 4,	      /* environment:values of a catch-up pass */
+	PENDING_DESCRIBE = 1u << 5,   /* the environment:describe reply */
 };
 
 /* The deferred bursts, which take precedence over lossy messages. */
-#define PENDING_BURSTS (PENDING_RUNTIME | PENDING_COMPONENTS | PENDING_CONNECT)
+#define PENDING_BURSTS (PENDING_RUNTIME | PENDING_COMPONENTS | PENDING_CONNECT | PENDING_DESCRIBE)
 
 /* One network:edges subscription (02 §4.2): a live watch on the input
  * tgt_node.tgt_port of the connection's watch_graph. */
@@ -82,6 +83,11 @@ struct Protocol {
 	Graphs *graphs;
 	GraphFiles *files;
 	Environment *env;
+	/* The environment:description message, made once (the description does
+	 * not change until the environment stops, 04 §0): as a cJSON tree a
+	 * Colibri 8's takes some 30-45 KB, more than an MCU's heap has free
+	 * while a browser logs in (found 2026-12-04). NULL: not made yet. */
+	char *desc_msg;
 	Authorizer auth;
 	char engine_id[CONFIG_ID_MAX + 1];
 	char label[CONFIG_LABEL_MAX + 1];
@@ -350,9 +356,11 @@ static bool burst_emit(ProtoConn *c, const Burst *b)
 }
 
 /* Sends the stream's next messages (ProtoConn.stream), each whole, as long
- * as they fit the free space. When one does not fit while the buffer holds
- * data, it waits for on_drained (c->pending gets the stream's flag); one that
- * does not fit even an empty buffer ends the stream with "Reply too large".
+ * as they leave the reserve free (as lossy messages do), so that replies and
+ * events can still come between them; into an empty buffer a message may
+ * take the reserve too. When one does not fit while the buffer holds data,
+ * it waits for on_drained (c->pending gets the stream's flag); one that does
+ * not fit even an empty buffer ends the stream with "Reply too large".
  * Block types registered or removed meanwhile are taken as they are when
  * each message is made (decided 2026-12-03, 02 §1.2 "Bursts"). At the end of
  * a getruntime, a network:status broadcast per graph (02 §3.2). */
@@ -391,9 +399,13 @@ static void stream_run(ProtoConn *c)
 			return;
 		}
 		size_t len = strlen(m);
-		if (len + PROTO_FRAME_OVERHEAD > c->t->send_space(c->conn)) {
+		size_t space = c->t->send_space(c->conn);
+		size_t reserve = c->t->send_capacity(c->conn) / PROTO_DATA_RESERVE_DIV;
+		bool empty = c->t->send_pending(c->conn) == 0;
+		size_t room = empty ? space : (space > reserve ? space - reserve : 0);
+		if (len + PROTO_FRAME_OVERHEAD > room) {
 			free(m);
-			if (c->t->send_pending(c->conn) > 0) {
+			if (!empty) {
 				c->pending |= kind;
 				return;
 			}
@@ -478,7 +490,7 @@ static void end_delivery(ProtoConn *c)
 	unsubscribe(c);
 	edges_clear(c);
 	env_unwatch(c);
-	c->pending &= ~PENDING_CONNECT;
+	c->pending &= ~(PENDING_CONNECT | PENDING_DESCRIBE);
 }
 
 /* ---- auth (02 §2.3, §3.1) ---------------------------------------------------------- */
@@ -714,14 +726,41 @@ static const HakkasEnvDescription *env_desc(const ProtoConn *c)
 	return c->p->env != NULL ? environment_description(c->p->env) : NULL;
 }
 
+/* The environment:describe reply, which may be larger than the reserve
+ * (about 5 KB for a Colibri 8 with six modules): if it does not fit the free
+ * space while the buffer holds data, it is deferred (PENDING_DESCRIBE) and
+ * sent whole on drained, like the graph:connect snapshot (02 §3.7). The
+ * description does not change, so the wait changes nothing but the order. */
+static void send_description(ProtoConn *c)
+{
+	const HakkasEnvDescription *d = env_desc(c);
+	if (d == NULL) {
+		reply_error(c, "No environment", NULL);
+		return;
+	}
+	Protocol *p = c->p;
+	if (p->desc_msg == NULL)
+		p->desc_msg = proto_msg_env_description(d);
+	if (p->desc_msg == NULL) {
+		reply(c, NULL); /* out of memory: closes */
+		return;
+	}
+	size_t len = strlen(p->desc_msg);
+	if (len + PROTO_FRAME_OVERHEAD > c->t->send_space(c->conn)) {
+		if (c->t->send_pending(c->conn) > 0)
+			c->pending |= PENDING_DESCRIBE;
+		else
+			reply_error(c, "Reply too large", NULL);
+		return;
+	}
+	send_raw(c, p->desc_msg, len);
+}
+
 static void cmd_env_describe(ProtoConn *c, const Envelope *env)
 {
 	(void)env;
-	const HakkasEnvDescription *d = env_desc(c);
-	if (d == NULL)
-		reply_error(c, "No environment", NULL);
-	else
-		reply(c, proto_msg_env_description(d));
+	c->pending &= ~PENDING_DESCRIBE; /* a newer describe replaces a deferred one */
+	send_description(c);
 }
 
 static void cmd_getbindings(ProtoConn *c, const Envelope *env)
@@ -2036,6 +2075,8 @@ void protocol_conn_drained(ProtoConn *c)
 		stream_run(c);
 	if ((pending & PENDING_CONNECT) && caps_of(c) != 0 && !c->closing)
 		send_snapshot(c, c->connect_id);
+	if ((pending & PENDING_DESCRIBE) && caps_of(c) != 0 && !c->closing)
+		send_description(c);
 	if (pending & PENDING_DATA)
 		send_dirty(c);
 	if ((pending & PENDING_ENV) && c->env_watch && !c->closing)
@@ -2104,8 +2145,12 @@ bool protocol_create(const ProtocolConfig *cfg, Protocol **out)
 	p->files = cfg->files;
 	p->env = cfg->environment;
 	p->auth = cfg->auth;
-	if (p->env != NULL)
+	if (p->env != NULL) {
 		environment_watch(p->env, on_env_change, p);
+		const HakkasEnvDescription *d = environment_description(p->env);
+		if (d != NULL)
+			p->desc_msg = proto_msg_env_description(d);
+	}
 	graphs_subscriber_init(&p->links_sub, on_links_event, p);
 	graphs_subscribe(p->graphs, &p->links_sub);
 	snprintf(p->engine_id, sizeof(p->engine_id), "%s", cfg->cfg->engine_id);
@@ -2116,6 +2161,7 @@ bool protocol_create(const ProtocolConfig *cfg, Protocol **out)
 			graphs_unsubscribe(p->graphs, &p->links_sub);
 			if (p->env != NULL)
 				environment_watch(p->env, NULL, NULL);
+			free(p->desc_msg);
 			free(p);
 			return false;
 		}
@@ -2137,5 +2183,6 @@ void protocol_destroy(Protocol *p)
 	while (p->conns != NULL)
 		protocol_conn_close(p->conns);
 	drop_event_cache(p);
+	free(p->desc_msg);
 	free(p);
 }

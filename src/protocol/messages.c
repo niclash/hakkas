@@ -518,7 +518,10 @@ static char *group_removed(const GraphEvent *ev)
 
 char *proto_msg_env_description(const HakkasEnvDescription *d)
 {
-	return proto_msg_build("environment", "description", env_description_to_json(d));
+	cJSON *json = env_description_to_json(d);
+	if (json == NULL)
+		return NULL; /* out of memory: not a message without its payload */
+	return proto_msg_build("environment", "description", json);
 }
 
 char *proto_msg_env_value(const char *env, uint32_t index, const Linkable *v)

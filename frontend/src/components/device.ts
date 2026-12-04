@@ -18,11 +18,17 @@ export function valueKey(env: string, index?: number): string {
 }
 
 let watching: Connection | undefined;
+// Who wants the values (environment:watch, 02 §3.7): the device window ("device"), and "watch
+// all" in a process with bound ports ("ports", 06 §4.7). One watch serves them all.
+const wanted = new Set<string>();
+// The connection whose engine has described an environment: watching waits for it.
+let described: Connection | undefined;
 
 // Feeds the values from a connection's environment:values; called once per connection.
 export function attachDevice(conn: Connection) {
     device.values = {};
     watching = undefined;
+    described = undefined;
     conn.proto.environment.addListener("onValues", (p: { values?: EnvValue[] }) => {
         for (const v of p.values ?? [])
             if (typeof v?.env === "string")
@@ -30,16 +36,36 @@ export function attachDevice(conn: Connection) {
     });
 }
 
-// Watching while the window is open (02 §3.7): every channel with a value, then each change.
-export function watchDevice(conn: Connection | undefined, on: boolean) {
-    if (on && conn !== undefined && watching !== conn) {
+// Watches while anyone wants the values and conn's engine has an environment: every channel
+// with a value, then each change; unwatches when nobody does.
+function sync(conn: Connection | undefined) {
+    if (wanted.size > 0 && conn !== undefined && conn === described && watching !== conn) {
         device.values = {};
         conn.proto.environment.request_watch();
         watching = conn;
-    } else if (!on && watching !== undefined) {
+    } else if (wanted.size === 0 && watching !== undefined) {
         watching.proto.environment.request_unwatch();
         watching = undefined;
     }
+}
+
+export function watchEnvironment(conn: Connection | undefined, who: string, on: boolean) {
+    if (on)
+        wanted.add(who);
+    else
+        wanted.delete(who);
+    sync(conn);
+}
+
+// The engine on conn has described its environment (also again after a reconnect).
+export function environmentDescribed(conn: Connection) {
+    described = conn;
+    sync(conn);
+}
+
+// Watching while the device window is open (06 §4.15).
+export function watchDevice(conn: Connection | undefined, on: boolean) {
+    watchEnvironment(conn, "device", on);
 }
 
 // ---- Layout -----------------------------------------------------------------------------

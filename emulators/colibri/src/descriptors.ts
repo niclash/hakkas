@@ -355,13 +355,15 @@ function readChannel(c: Checker, v: Json, path: string, signals: Signal[]): Chan
             if (o[key] !== undefined)
                 c.error(join(path, key), 'not for a bool channel');
     }
+    if (o.event !== undefined)
+        readEvent(c, o.event, join(path, 'event'), type);
     if (id === undefined || direction === undefined || type === undefined || c.errors.length !== errors)
         return undefined;
     Object.assign(base, {id, type});
 
     if (direction === 'output') {
         c.members(o, ['id', 'direction', 'type', 'count', 'description', 'unit', 'min', 'max', 'default',
-            'indicator'], path);
+            'indicator', 'event'], path);
         for (const key of ['resolution', 'noise', 'control', 'measure'])
             if (o[key] !== undefined)
                 c.error(join(path, key), 'not for an output');
@@ -386,7 +388,7 @@ function readChannel(c: Checker, v: Json, path: string, signals: Signal[]): Chan
 
     if (o.measure !== undefined) {
         c.members(o, ['id', 'direction', 'type', 'count', 'description', 'unit', 'min', 'max', 'resolution',
-            'noise', 'measure'], path);
+            'noise', 'measure', 'event'], path);
         for (const key of ['default', 'control'])
             if (o[key] !== undefined)
                 c.error(join(path, key), 'not for a measured input');
@@ -412,7 +414,7 @@ function readChannel(c: Checker, v: Json, path: string, signals: Signal[]): Chan
     }
 
     c.members(o, ['id', 'direction', 'type', 'count', 'description', 'unit', 'min', 'max', 'resolution',
-        'default', 'noise', 'control'], path);
+        'default', 'noise', 'control', 'event'], path);
     const sources = acceptedSources(type, resolution);
     // Without a default: false, or 0 brought into the channel's range.
     const zero = Math.min(Math.max(0, base.min ?? -Infinity), base.max ?? Infinity);
@@ -427,6 +429,26 @@ function readChannel(c: Checker, v: Json, path: string, signals: Signal[]): Chan
     return c.errors.length === errors
         ? {...base as ChannelBase, direction, ...extra, default: dflt!, sources, noise, control}
         : undefined;
+}
+
+/* The Colibri event types a channel's values may travel as on the device
+ * (colibri-sdk/module-descriptor.md): COLIBRI_EVENT_TYPE_<name in upper case>. */
+const EVENT_TYPES = ['error_code', 'config', 'time_period', 'measured_value', 'output', 'setpoint',
+    'computed_value', 'counter', 'alarm_indication', 'min_value', 'max_value', 'low_threshold',
+    'high_threshold', 'run_indication', 'rgb_indicator', 'time', 'modbus_update', 'mqtt', 'lua_updated'] as const;
+
+/* A channel's `event` (§7.1): used only by the device firmware, which reads it
+ * from the module's EEPROM; the emulator checks it and otherwise ignores it. */
+function readEvent(c: Checker, v: Json, path: string, type: 'number' | 'bool' | undefined): void {
+    const o = c.object(v, path);
+    if (o === undefined)
+        return;
+    c.members(o, ['type', 'parameter', 'encoding'], path);
+    c.oneOf(o, 'type', path, EVENT_TYPES);
+    c.integer(o, 'parameter', path, 0, 65535);
+    const encoding = c.oneOf(o, 'encoding', path, ['f32', 'i32', 'u32', 'bit'] as const);
+    if (encoding !== undefined && type !== undefined && (encoding === 'bit') !== (type === 'bool'))
+        c.error(join(path, 'encoding'), type === 'bool' ? 'a bool channel is a bit' : 'not for a number channel');
 }
 
 function channelId(c: Checker, o: JsonObject, path: string): string | undefined {

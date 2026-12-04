@@ -187,6 +187,25 @@ describe('module descriptors', () => {
         expect(r.warnings).toEqual(['colour: unknown member, ignored', 'channels[0].tolerance: unknown member, ignored']);
     });
 
+    it('check a channel\'s event, which only the device uses', () => {
+        // colibri-sdk/module-descriptor.md: the Colibri event carrying the values.
+        const dq = {id: 'dq', direction: 'output', type: 'bool', count: 4};
+        const ok = module({type: 'm', channels: [{...ai, event: {type: 'counter', parameter: 5, encoding: 'u32'}},
+            {...dq, event: {encoding: 'bit'}}]});
+        expect(ok.errors).toEqual([]);
+        expect(ok.warnings).toEqual([]);
+        expect(moduleErrors([{...ai, event: {type: 'relay'}}]))
+            .toEqual([expect.stringMatching(/^channels\[0\]\.event\.type: expected one of /)]);
+        expect(moduleErrors([{...ai, event: {parameter: 70000}}]))
+            .toEqual(['channels[0].event.parameter: expected an integer from 0 to 65535']);
+        expect(moduleErrors([{...ai, event: {encoding: 'bit'}}]))
+            .toEqual(['channels[0].event.encoding: not for a number channel']);
+        expect(moduleErrors([{...dq, event: {encoding: 'f32'}}]))
+            .toEqual(['channels[0].event.encoding: a bool channel is a bit']);
+        expect(module({type: 'm', channels: [{...ai, event: {kind: 1}}]}).warnings)
+            .toEqual(['channels[0].event.kind: unknown member, ignored']);
+    });
+
     it('refuse metadata strings longer than hakkas takes', () => {
         expect(moduleErrors([], {name: 'x'.repeat(1025)})).toEqual(['name: longer than 1024 bytes']);
     });

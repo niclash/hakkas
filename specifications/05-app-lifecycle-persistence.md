@@ -33,7 +33,7 @@ Every key is optional; a missing key takes the default below, and a missing file
 | `auth.server_secret` | *(generated on first boot and written back to the file)* | Random key used to fake challenges for unknown users (`02-wire-protocol.md` §2.3). |
 | `tls.enabled`, `tls.cert`, `tls.key` | `false`, —, — | Optional TLS on both ports (`02-wire-protocol.md` §2.5 item 9; not implemented yet: `true` refuses startup, `02-wire-protocol.md` §0). |
 | `net.hostname` | `"hakkas-<last 3 MAC bytes in hex>"` | mDNS hostname (Zephyr; `04-drivers.md` §6). |
-| `net.dhcp`, `net.address`, `net.netmask`, `net.gateway` | `true`, —, —, — | IPv4 configuration (Zephyr only; the POSIX build uses the host OS's network configuration). |
+| `net.dhcp`, `net.address`, `net.netmask`, `net.gateway` | `true`, —, —, — | IPv4 configuration (Zephyr only; the POSIX build uses the host OS's network configuration). On Zephyr the defaults are per build, from Kconfig (`CONFIG_HAKKAS_NET_DHCP`, and with it off `CONFIG_HAKKAS_NET_ADDRESS`, `_NETMASK`, `_GATEWAY`; decided 2026-12-04), e.g. a fixed address on a development bench; the file's keys override them. |
 
 The file is written (when `auth.server_secret` is generated) using the same atomic-write procedure as every other persisted file (§2.3).
 

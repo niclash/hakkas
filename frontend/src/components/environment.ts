@@ -6,7 +6,7 @@ import type {Binding, EnvDescription} from "@/components/protocols/environment";
 import {Connection} from "@/components/protocols/websocket";
 import {quietReplies} from "@/components/model";
 import {channelLabel, isSensor} from "@/components/bindings";
-import {attachDevice, device, watchDevice} from "@/components/device";
+import {attachDevice, environmentDescribed} from "@/components/device";
 
 export const environment = reactive({
     // The description; undefined until it came, or when there is none (`none`).
@@ -40,6 +40,8 @@ export function attachEnvironment(conn: Connection) {
         describing = false;
         environment.description = d;
         environment.none = false;
+        // An open device window, or "watch all", watches the values (again after a reconnect).
+        environmentDescribed(conn);
     });
     env.addListener("onBindings", (p: { bindings: Binding[] }) => {
         environment.bindings = p.bindings ?? [];
@@ -72,9 +74,6 @@ export function attachEnvironment(conn: Connection) {
 export function describeEnvironment(conn: Connection) {
     describing = true;
     conn.proto.environment.request_describe();
-    // An open device window watches again after a reconnect (06 §4.15).
-    if (device.open)
-        watchDevice(conn, true);
 }
 
 quietReplies.push((message: string) => {

@@ -617,7 +617,30 @@ primitives (01 §6). Task 14 uses `src/system/crypto.h` (`crypto_sha1`, `crypto_
     140 KiB. Idle (no process, no client) was 63 KiB, 40 KiB of it the work queue's 1024
     entries; with `HAKKAS_QUEUE_CAPACITY` 256 on Zephyr it is 32 KiB, and a browser session
     (login, the streamed palette) peaks at 86 KiB.
-  **Still open**: the Colibri environment (colibri-io, slot channels from the EEPROMs);
+  **Done 2026-12-04:**
+  - The `net.*` defaults are per build on Zephyr (Kconfig `HAKKAS_NET_DHCP`, and with it off
+    `HAKKAS_NET_ADDRESS`/`_NETMASK`/`_GATEWAY`; 05 §1.1); colibri-runtime sets a fixed bench
+    address (192.168.100.250) for development. The file's keys still override them.
+  - The Colibri environment on the device (04 §1 "Implemented on the device"): colibri-runtime
+    describes the modules from the **module descriptors** in their EEPROMs
+    (`colibri-sdk/module-descriptor.md`, decided with the user), made by
+    `colibri-drivers/manufacturing.py` from the emulator's `module.json` (whose channels may now
+    carry an `event` member, emulator §7.1); sensor values and actuator writes are Colibri events.
+    Every channel is offered to hakkas for now (decided with the user). On the bench (FET in slots
+    1–2, AIV in 3–4, AQV in 6–7) it describes 7 modules, 4 sensor and 12 actuator channels.
+  - Fixed on the device 2026-12-04: after login the editor reconnected without end. The
+    streamed login burst filled the whole 16 KiB buffer, and the `environment:describe` reply
+    (about 5 KB) that came meanwhile closed the connection. The stream now leaves the reserve free,
+    and `describe` waits for the drain when it does not fit (02 §1.2, §3.7). Frontend: logging out
+    while reconnecting left the login form "Logging in..." and disabled (an e2e test covers it).
+  - Fixed on the device 2026-12-04: the editor showed no environment. Building the description's
+    cJSON tree (some 30-45 KB for a Colibri 8) ran out of heap while a browser logged in, and the
+    message went out without its payload. The `environment:description` message is now made once,
+    at startup (the description does not change), and a failed build is no longer sent empty.
+  - Frontend 2026-12-04 (requested by the user): with *Watch all connections*, a bound process
+    port's line shows its channel's value, from `environment:watch` shared with the device window
+    (06 §4.7); an e2e test covers it.
+  **Still open**: colibri-io (one owner of the slot I/O, the Lua/Hakkas split);
   `environment.pictures`; mDNS/DNS-SD and IPv4 link-local (04 §6); SNTP for the wall clock;
   TLS; a frontend upload path other than MCUmgr. The shell commands of
   05 §1.3 are not planned: users are provisioned with the POSIX `hakkas user` commands and

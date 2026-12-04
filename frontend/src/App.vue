@@ -156,9 +156,12 @@ const loginFailed = (conn: Connection, message: string) => {
 const logout = () => {
   forgetSession();
   if (reconnect.value !== undefined) {
-    // Nothing to tell an engine that is not there.
+    // Nothing to tell an engine that is not there. An attempt under way is dropped with its
+    // connection, whose close is then not ours to handle (onClosed): clear its login state here.
     vueModel.connection.value?.close();
     vueModel.connection.value = undefined;
+    loggingIn.value = false;
+    resuming.value = false;
     endSession("");
     return;
   }

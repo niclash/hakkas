@@ -75,3 +75,26 @@ test("after an engine restart the session has ended: log in again", async ({page
     await expect(page.getByTestId("login-message"))
         .toHaveText("The connection was lost and the session has ended: log in again.", {timeout: 15000});
 });
+
+// Logging out while an attempt is under way gives the login form back, ready to fill in (it was
+// left "Logging in..." with its fields disabled, found 2026-12-04).
+test("logging out while reconnecting gives a usable login form", async ({page, engine}) => {
+    await trackSockets(page);
+    await loggedIn(page, engine.url);
+    // The attempt's resume request is held back, so the attempt stays under way.
+    await page.evaluate(() => {
+        const send = WebSocket.prototype.send;
+        WebSocket.prototype.send = function (this: WebSocket, data: any) {
+            if (!(window as any).__hold)
+                send.call(this, data);
+        };
+        (window as any).__hold = true;
+    });
+    await dropConnection(page);
+    await expect(page.getByTestId("reconnecting")).toBeVisible();
+    await page.getByTestId("reconnect-now").click();
+    await page.getByTestId("logout").click();
+    await expect(page.locator("button[type=submit]")).toHaveText("Log in");
+    await expect(page.locator("#user")).toBeEnabled();
+    await expect(page.locator("#password")).toBeEnabled();
+});

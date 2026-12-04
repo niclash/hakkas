@@ -256,3 +256,32 @@ test.describe("without an environment", () => {
         await expect(page.getByTestId("error")).toHaveCount(0);
     });
 });
+
+// 06 §4.7: with "watch all", a bound process port's line shows its channel's value — the
+// sensor's for an inport, the actuator's last written value for an outport (environment:watch,
+// shared with the device window); stopping "watch all" takes them away.
+test("watch all shows the bound ports' channel values", async ({page, engine}) => {
+    await openExample(page, engine.url);
+    await bind(page, "block1", "input", "in1", "slot1-ai[2]", "level");
+    await bind(page, "block7", "output", "out", "slot2-dq[1]");
+    const portValue = (key: string) => page.locator(`[data-testid=port-live-value][data-port="${key}"]`);
+    engine.environmentSend({value: {port: "slot1-ai", index: 2, value: 1.5}});
+    await expect(portValue("in:level")).toHaveCount(0);      // not without "watch all"
+
+    const box = (await block(page, "block1").boundingBox())!;
+    await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
+    await item(page, "watch-all").click();
+    await expect(portValue("in:level")).toHaveText("1.5");
+    await expect(portValue("in:level")).toHaveAttribute("title", "Live value of slot1-ai[2]");
+    engine.environmentSend({value: {port: "slot1-ai", index: 2, value: 3.25}});
+    await expect(portValue("in:level")).toHaveText("3.25");
+    // The outport: the actuator's value, once the started process has written it.
+    await expect(portValue("out:out")).toHaveCount(0);
+    const other = await engine.client();
+    other.send("network", "start", {graph: G});
+    await expect(portValue("out:out")).toHaveText("true");
+
+    await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
+    await item(page, "unwatch-all").click();
+    await expect(page.getByTestId("port-live-value")).toHaveCount(0);
+});
