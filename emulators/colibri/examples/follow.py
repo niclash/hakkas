@@ -6,8 +6,8 @@ JSON: every message is an object with one member. This script needs nothing but 
 
     examples/follow.py [--socket PATH] [--input KEY] [--output KEY] [--seconds N]
 
-With the defaults it gives slot1.ai.1 (an AIV in slot 1) a sine between 0 and 10 V over 10
-seconds and prints every value of slot3.dq.1 (an SSR in slot 3), which a hakkas process may
+With the defaults it gives io1.ai.1 (an AIV in IO1) a sine between 0 and 10 V over 10
+seconds and prints every value of io3.dq.1 (an SSR in IO3), which a hakkas process may
 drive from that input, e.g. a compare/Greater against 5.
 """
 
@@ -31,8 +31,8 @@ def default_socket():
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--socket", default=default_socket(), help="the emulator's --control-socket")
-    p.add_argument("--input", default="slot1.ai.1", help="the input to set")
-    p.add_argument("--output", default="slot3.dq.1", help="the output to follow")
+    p.add_argument("--input", default="io1.ai.1", help="the input to set")
+    p.add_argument("--output", default="io3.dq.1", help="the output to follow")
     p.add_argument("--seconds", type=float, default=30, help="how long to follow it")
     args = p.parse_args()
 

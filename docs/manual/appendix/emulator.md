@@ -63,7 +63,7 @@ An environment file describes a controller: the carrier, and the module in each 
     {"slot": 1, "type": "colibri_pt1000", "serial": "TEST-0001"},
     {"slot": 2, "type": "colibri_relay", "serial": "TEST-0002"}
   ],
-  "inputs": {"slot1.ai.1": {"source": 19.5, "noise": 0.05}}
+  "inputs": {"io1.ai.1": {"source": 19.5, "noise": 0.05}}
 }
 ```
 

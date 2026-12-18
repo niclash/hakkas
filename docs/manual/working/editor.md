@@ -164,7 +164,7 @@ The panel on the right shows what is selected.
   - *Connected from setpoint.output*;
   - a fixed value in an editor that fits the type (a field for a number or a text, a box to tick
     for a bool);
-  - *From the environment: slot1-ai[1]* for a bound input;
+  - *From the environment: io1-ai[1]* for a bound input;
   - *Default: 0*, the resting value, with an empty field to set a value;
 - every output, with its type and description;
 - *Delete*.
@@ -289,7 +289,7 @@ You bind it to a channel (Chapter 8), or another process links to it (Chapter 11
 **The markers.** Each port is drawn as a marker at the process's edge:
 - inputs on the left of everything, outputs on the right;
 - each level with its block port, with a dotted line to it;
-- a bound marker shows its channel (`⇄ slot1-ai[1]`), and its line is dashed.
+- a bound marker shows its channel (`⇄ io1-ai[1]`), and its line is dashed.
 
 A marker follows its block: when the block moves, is renamed or is deleted, the marker moves, is
 renamed or goes with it. Markers cannot be selected or moved by hand.

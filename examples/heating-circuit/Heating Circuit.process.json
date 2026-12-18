@@ -475,22 +475,22 @@
         "bindings": [
           {
             "port": "outdoor_temperature",
-            "env": "slot1-ai",
+            "env": "io1-ai",
             "index": 1
           },
           {
             "port": "supply_temperature",
-            "env": "slot1-ai",
+            "env": "io1-ai",
             "index": 2
           },
           {
             "port": "shunt_valve",
-            "env": "slot2-aq",
+            "env": "io2-aq",
             "index": 1
           },
           {
             "port": "pump",
-            "env": "slot3-dq"
+            "env": "io3-dq"
           }
         ]
       }

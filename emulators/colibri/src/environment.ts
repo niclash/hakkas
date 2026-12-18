@@ -93,7 +93,7 @@ export function readEnvironment(c: Checker, v: Json): Environment | undefined {
         const type = typeName(c, e, p);
         const serial = c.string(e, 'serial', p);
         if (slot !== undefined && env.modules.some(x => x.slot === slot))
-            c.error(join(p, 'slot'), `slot ${slot} is listed twice`);
+            c.error(join(p, 'slot'), `IO${slot} is listed twice`);
         if (slot !== undefined && type !== undefined)
             env.modules.push({slot, type, ...(serial !== undefined && {serial})});
     });
@@ -196,14 +196,14 @@ export function checkEnvironment(env: Environment, catalog: Catalog): {errors: s
     const total = carrier.slots + carrier.builtin.length;
     for (const b of carrier.builtin)
         if (!catalog.modules.has(b.type))
-            warnings.push(`built-in slot ${b.slot}: unknown module type ${b.type}, the slot stays empty`);
+            warnings.push(`built-in IO${b.slot}: unknown module type ${b.type}, the slot stays empty`);
     for (const m of env.modules) {
         if (m.slot >= total)
-            errors.push(`slot ${m.slot}: the carrier has slots 0 to ${total - 1}`);
+            errors.push(`IO${m.slot}: the carrier has slots 0 to ${total - 1}`);
         else if (carrier.builtin.some(b => b.slot === m.slot))
-            errors.push(`slot ${m.slot}: a built-in slot, its module cannot be changed`);
+            errors.push(`IO${m.slot}: a built-in slot, its module cannot be changed`);
         else if (!catalog.modules.has(m.type))
-            warnings.push(`slot ${m.slot}: unknown module type ${m.type}, the slot stays empty`);
+            warnings.push(`IO${m.slot}: unknown module type ${m.type}, the slot stays empty`);
     }
     for (const s of env.comm) {
         const slot = carrier.comm.find(x => x.slot === s.slot);

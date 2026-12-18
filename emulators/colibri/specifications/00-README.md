@@ -25,7 +25,7 @@ A Colibri system is, conceptually:
 - one **Comm module slot** (not emulated);
 - one **MCU module slot** (not emulated: hakkas runs on the desktop; the MCU module is only named, §5.4).
 
-The built-in I/O slot exists so that the firmware's (Zephyr's) architecture treats the carrier board's own I/O like any module's (*decided*, 2026-10-23). Colibri 8 thus has **8 I/O slots** in the scan cycle (§4). The built-in slot is **slot 0**; nothing in it is emulated for now (*decided*, 2026-10-23): it takes its turn in the scan cycle with no channels, like an empty slot. A built-in slot holds an **I/O module that cannot be changed** (*decided*, 2026-10-24): it comes with the carrier's definition (§5.4) and is listed among the modules, marked built-in. Slot 0's module has no real name (*decided*, 2026-10-25): its type is **`carrier`**, and it has no human-readable name.
+The built-in I/O slot exists so that the firmware's (Zephyr's) architecture treats the carrier board's own I/O like any module's (*decided*, 2026-10-23). Colibri 8 thus has **8 I/O slots** in the scan cycle (§4). The built-in slot is **slot 0**; nothing in it is emulated for now (*decided*, 2026-10-23): it takes its turn in the scan cycle with no channels, like an empty slot. A built-in slot holds an **I/O module that cannot be changed** (*decided*, 2026-10-24): it comes with the carrier's definition (§5.4) and is listed among the modules, marked built-in. IO0's module has no real name (*decided*, 2026-10-25): its type is **`carrier`**, and it has no human-readable name.
 
 On the device, the firmware identifies each I/O module at boot from its EEPROM and runs the module's driver cyclically (§4); it then offers the modules' channels to hakkas as the environment (`04-drivers.md` §1). The emulator takes the firmware's place towards hakkas: it is the **environment program** of `04-drivers.md` §0.1.
 
@@ -45,16 +45,17 @@ Collected 2026-10-23 from the CurrentMakers catalogue (https://currentmakers.com
 | `colibri_aic` | Colibri AIC | 2 × 0–20 mA in, ADS1115 16-bit ADC, I2C |
 | `colibri_aqv` | Colibri AQV | 2 × 0–10 V out, MCP4725 12-bit DAC, I2C |
 | `colibri_pt1000` | Colibri Pt1000 | 2 × Pt1000 (also Ni1000 DIN, Ni1000 Tk5000), MAX31865 per input (SPI), open/short detection |
+| `colibri_pt100` | Colibri Pt100 | 1 × Pt100, 2-, 3- or 4-wire (set with jumpers), MAX31865 (SPI) (added 2026-12-18) |
 | `colibri_dp1` | Colibri DP1 | 1 × 0–500 Pa differential pressure (SM7391, I2C) |
 | `colibri_dp2`, `colibri_dp3` | Colibri DP2, Colibri DP3 | 0–10 kPa / 0–100 kPa (wiki only: planned) |
 | `colibri_dii` | Colibri DII | 2 isolated digital inputs, on-board STM32C071 |
 | `colibri_diu` | Colibri DIU | 4 digital inputs, not isolated, on-board STM32C071 (*decided*, 2026-10-23; the product page's 2 is wrong) |
 | `colibri_dio1` | Colibri DIO1 | IEC 61131-2, MAX14906 (4 channels per its datasheet), each channel input or output, current limit set in software (100 mA advised) |
-| `colibri_fet` | Colibri FET | 4 × N-channel MOSFET sink, 1 A, 60 V, PCA9536, I2C |
+| `colibri_fet` | Colibri FET | 4 × N-channel MOSFET sink, 1 A, 48 V (2026-12-18: the SMAJ58A clamp stands off 58 V), TCA6408A on rev C, I2C |
 | `colibri_ssr` | Colibri SSR | 2 × solid-state relay, 80 mA, 60 V DC, PCA9536 |
 | `colibri_triac1` | Colibri TRIAC1 | 4 × triac, 500 mA AC, zero-cross detection, PCA9536 |
 | `colibri_relay` | Colibri Relay | 1 × SPDT relay (formerly Colibri Fallback, renamed by the vendor; not for sale yet) |
-| `colibri_pid1` | Colibri PID1 | 1 × Pt1000 in (MAX31865), 1 × 0–10 V out (MCP4725 12-bit), STM32F030 running a full PID regulator |
+| `colibri_pid1` | Colibri PID1 | 1 × Pt1000 in (MAX31865), 1 × 0–10 V out (MCP4725 12-bit), STM32C071 running a full PID regulator |
 | `colibri_rs485i`, `colibri_rs485u` | Colibri RS485I, Colibri RS485U | RS-485 — not defined yet; outside the scope of the emulator and of hakkas (*decided*, 2026-10-23) |
 
 The catalogue also lists MCU modules (the supported ones: MCU2 STM32H562RG, MCU6 STM32H735RG, MCU7 RP2350) and the carriers Colibri 3a and Colibri 8; neither kind is emulated (the Colibri 8 carrier board is, §5.4).
@@ -68,6 +69,9 @@ The catalogue also lists MCU modules (the supported ones: MCU2 STM32H562RG, MCU6
 | AQV | `aq` | out | number | 2 | V | 0–10 | | 0 | | bar |
 | Pt1000 | `ai` | in | number | 2 | °C | −50–150 | 0.01 | 21 | 0.05 | slider |
 | | `fault` | in | bool | 2 | | | | false | | toggle |
+| Pt100 | `ai` | in | number | 1 | °C | −50–150 | 0.01 | 21 | 0.05 | slider |
+| | `fault` | in | bool | 1 | | | | false | | toggle |
+| | `three_wire` | out | bool | 1 | | | | false | | lamp |
 | DP1 | `ai` | in | number | 1 | Pa | 0–500 | 0.1 | 0 | 0.5 | slider |
 | DP2 | `ai` | in | number | 1 | Pa | 0–10000 | 1 | 0 | 5 | slider |
 | DP3 | `ai` | in | number | 1 | Pa | 0–100000 | 10 | 0 | 50 | slider |
@@ -86,6 +90,7 @@ The catalogue also lists MCU modules (the supported ones: MCU2 STM32H562RG, MCU6
 | PID1 | `ai` | in | number | 1 | °C | −50–150 | 0.01 | 21 | 0.05 | slider |
 | | `output` | in | number | 1 | V | 0–10 | 0.001 | 0 | 0 | slider |
 | | `saturated` | in | bool | 1 | | | | false | | toggle |
+| | `fault` | in | bool | 1 | | | | false | | toggle |
 | | `setpoint` | out | number | 1 | °C | −50–150 | | 0 | | number |
 | | `kp`, `ki`, `kd`, `max_dgain` | out | number | 1 each | (`ki` 1/s, `kd` s) | | | 0 | | number |
 | | `min`, `max`, `manual` | out | number | 1 each | V | 0–10 | | 0 | | number |
@@ -95,7 +100,7 @@ The catalogue also lists MCU modules (the supported ones: MCU2 STM32H562RG, MCU6
 
 - **DII and DIU** (*decided*, 2026-10-25): the on-board STM32C071 measures each input and reports, per input, its **state** (`di`), **frequency** (`freq`), **duty cycle** (`duty`, 0–100 %) and **pulse count** (`count`, a 32-bit unsigned counter that rolls over) every scan turn of its slot (80 ms on Colibri 8). The emulator gives each input terminal one field-side **signal**, `in`, a pulse train (§7.2), from which the four channels are measured.
 - **DIO1** (*decided*, 2026-10-23 and 2026-10-25): the direction is set by the user program through `dir` (true makes the channel an output). `fault` is one **accumulated** flag per channel, true while any fault of that channel or of the whole module is reported; each kind of fault the MAX14906 reports becomes a separate flag later. In the emulator `di` and `dq` are not connected: `dir` and `dq` are shown, and `di` and `fault` are set, independently.
-- **PID1** (*decided*, 2026-10-23): a full PID regulator whose parameters are output channels named as hakkas' `process/PID`'s inputs (`specifications/03-block-types.md` §6.1); its Pt1000 measurement, its output and `saturated` are inputs. The emulator does not regulate: `output` and `saturated` are settable inputs like any other.
+- **PID1** (*decided*, 2026-10-23): a full PID regulator whose parameters are output channels named as hakkas' `process/PID`'s inputs (`specifications/03-block-types.md` §6.1); its Pt1000 measurement, its output, `saturated` and `fault` (sensor open or shorted, added 2026-12-18) are inputs. The emulator does not regulate: `output` and `saturated` are settable inputs like any other.
 - **RS485I/RS485U** have no channels: the emulator places the module's picture in its slot, with no controls or indicators, and they are described to hakkas as modules without ports.
 
 ## 3. Place in the system
@@ -185,8 +190,8 @@ Each environment is a file, `<name>.json`, its file name being the environment's
                   "dns": ["192.168.1.1"], "mac": "02:00:00:00:00:01"}}],
  "modules": [{"slot": 1, "type": "colibri_aiv", "serial": "EMU-0001"},
              {"slot": 3, "type": "colibri_ssr"}],
- "inputs": {"slot1.ai.1": {"source": 5.0, "noise": 0.02},
-            "slot2.in.1": {"source": {"pulse": {"frequency": 10, "duty": 50}}}}}
+ "inputs": {"io1.ai.1": {"source": 5.0, "noise": 0.02},
+            "io2.in.1": {"source": {"pulse": {"frequency": 10, "duty": 50}}}}}
 ```
 
 - `carrier` is a carrier type, or a whole carrier definition (§5.4) for a carrier copied from a device that the emulator has no definition for (§5.3).
@@ -269,11 +274,11 @@ A **communication module type** is data too, a directory with `comm.json` (*deci
 The emulator describes itself to hakkas per `04-drivers.md` §1:
 
 - `name`: the environment's name (§5); `description`: `"Colibri emulator: <carrier name>"`; `icon`: `"chip"`.
-- **Ports are named per slot**: `slot<n>-<channel group>`, e.g. `slot1-ai` (AIV in slot 1), `slot3-dq` (SSR in slot 3). A group of several identical channels is one addressable port with `count`; a group of one is a plain port (DP1 in slot 4: `slot4-ai`, bound without an index). A module with several groups has several ports (DII in slot 2: `slot2-di`, `slot2-freq`, `slot2-duty` and `slot2-count`). A port's `type`, `unit`, `min`/`max` and `description` come from the module's plugin (§7.1); the field-side signals (§7.2) are not ports. Ports are listed by slot, then in the plugin's channel order; `outPorts` are the module inputs (sensors), `inPorts` the module outputs (actuators).
+- **Ports are named per slot**: `io<n>-<channel group>`, e.g. `io1-ai` (AIV in IO1), `io3-dq` (SSR in IO3). A group of several identical channels is one addressable port with `count`; a group of one is a plain port (DP1 in IO4: `io4-ai`, bound without an index). A module with several groups has several ports (DII in IO2: `io2-di`, `io2-freq`, `io2-duty` and `io2-count`). A port's `type`, `unit`, `min`/`max` and `description` come from the module's plugin (§7.1); the field-side signals (§7.2) are not ports. Ports are listed by slot, then in the plugin's channel order; `outPorts` are the module inputs (sensors), `inPorts` the module outputs (actuators).
 - **Modules**: one entry per filled slot, with `slot`, `type`, `name`, `vendor`, `revision`, `serial`, `documentation`, `picture` (the plugin's `render`) from the plugin and the environment, the ids of its ports, and its `positions` (§7.1); built-in modules marked `builtin` (slot 0's `carrier`: no name, no ports).
 - **Carrier**: the carrier board of `04-drivers.md` §1 — type, name and metadata, number of I/O slots, the built-in slots, power specification, communication slots with their modules' types, names and parameters, and the MCU module (type, name, vendor, revision, documentation; no serial), the pictures and the slots' `places` (§5.4) — from the carrier definition, the environment and `--mcu` (§5.4).
 
-**Built** (implemented in plan task E6, `src/description.ts`; *decided*, 2026-10-25): a member the plugin or the environment does not give is left out (a port's `unit`, a module's `serial`); a slot whose module type the catalog lacks is empty and not listed, like a built-in slot without a module; the carrier has no serial (a device's comes with a copied environment, §5.3, later); a communication slot's parameters are the environment's, as given. Before running an environment, the emulator checks its description as hakkas would (`04-drivers.md` §0, "Validation": the name, port ids and their uniqueness, counts, `min ≤ max`, at most 256 ports and 64 modules, at most 1024 positions, texts at most 1024 bytes); one that hakkas would refuse — possible only with plugins giving more than 256 ports — is logged with its problems, and the environment cannot be run.
+**Built** (implemented in plan task E6, `src/description.ts`; *decided*, 2026-10-25): a member the plugin or the environment does not give is left out (a port's `unit`, a module's `serial`); a slot whose module type the catalog lacks is empty and not listed, like a built-in slot without a module; the carrier has no serial (a device's comes with a copied environment, §5.3, later); a communication slot's parameters are the environment's, as given. Before running an environment, the emulator checks its description as hakkas would (`04-drivers.md` §0, "Validation": the name, port ids and their uniqueness, counts, `min ≤ max`, at most 256 ports and 64 modules, at most 1024 positions, texts at most 1024 bytes); one that hakkas would refuse — possible only with plugins giving more than 1024 ports — is logged with its problems, and the environment cannot be run.
 
 The human-readable `name` members of the carrier, the modules and the communication slots are an addition to hakkas' description (*decided*, 2026-10-25; hakkas plan task 68, `04-drivers.md` §1).
 
@@ -312,7 +317,7 @@ modules/colibri_pt1000/
 ```
 
 - `type`, `name` (§2.1), `vendor`, `revision`, `description`, `documentation`: the module's metadata, given to hakkas in the description's module list (§6). `type` is required and is the directory's name (1–64 lower-case letters, digits and `_`); `name` is there for every module that has one (not slot 0's `carrier`). Each string is at most 1024 bytes, hakkas' limit.
-- `render` (optional, hakkas plan task 75): the module's picture for hakkas' frontend, as the carrier's (§5.4), described as the module's `picture` (`04-drivers.md` §1 "Pictures"); a `url` that is not an `https://` link, a rotation other than a quarter turn, or a crop reaching outside the file is refused. `positions` (optional): where the channels are on that picture as shown, each `{"channel", "index"?, "x", "y"}` — a channel of the module, its index when its group has several (none otherwise), at most once, and the point in fractions (0 to 1) of the picture's width and height from its top left corner; described with the port id (`slot1-ai`). A channel without a position is only in hakkas' lists. The built-in modules' positions were measured on the published renders as shown, at the channel's label or LED (DIO1's published render, rev B, shows the component side: its channels at the LEDs D1–D4, D1 being IO1, confirmed by the user 2026-10-26); virtual channels (PID1's parameters, DII's and DIU's measurements, DIO1's direction and fault) have none.
+- `render` (optional, hakkas plan task 75): the module's picture for hakkas' frontend, as the carrier's (§5.4), described as the module's `picture` (`04-drivers.md` §1 "Pictures"); a `url` that is not an `https://` link, a rotation other than a quarter turn, or a crop reaching outside the file is refused. `positions` (optional): where the channels are on that picture as shown, each `{"channel", "index"?, "x", "y"}` — a channel of the module, its index when its group has several (none otherwise), at most once, and the point in fractions (0 to 1) of the picture's width and height from its top left corner; described with the port id (`io1-ai`). A channel without a position is only in hakkas' lists. The built-in modules' positions were measured on the published renders as shown, at the channel's label or LED (DIO1's published render, rev B, shows the component side: its channels at the LEDs D1–D4, D1 being IO1, confirmed by the user 2026-10-26); virtual channels (PID1's parameters, DII's and DIU's measurements, DIO1's direction and fault) have none.
 - `signals` (optional): the module's field-side signals that are not channels (§7.2), each with `id`, `type` (`pulse`), `count`, `default` (a source; without one, `{"pulse": {"frequency": 0, "duty": 0}}`) and `description`.
 - `channels`, each with:
   - `id`, `type` (`number` or `bool`), `description`, `unit`, `min`/`max` — they become the environment description's port (§6); `count` > 1 makes the port addressable (default 1).
@@ -355,7 +360,7 @@ An output channel shows the value that arrives on it from hakkas, at its slot's 
 
 ### 7.4 Graphics assets
 
-A plugin's faceplate is an optional **SVG** whose elements carry ids; the descriptor's `ui` section binds those elements to channel values (an LED's colour to a relay channel, a label's text to a voltage) and may make elements operable (a slider on an analog input's terminal), in the form of `01-control-protocol.md` §6, with keys **relative to the module** (`dq.1`, `ai.1.source`): the emulator prefixes the slot (`slot3.dq.1`), so a descriptor is written once, independent of the slot. The emulator does not draw: it hands the assets and bindings to the generic UI (§8). Every channel is usable without a faceplate, from the signal panel.
+A plugin's faceplate is an optional **SVG** whose elements carry ids; the descriptor's `ui` section binds those elements to channel values (an LED's colour to a relay channel, a label's text to a voltage) and may make elements operable (a slider on an analog input's terminal), in the form of `01-control-protocol.md` §6, with keys **relative to the module** (`dq.1`, `ai.1.source`): the emulator prefixes the slot (`io3.dq.1`), so a descriptor is written once, independent of the slot. The emulator does not draw: it hands the assets and bindings to the generic UI (§8). Every channel is usable without a faceplate, from the signal panel.
 
 **Pictures** (*decided*, 2026-10-25): the signal panel comes first; then simple schematic SVGs, drawn for this project, of the Colibri 8 board and each module. Photos or vendor drawings may replace them later, as data, without code changes.
 
@@ -376,7 +381,7 @@ The control channel is **separate from hakkas' environment link** (*decided*, 20
 (*Decided*, 2026-10-25.) The generic UI (`../../specifications/00-README.md`) knows nothing about Colibri; it renders what the emulator describes:
 - **The carrier board**: the carrier definition's picture (§5.4), with the place of each slot marked (an element with the id `slot-<n>`); or, without one, the render copies with their places (§8.4).
 - **The modules**: each module's faceplate (§7.4) drawn in its slot's place on the carrier, with its LEDs and terminal values bound to the state and, where the plugin has them, controls on it.
-- **The signal panel**, beside the drawing: one row per input, signal, measured channel and output, with its control or source editor and noise, or its indicator, the channel's name (`slot1-ai[1]`), unit and value. The UI builds it from the rows alone, so every module is usable, also one without a faceplate.
+- **The signal panel**, beside the drawing: one row per input, signal, measured channel and output, with its control or source editor and noise, or its indicator, the channel's name (`io1-ai[1]`), unit and value. The UI builds it from the rows alone, so every module is usable, also one without a faceplate.
 - **The environment library** (§5.1): the environments, which one runs, unsaved changes and Persist; the settings; the counters (§4.1); the link to hakkas, with the restart notice; copying from a device (§5.3).
 
 The Colibri emulator serves the UI's built files and the assets over HTTP (§3.1).
@@ -385,11 +390,11 @@ The Colibri emulator serves the UI's built files and the assets over HTTP (§3.1
 
 (*Decided*, 2026-10-25.) The protocol's generic messages, filled in as follows:
 - **`hello`**: `emulator` `"colibri"`, `features` `["copy"]` once copying is implemented (plan task E16; until then `[]`, and `copy` is an unknown request).
-- **Parts**: one per I/O slot, filled or not, with the id `slot<n>` and the place `slot-<n>`.
-- **Keys**: `slot<n>.<channel>[.<index>]` for a channel (the index only for a group of several), `slot<n>.<signal>[.<index>]` for a signal, each with `.source` (an input with a source of its own, a signal) and `.noise` (a number input, measured or not, except a count) where they apply: `slot1.ai.1`, `slot1.ai.1.source`, `slot4.ai.noise` (DP1), `slot2.in.1.source` (a DII terminal's pulse train), `slot2.count.1`. A row's label is the hakkas port and channel, `slot1-ai[1]` (`slot4-ai` without an index).
+- **Parts**: one per I/O slot, filled or not, with the id `io<n>` and the place `slot-<n>`.
+- **Keys**: `io<n>.<channel>[.<index>]` for a channel (the index only for a group of several), `io<n>.<signal>[.<index>]` for a signal, each with `.source` (an input with a source of its own, a signal) and `.noise` (a number input, measured or not, except a count) where they apply: `io1.ai.1`, `io1.ai.1.source`, `io4.ai.noise` (DP1), `io2.in.1.source` (a DII terminal's pulse train), `io2.count.1`. A row's label is the hakkas port and channel, `io1-ai[1]` (`io4-ai` without an index).
 - **Rows**: an input channel with a source is `input`; a signal `signal`; a measured channel `measured`; an output channel `output`. Number inputs accept the sources `constant`, `sine`, `square`, `ramp`, `sequence`, and also `counter` when the channel's resolution is 1; bool inputs `constant`, `square` and `sequence`; signals `pulse`.
-- **Settings fields**: `carrier` (enum of the carrier definitions, restart); `cycleMs` (integer 1–1000, ms); `queueSize` (integer 1–1000); per I/O slot `slot<n>.type` (enum: empty, or a module type; read-only for a built-in slot; restart) and `slot<n>.serial` (text; restart); per communication slot `comm<n>.type` (enum: empty, or one of the slot's types; restart) and its type's parameters: `comm<n>.ip.mode` (`dhcp`/`static`), `.address`, `.prefix`, `.gateway`, `.dns` (list), `.mac`; `comm<n>.wifi.ssid`; `comm<n>.rs485.bitrate` (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200), `.parity` (`none`/`even`/`odd`); `comm<n>.lorawan.appEui`, `.devEui` (16 hex digits), `.appKeySet` (bool).
-- **Settings, in detail** (*decided* in plan task E11, 2026-10-25; `src/settings.ts`): fields without a group for the carrier, cycle time and write queue size; the group *Slots* (`Slot <n>`, `Slot <n> serial number`) and *Communication* (`Communication slot <n>`, then its parameters). A changeable slot's options are *Empty* and every module type but those that only sit in a carrier's built-in slot (`carrier`), by their names; a type without a plugin that the environment names is an option of its own, *`<type>` (no plugin)*, so the file's choice shows. A slot's serial field is there only while the slot has a module, and a new module type drops the serial (another module). Another communication module type keeps the parameter groups the new type has too (Ethernet's `ip` for WiFi) and drops the others. Another carrier drops what it has no place for: modules in slots it lacks or has built in, communication modules in slots it lacks or that do not take them. Limits: `ip.prefix` 0–128, `ip.dns` at most 16 entries, the EUIs 16 hex digits (or empty), texts at most 1024 bytes. A copied carrier (§5.3) is an option of its own, *(copied from a device)*.
+- **Settings fields**: `carrier` (enum of the carrier definitions, restart); `cycleMs` (integer 1–1000, ms); `queueSize` (integer 1–1000); per I/O slot `io<n>.type` (enum: empty, or a module type; read-only for a built-in slot; restart) and `io<n>.serial` (text; restart); per communication slot `comm<n>.type` (enum: empty, or one of the slot's types; restart) and its type's parameters: `comm<n>.ip.mode` (`dhcp`/`static`), `.address`, `.prefix`, `.gateway`, `.dns` (list), `.mac`; `comm<n>.wifi.ssid`; `comm<n>.rs485.bitrate` (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200), `.parity` (`none`/`even`/`odd`); `comm<n>.lorawan.appEui`, `.devEui` (16 hex digits), `.appKeySet` (bool).
+- **Settings, in detail** (*decided* in plan task E11, 2026-10-25; `src/settings.ts`): fields without a group for the carrier, cycle time and write queue size; the group *Slots* (`IO<n>`, `IO<n> serial number`) and *Communication* (`Communication slot <n>`, then its parameters). A changeable slot's options are *Empty* and every module type but those that only sit in a carrier's built-in slot (`carrier`), by their names; a type without a plugin that the environment names is an option of its own, *`<type>` (no plugin)*, so the file's choice shows. A slot's serial field is there only while the slot has a module, and a new module type drops the serial (another module). Another communication module type keeps the parameter groups the new type has too (Ethernet's `ip` for WiFi) and drops the others. Another carrier drops what it has no place for: modules in slots it lacks or has built in, communication modules in slots it lacks or that do not take them. Limits: `ip.prefix` 0–128, `ip.dns` at most 16 entries, the EUIs 16 hex digits (or empty), texts at most 1024 bytes. A copied carrier (§5.3) is an option of its own, *(copied from a device)*.
 - **Assets**: a module's picture at `assets/modules/<type>/<file>`, a carrier's at `assets/carriers/<type>/<file>`, a communication module's at `assets/comm/<type>/<file>` and an MCU module's at `assets/mcu/<type>/<file>` (plan task E14), from the type's directory and only a picture file name (§7.1); the UI's files from `emulators/ui/dist/` (plan task E12).
 - **Library**: a new environment has the Colibri 8 carrier, no modules and no communication module.
 - **`copy`**: §5.3.

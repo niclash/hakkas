@@ -81,16 +81,16 @@ describe('a client', () => {
         expect(a.of('link')[0]).toEqual({state: 'waiting'});
         const scene = a.of('scene')[0]!;
         expect((scene.parts as JsonObject[]).map(p => [p.id, p.place, p.type])).toEqual([
-            ['slot0', 'slot-0', 'carrier'], ['slot1', 'slot-1', 'colibri_aiv'], ['slot2', 'slot-2', null],
-            ['slot3', 'slot-3', 'colibri_ssr'], ['slot4', 'slot-4', null], ['slot5', 'slot-5', null],
-            ['slot6', 'slot-6', null], ['slot7', 'slot-7', null]]);
+            ['io0', 'slot-0', 'carrier'], ['io1', 'slot-1', 'colibri_aiv'], ['io2', 'slot-2', null],
+            ['io3', 'slot-3', 'colibri_ssr'], ['io4', 'slot-4', null], ['io5', 'slot-5', null],
+            ['io6', 'slot-6', null], ['io7', 'slot-7', null]]);
         const rows = scene.rows as JsonObject[];
-        expect(rows.find(r => r.key === 'slot1.ai.1')).toMatchObject({part: 'slot1', label: 'slot1-ai[1]',
+        expect(rows.find(r => r.key === 'io1.ai.1')).toMatchObject({part: 'io1', label: 'io1-ai[1]',
             kind: 'input', type: 'number', unit: 'V', control: 'slider'});
-        expect(rows.find(r => r.key === 'slot3.dq.1')).toMatchObject({kind: 'output', type: 'bool', indicator: 'lamp'});
+        expect(rows.find(r => r.key === 'io3.dq.1')).toMatchObject({kind: 'output', type: 'bool', indicator: 'lamp'});
         const state = a.of('state')[0]!.values as JsonObject;
-        expect(state).toMatchObject({'slot1.ai.1.source': 0, 'slot1.ai.1.noise': expect.any(Number), 'slot3.dq.1': false});
-        expect(a.of('stats')[0]!.channels).toMatchObject({'slot3.dq.1': {received: 0, queued: 0, dropped: 0}});
+        expect(state).toMatchObject({'io1.ai.1.source': 0, 'io1.ai.1.noise': expect.any(Number), 'io3.dq.1': false});
+        expect(a.of('stats')[0]!.channels).toMatchObject({'io3.dq.1': {received: 0, queued: 0, dropped: 0}});
     });
 
     it('sees the render copies: the board, each part in its place, each channel at its point', async () => {
@@ -100,25 +100,25 @@ describe('a client', () => {
         expect(scene.board).toEqual({asset: 'assets/carriers/colibri_8/picture.webp', extras: []});
         const parts = scene.parts as JsonObject[];
         const place = carrier.places!.slots.find(r => r.slot === 1)!;
-        expect(parts[1]).toMatchObject({id: 'slot1', asset: 'assets/modules/colibri_aiv/picture.webp',
+        expect(parts[1]).toMatchObject({id: 'io1', asset: 'assets/modules/colibri_aiv/picture.webp',
             rect: {x: place.x, y: place.y, w: place.w, h: place.h}});
         expect(parts[2]).toHaveProperty('rect');                // empty: its place, no picture
         expect(parts[2]).not.toHaveProperty('asset');
         expect(parts[0]).not.toHaveProperty('rect');            // built in: on the board itself
         const aiv = catalog.modules.get('colibri_aiv')!.def.positions.find(p => p.index === 1)!;
-        expect((scene.rows as JsonObject[]).find(r => r.key === 'slot1.ai.1')!.at)
+        expect((scene.rows as JsonObject[]).find(r => r.key === 'io1.ai.1')!.at)
             .toEqual({x: place.x + aiv.x * place.w, y: place.y + aiv.y * place.h});
-        expect((scene.rows as JsonObject[]).find(r => r.key === 'slot3.dq.1')!.at).toBeDefined();
+        expect((scene.rows as JsonObject[]).find(r => r.key === 'io3.dq.1')!.at).toBeDefined();
     });
 
     it('with a DII sees signal and measured rows', async () => {
         const {a} = await start({lab: {carrier: 'colibri_8', modules: [{slot: 2, type: 'colibri_dii'}]}});
         const rows = a.of('scene')[0]!.rows as JsonObject[];
-        expect(rows.filter(r => r.part === 'slot2').map(r => [r.key, r.kind])).toEqual([
-            ['slot2.in.1', 'signal'], ['slot2.in.2', 'signal'],
-            ['slot2.di.1', 'measured'], ['slot2.di.2', 'measured'], ['slot2.freq.1', 'measured'],
-            ['slot2.freq.2', 'measured'], ['slot2.duty.1', 'measured'], ['slot2.duty.2', 'measured'],
-            ['slot2.count.1', 'measured'], ['slot2.count.2', 'measured']]);
+        expect(rows.filter(r => r.part === 'io2').map(r => [r.key, r.kind])).toEqual([
+            ['io2.in.1', 'signal'], ['io2.in.2', 'signal'],
+            ['io2.di.1', 'measured'], ['io2.di.2', 'measured'], ['io2.freq.1', 'measured'],
+            ['io2.freq.2', 'measured'], ['io2.duty.1', 'measured'], ['io2.duty.2', 'measured'],
+            ['io2.count.1', 'measured'], ['io2.count.2', 'measured']]);
         expect(rows[0]).toMatchObject({type: 'pulse', sources: ['pulse']});
     });
 
@@ -139,10 +139,10 @@ describe('set', () => {
         const {a, b} = await start();
         a.clear();
         b.clear();
-        expect(await ask(a, {set: {id: 3, key: 'slot1.ai.1.source', value: {sine: {offset: 5, amplitude: 1, period: 10}}}}))
+        expect(await ask(a, {set: {id: 3, key: 'io1.ai.1.source', value: {sine: {offset: 5, amplitude: 1, period: 10}}}}))
             .toEqual({ok: {id: 3}});
         for (const c of [a, b]) {
-            expect(values(c)['slot1.ai.1.source']).toEqual({sine: {offset: 5, amplitude: 1, period: 10}});
+            expect(values(c)['io1.ai.1.source']).toEqual({sine: {offset: 5, amplitude: 1, period: 10}});
             expect(c.of('library').at(-1)!.unsaved).toBe(true);
         }
         expect(a.messages.findIndex(m => 'state' in m)).toBeLessThan(a.messages.findIndex(m => 'ok' in m));
@@ -151,32 +151,32 @@ describe('set', () => {
 
     it('sets several keys all or none', async () => {
         const {a} = await start();
-        expect(await ask(a, {set: {values: {'slot1.ai.1.source': 4, 'slot1.ai.2.noise': 0}}})).toEqual(ok);
-        expect(values(a)).toMatchObject({'slot1.ai.1.source': 4, 'slot1.ai.2.noise': 0});
-        expect(await ask(a, {set: {values: {'slot1.ai.1.source': 6, 'slot9.ai.1.source': 1}}}))
-            .toEqual({error: {request: 'set', message: 'Unknown key: slot9.ai.1.source'}});
-        expect(values(a)['slot1.ai.1.source']).toBe(4);
+        expect(await ask(a, {set: {values: {'io1.ai.1.source': 4, 'io1.ai.2.noise': 0}}})).toEqual(ok);
+        expect(values(a)).toMatchObject({'io1.ai.1.source': 4, 'io1.ai.2.noise': 0});
+        expect(await ask(a, {set: {values: {'io1.ai.1.source': 6, 'io9.ai.1.source': 1}}}))
+            .toEqual({error: {request: 'set', message: 'Unknown key: io9.ai.1.source'}});
+        expect(values(a)['io1.ai.1.source']).toBe(4);
     });
 
     it('refuses what the model refuses, and a request without its fields', async () => {
         const {a} = await start();
         const refused = async (body: object) => ((await ask(a, {set: body})).error as JsonObject).message;
-        expect(await refused({key: 'slot1.ai.1', value: 3})).toBe('Not settable: slot1.ai.1');
-        expect(await refused({key: 'slot3.dq.1.source', value: true})).toBe('Not settable: slot3.dq.1.source');
-        expect(await refused({key: 'slot1.ai.1.source', value: {pulse: {frequency: 1, duty: 50}}}))
-            .toBe('Source not accepted: slot1.ai.1.source');
-        expect(await refused({key: 'slot1.ai.1.noise', value: -1})).toBe('Invalid noise: slot1.ai.1.noise');
+        expect(await refused({key: 'io1.ai.1', value: 3})).toBe('Not settable: io1.ai.1');
+        expect(await refused({key: 'io3.dq.1.source', value: true})).toBe('Not settable: io3.dq.1.source');
+        expect(await refused({key: 'io1.ai.1.source', value: {pulse: {frequency: 1, duty: 50}}}))
+            .toBe('Source not accepted: io1.ai.1.source');
+        expect(await refused({key: 'io1.ai.1.noise', value: -1})).toBe('Invalid noise: io1.ai.1.noise');
         expect(await refused({value: 1})).toBe('Invalid field: key');
-        expect(await refused({key: 'slot1.ai.1.source'})).toBe('Invalid field: value');
+        expect(await refused({key: 'io1.ai.1.source'})).toBe('Invalid field: value');
         expect(await refused({values: 3})).toBe('Invalid field: values');
     });
 
     it('sends the values the scan cycle computes, at most every 50 ms', async () => {
         const {a} = await start();
-        await ask(a, {set: {key: 'slot1.ai.1.source', value: 7}});
+        await ask(a, {set: {key: 'io1.ai.1.source', value: 7}});
         a.clear();
         await new Promise(r => setTimeout(r, 250));
-        expect(values(a)['slot1.ai.1']).toBeCloseTo(7, 1);
+        expect(values(a)['io1.ai.1']).toBeCloseTo(7, 1);
         const states = a.of('state');
         expect(states.length).toBeGreaterThan(0);
         expect(states.length).toBeLessThanOrEqual(6);
@@ -195,33 +195,33 @@ describe('configure', () => {
 
     it('puts a module into a slot with its serial in one request: a power cycle that keeps the sources', async () => {
         const {a} = await start();
-        await ask(a, {set: {key: 'slot1.ai.1.source', value: 7}});
+        await ask(a, {set: {key: 'io1.ai.1.source', value: 7}});
         a.clear();
-        expect(await ask(a, {configure: {values: {'slot4.serial': 'S-1', 'slot4.type': 'colibri_ssr'}}})).toEqual(ok);
+        expect(await ask(a, {configure: {values: {'io4.serial': 'S-1', 'io4.type': 'colibri_ssr'}}})).toEqual(ok);
         expect(a.messages.map(m => Object.keys(m)[0]).slice(0, 5)).toEqual(['settings', 'scene', 'state', 'stats', 'link']);
         const parts = a.of('scene')[0]!.parts as JsonObject[];
-        expect(parts[4]).toMatchObject({id: 'slot4', type: 'colibri_ssr', name: 'Colibri SSR'});
-        expect(values(a)).toMatchObject({'slot1.ai.1.source': 7, 'slot4.dq.1': false});
-        expect(a.of('settings').at(-1)!.values).toMatchObject({'slot4.type': 'colibri_ssr', 'slot4.serial': 'S-1'});
+        expect(parts[4]).toMatchObject({id: 'io4', type: 'colibri_ssr', name: 'Colibri SSR'});
+        expect(values(a)).toMatchObject({'io1.ai.1.source': 7, 'io4.dq.1': false});
+        expect(a.of('settings').at(-1)!.values).toMatchObject({'io4.type': 'colibri_ssr', 'io4.serial': 'S-1'});
         // Emptying the slot takes its serial field with it.
-        await ask(a, {configure: {values: {'slot4.type': ''}}});
-        expect(a.of('settings').at(-1)!.values).not.toHaveProperty('slot4.serial');
+        await ask(a, {configure: {values: {'io4.type': ''}}});
+        expect(a.of('settings').at(-1)!.values).not.toHaveProperty('io4.serial');
     });
 
     it('refuses an unknown or read-only setting and an invalid value, changing nothing', async () => {
         const {a} = await start();
         const refused = async (v: object) => ((await ask(a, {configure: {values: v}})).error as JsonObject).message;
         expect(await refused({speed: 1})).toBe('Unknown setting: speed');
-        expect(await refused({'slot0.type': 'colibri_aiv'})).toBe('Read-only: slot0.type');
+        expect(await refused({'io0.type': 'colibri_aiv'})).toBe('Read-only: io0.type');
         expect(await refused({cycleMs: 0})).toBe('Invalid value: cycleMs');
         expect(await refused({cycleMs: 2.5})).toBe('Invalid value: cycleMs');
-        expect(await refused({'slot4.type': 'colibri_flux'})).toBe('Invalid value: slot4.type');
-        expect(await refused({'slot4.type': 'carrier'})).toBe('Invalid value: slot4.type');
-        expect(await refused({cycleMs: 20, 'slot9.type': 'colibri_ssr'})).toBe('Unknown setting: slot9.type');
+        expect(await refused({'io4.type': 'colibri_flux'})).toBe('Invalid value: io4.type');
+        expect(await refused({'io4.type': 'carrier'})).toBe('Invalid value: io4.type');
+        expect(await refused({cycleMs: 20, 'io9.type': 'colibri_ssr'})).toBe('Unknown setting: io9.type');
         expect(a.of('settings').at(-1)!.values).toMatchObject({cycleMs: 10});
         expect(a.of('library').at(-1)!.unsaved).toBe(false);
         // The same value again changes nothing.
-        expect(await ask(a, {configure: {values: {'slot0.type': 'carrier', cycleMs: 10}}})).toEqual(ok);
+        expect(await ask(a, {configure: {values: {'io0.type': 'carrier', cycleMs: 10}}})).toEqual(ok);
         expect(a.of('library').at(-1)!.unsaved).toBe(false);
     });
 
@@ -253,7 +253,7 @@ describe('configure', () => {
 describe('persist', () => {
     it('writes the whole running environment, and it is saved', async () => {
         const {a, b} = await start();
-        await ask(a, {set: {key: 'slot1.ai.1.source', value: 7}});
+        await ask(a, {set: {key: 'io1.ai.1.source', value: 7}});
         await ask(a, {configure: {values: {cycleMs: 20, 'comm1.type': 'colibri_ethernet', 'comm1.ip.mode': 'static'}}});
         expect(await ask(a, {persist: {}})).toEqual(ok);
         expect(b.of('library').at(-1)!.unsaved).toBe(false);
@@ -261,7 +261,7 @@ describe('persist', () => {
         expect(file).toMatchObject({carrier: 'colibri_8', cycleMs: 20,
             comm: [{slot: 1, type: 'colibri_ethernet', ip: {mode: 'static'}}],
             modules: [{slot: 1, type: 'colibri_aiv'}, {slot: 3, type: 'colibri_ssr'}],
-            inputs: {'slot1.ai.1': {source: 7}}});
+            inputs: {'io1.ai.1': {source: 7}}});
     });
 
     it('fails with the write\'s error and a notice to every client', async () => {
@@ -293,12 +293,12 @@ describe('the library', () => {
 
     it('renames the running environment: a power cycle under the new name', async () => {
         const {a} = await start();
-        await ask(a, {set: {key: 'slot1.ai.1.source', value: 7}});
+        await ask(a, {set: {key: 'io1.ai.1.source', value: 7}});
         a.clear();
         expect(await ask(a, {rename: {name: 'lab', to: 'bench'}})).toEqual(ok);
         expect(a.of('scene')).toHaveLength(1);
         expect(a.of('library').at(-1)).toEqual({environments: [{name: 'bench'}], running: 'bench', unsaved: true});
-        expect(values(a)['slot1.ai.1.source']).toBe(7);
+        expect(values(a)['io1.ai.1.source']).toBe(7);
         expect(core.running).toBe('bench');
     });
 
@@ -322,7 +322,7 @@ describe('the library', () => {
         expect(a.of('library')[0]).toMatchObject({running: null});
         expect(a.of('settings')[0]).toEqual({fields: [], values: {}});
         expect(a.of('scene')[0]).toEqual({board: null, parts: [], rows: []});
-        expect(((await ask(a, {set: {key: 'slot1.ai.1.source', value: 1}})).error as JsonObject).message).toBe('No environment');
+        expect(((await ask(a, {set: {key: 'io1.ai.1.source', value: 1}})).error as JsonObject).message).toBe('No environment');
         expect(((await ask(a, {persist: {}})).error as JsonObject).message).toBe('No environment');
         expect(await ask(a, {select: {name: 'lab'}})).toEqual(ok);
         expect(a.of('library').at(-1)).toMatchObject({running: 'lab'});
@@ -335,8 +335,8 @@ describe('resetstats', () => {
         b.clear();
         expect(await ask(a, {resetstats: {}})).toEqual(ok);
         const stats = b.of('stats')[0]!;
-        expect(Object.keys(stats.channels as object)).toContain('slot1.ai.1');
-        expect((stats.channels as JsonObject)['slot1.ai.1']).toEqual({sent: 0});
+        expect(Object.keys(stats.channels as object)).toContain('io1.ai.1');
+        expect((stats.channels as JsonObject)['io1.ai.1']).toEqual({sent: 0});
     });
 });
 

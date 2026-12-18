@@ -168,12 +168,12 @@
         "bindings": [
           {
             "port": "room_temperature",
-            "env": "slot1-ai",
+            "env": "io1-ai",
             "index": 1
           },
           {
             "port": "heater",
-            "env": "slot2-dq"
+            "env": "io2-dq"
           }
         ]
       }

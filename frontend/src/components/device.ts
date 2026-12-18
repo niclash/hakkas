@@ -153,7 +153,7 @@ export function layout(d: EnvDescription): Layout {
             place(m, undefined);
         } else if (rectOk(rect)) {
             parts.push({key: "m" + i, kind: "module", rect, picture: m.picture, label: m.name ?? m.type ?? "module",
-                title: (m.slot !== undefined ? `Slot ${m.slot}: ` : "") + tooltip(m), documentation: m.documentation});
+                title: (m.slot !== undefined ? `IO${m.slot}: ` : "") + tooltip(m), documentation: m.documentation});
             place(m, rect);
         }
     });
@@ -179,7 +179,7 @@ export function layout(d: EnvDescription): Layout {
     for (const m of d.modules) {
         const channels = unplaced(m.ports);
         if (channels.length > 0)
-            others.push({label: (m.slot !== undefined ? `Slot ${m.slot}: ` : "") + (m.name ?? m.type ?? "module"), channels});
+            others.push({label: (m.slot !== undefined ? `IO${m.slot}: ` : "") + (m.name ?? m.type ?? "module"), channels});
     }
     const rest = unplaced([...d.outPorts, ...d.inPorts].map(p => p.id).filter(id => !listed.has(id)));
     if (rest.length > 0)

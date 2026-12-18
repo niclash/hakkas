@@ -185,7 +185,7 @@ export function environmentFrom(d: JsonObject, catalog: Catalog, mcu?: McuType):
         if (slot === undefined || builtin.has(slot) || m.builtin === true)
             continue;
         if (mt === undefined || !catalog.modules.has(mt)) {
-            warnings.push(`slot ${slot}: module type ${mt ?? '(none)'} is not in the catalog: left empty`);
+            warnings.push(`IO${slot}: module type ${mt ?? '(none)'} is not in the catalog: left empty`);
             continue;
         }
         env.modules.push({slot, type: mt, ...(str(m.serial) !== undefined && {serial: str(m.serial)})});
@@ -231,7 +231,7 @@ function carrierFrom(c: JsonObject, modules: JsonObject[], catalog: Catalog, war
         const there = str(modules.find(m => int(m.slot) === slot)?.type);
         const type = there !== undefined && catalog.modules.has(there) ? there : 'carrier';
         if (there !== undefined && type !== there)
-            warnings.push(`built-in slot ${slot}: module type ${there} is not in the catalog: carrier used`);
+            warnings.push(`built-in IO${slot}: module type ${there} is not in the catalog: carrier used`);
         return {slot, type};
     });
     if (isObject(c.power ?? null))

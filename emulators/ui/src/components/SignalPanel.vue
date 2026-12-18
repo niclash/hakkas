@@ -3,7 +3,7 @@
     <BoardView :client="client"/>
     <section v-for="g in groups" :key="g.part.id" class="part" data-testid="part" :data-part="g.part.id">
       <h2>
-        <span class="place">{{ g.part.id }}</span>
+        <span class="place">{{ partLabel(g.part.id) }}</span>
         <span class="name">{{ g.part.name ?? g.part.type }}</span>
         <span v-if="g.part.builtin" class="tag">built in</span>
       </h2>
@@ -33,6 +33,7 @@ import {computed} from 'vue';
 import type {Client} from '../protocol/client';
 import BoardView from './BoardView.vue';
 import RowView from './RowView.vue';
+import {partLabel} from './part-label';
 
 const props = defineProps<{client: Client}>();
 const scene = computed(() => props.client.mirror.scene);
@@ -41,7 +42,7 @@ const scene = computed(() => props.client.mirror.scene);
 const groups = computed(() => scene.value.parts
   .filter(p => p.type !== null)
   .map(part => ({part, rows: scene.value.rows.filter(r => r.part === part.id)})));
-const empty = computed(() => scene.value.parts.filter(p => p.type === null).map(p => p.id));
+const empty = computed(() => scene.value.parts.filter(p => p.type === null).map(p => partLabel(p.id)));
 </script>
 
 <style scoped>

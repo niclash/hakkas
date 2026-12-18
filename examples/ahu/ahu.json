@@ -40,27 +40,27 @@
     }
   ],
   "inputs": {
-    "slot1.ai.1": {
+    "io1.ai.1": {
       "source": 2,
       "noise": 0.05
     },
-    "slot1.ai.2": {
+    "io1.ai.2": {
       "source": 19,
       "noise": 0.05
     },
-    "slot2.ai.1": {
+    "io2.ai.1": {
       "source": 22,
       "noise": 0.05
     },
-    "slot2.ai.2": {
+    "io2.ai.2": {
       "source": 6,
       "noise": 0.05
     },
-    "slot3.ai.1": {
+    "io3.ai.1": {
       "source": 30,
       "noise": 0.05
     },
-    "slot3.ai.2": {
+    "io3.ai.2": {
       "source": 21,
       "noise": 0.05
     }

@@ -237,7 +237,7 @@ describe('carrier descriptors', () => {
         expect(carrier({slots: 2, builtin: [{slot: 3, type: 'x'}]}).errors)
             .toEqual(['builtin[0].slot: expected an integer from 0 to 2']);
         expect(carrier({slots: 2, builtin: [{slot: 0, type: 'x'}, {slot: 0, type: 'y'}]}).errors)
-            .toEqual(['builtin[1].slot: slot 0 is built in twice']);
+            .toEqual(['builtin[1].slot: IO0 is built in twice']);
         const comm = (n: number) => Array.from({length: n}, (_, i) => ({slot: i + 1, types: ['t']}));
         expect(carrier({slots: 1, comm: comm(4)}).errors).toEqual([]);
         expect(carrier({slots: 1, comm: comm(5)}).errors[0]).toEqual('comm: more than 4 communication slots');
@@ -264,7 +264,7 @@ describe('carrier descriptors', () => {
         const bad = (places: JsonObject) => carrier({...base, places}).errors;
         expect(bad({slots: [{slot: 8, ...rect}]})).toEqual(['places.slots[0].slot: expected an integer from 0 to 7']);
         expect(bad({slots: [{slot: 1, ...rect}, {slot: 1, ...rect}]}))
-            .toEqual(['places.slots[1].slot: slot 1 is placed twice']);
+            .toEqual(['places.slots[1].slot: IO1 is placed twice']);
         expect(bad({comm: [{slot: 2, ...rect}]}))
             .toEqual(['places.comm[0].slot: the carrier has no communication slot 2']);
         expect(bad({slots: [{slot: 1, ...rect, x: 0.97}]})).toEqual(['places.slots[0]: reaches outside the picture']);

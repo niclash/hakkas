@@ -102,19 +102,19 @@ test('modules per slot, the built-in slot fixed; a power cycle asks to restart h
     const hakkas = await emulator.hakkas();
     await expect(page.getByTestId('link')).toHaveText('hakkas: connected');
     await page.getByTestId('tab-settings').click();
-    await expect(input(page, 'slot0.type')).toBeDisabled();
-    await expect(setting(page, 'slot0.type').getByTestId('restart-mark')).toHaveCount(0);
-    await expect(setting(page, 'slot6.type').getByTestId('restart-mark')).toBeVisible();
-    await expect(setting(page, 'slot6.serial')).toHaveCount(0);
-    await input(page, 'slot6.type').selectOption({label: 'Colibri SSR'});
+    await expect(input(page, 'io0.type')).toBeDisabled();
+    await expect(setting(page, 'io0.type').getByTestId('restart-mark')).toHaveCount(0);
+    await expect(setting(page, 'io6.type').getByTestId('restart-mark')).toBeVisible();
+    await expect(setting(page, 'io6.serial')).toHaveCount(0);
+    await input(page, 'io6.type').selectOption({label: 'Colibri SSR'});
     // The serial field comes with the module.
-    await expect(setting(page, 'slot6.serial')).toBeVisible();
-    await input(page, 'slot6.serial').fill('SSR-6');
-    await input(page, 'slot6.serial').press('Enter');
+    await expect(setting(page, 'io6.serial')).toBeVisible();
+    await input(page, 'io6.serial').fill('SSR-6');
+    await input(page, 'io6.serial').press('Enter');
     await expect(page.getByTestId('restart-notice')).toContainText('restart hakkas');
     await expect(page.getByTestId('link')).toHaveText('hakkas: restart needed');
     await page.getByTestId('tab-signals').click();
-    await expect(page.locator('[data-testid=part][data-part="slot6"] h2')).toContainText('Colibri SSR');
+    await expect(page.locator('[data-testid=part][data-part="io6"] h2')).toContainText('Colibri SSR');
     hakkas.close();
 });
 
@@ -142,12 +142,12 @@ test('the counters show dropped writes, and are reset', async ({page, emulator})
     await expect(page.getByTestId('unsaved')).toBeVisible();
     const hakkas = await emulator.hakkas();
     for (let i = 0; i < 40; i++)
-        hakkas.write('slot3-dq', 1, i % 2 === 0);
+        hakkas.write('io3-dq', 1, i % 2 === 0);
     await page.getByTestId('tab-stats').click();
-    const part = page.locator('[data-testid=stats-part][data-part="slot3"]');
+    const part = page.locator('[data-testid=stats-part][data-part="io3"]');
     await expect(part.getByTestId('stats-part-dropped')).toBeVisible();
     await expect(page.getByTestId('tab-dropped')).toBeVisible();
-    const row = page.locator('[data-testid=stats-channel][data-key="slot3.dq.1"]');
+    const row = page.locator('[data-testid=stats-channel][data-key="io3.dq.1"]');
     await expect(row).toHaveClass(/dropping/);
     await expect.poll(async () => Number(await row.getByTestId('stats-dropped').textContent())).toBeGreaterThan(0);
     await page.getByTestId('reset-stats').click();

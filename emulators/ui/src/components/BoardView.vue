@@ -12,7 +12,7 @@
           <rect v-else class="empty" v-bind="box(e.rect)"/>
         </g>
         <g v-for="p in placed" :key="p.id" class="part" data-testid="board-part" :data-part="p.id">
-          <title>{{ p.id }}: {{ p.name ?? p.type }}</title>
+          <title>{{ partLabel(p.id) }}: {{ p.name ?? p.type }}</title>
           <image v-if="p.asset" :href="p.asset" v-bind="box(p.rect!)" preserveAspectRatio="none"/>
           <template v-else>
             <rect class="empty" v-bind="box(p.rect!)"/>
@@ -61,6 +61,7 @@ import type {Client} from '../protocol/client';
 import type {Json, Rect, Row} from '../protocol/types';
 import {describeSource, formatValue, kindOf, stepOf} from '../sources';
 import NumberField from './NumberField.vue';
+import {partLabel} from './part-label';
 
 const props = defineProps<{client: Client}>();
 const m = props.client.mirror;

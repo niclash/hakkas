@@ -36,14 +36,14 @@ const until = (condition: () => boolean, what: string, ms?: number) => rig.until
 const serve = (inputs: Record<string, number>) => rig.serve(inputs);
 const startHakkas = (g: JsonObject) => rig.startHakkas(g, example.bindings);
 const press = (input: number, down: boolean) =>
-    rig.system.set(`slot7.in.${input}.source`, {pulse: {frequency: 0, duty: down ? 100 : 0}});
+    rig.system.set(`io7.in.${input}.source`, {pulse: {frequency: 0, duty: down ? 100 : 0}});
 
 // The outputs, by the example's names.
-const FAN_S = 'slot6.dq.1', FAN_E = 'slot6.dq.2', PUMP_H = 'slot6.dq.3', PUMP_C = 'slot6.dq.4';
-const VALVE_H = 'slot4.aq.1', VALVE_C = 'slot4.aq.2', EXCHANGER = 'slot5.aq.1';
+const FAN_S = 'io6.dq.1', FAN_E = 'io6.dq.2', PUMP_H = 'io6.dq.3', PUMP_C = 'io6.dq.4';
+const VALVE_H = 'io4.aq.1', VALVE_C = 'io4.aq.2', EXCHANGER = 'io5.aq.1';
 // Outdoor 2 °C (the curve gives 19.8 °C), room at its setpoint; the coil's water warm.
-const START = {'slot1.ai.1': 2, 'slot1.ai.2': 19.8, 'slot2.ai.1': 22, 'slot2.ai.2': 6,
-    'slot3.ai.1': 30, 'slot3.ai.2': 21};
+const START = {'io1.ai.1': 2, 'io1.ai.2': 19.8, 'io2.ai.1': 22, 'io2.ai.2': 6,
+    'io3.ai.1': 30, 'io3.ai.2': 21};
 
 beforeEach(async () => {
     rig = new ExampleRig('ahu', environment, [VALVE_H, VALVE_C, EXCHANGER, FAN_S, PUMP_H, PUMP_C]);
@@ -58,11 +58,11 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
         await startHakkas(graph('heating', true));
         expect(rig.log).toContainEqual(expect.stringMatching(/19 bindings applied from .*, 0 skipped/));
         expect(rig.problems()).toEqual([]);
-        await until(() => [1, 2, 3, 4].every(i => out(`slot6.dir.${i}`) === true), 'the directions');
+        await until(() => [1, 2, 3, 4].every(i => out(`io6.dir.${i}`) === true), 'the directions');
     }, 20_000);
 
     it('in the heating season: the heat exchanger at 100 %, the heating valve regulates', async () => {
-        serve({...START, 'slot1.ai.2': 15});
+        serve({...START, 'io1.ai.2': 15});
         await startHakkas(graph('heating', true));
         await until(() => out(FAN_S) === true && out(FAN_E) === true, 'the fans');
         expect(out(PUMP_H)).toBe(true);
@@ -74,12 +74,12 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
         await until(() => volts(VALVE_H) > first + 0.2, 'the heating valve to open further');
         expect(volts(VALVE_C)).toBe(0);
         // Too warm: it closes.
-        rig.system.set('slot1.ai.2.source', 30);
+        rig.system.set('io1.ai.2.source', 30);
         await until(() => volts(VALVE_H) === 0, 'the heating valve to close');
     }, 30_000);
 
     it('in neither season: the heat exchanger regulates, the valves and pumps rest', async () => {
-        serve({...START, 'slot1.ai.2': 15});
+        serve({...START, 'io1.ai.2': 15});
         await startHakkas(graph('neither', true));
         await until(() => out(FAN_S) === true, 'the fans');
         await until(() => volts(EXCHANGER) > 0.2, 'the heat exchanger to recover heat');
@@ -87,12 +87,12 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
         expect(volts(VALVE_C)).toBe(0);
         expect(out(PUMP_H)).toBe(false);
         expect(out(PUMP_C)).toBe(false);
-        rig.system.set('slot1.ai.2.source', 30);
+        rig.system.set('io1.ai.2.source', 30);
         await until(() => volts(EXCHANGER) === 0, 'the heat exchanger to stop recovering');
     }, 30_000);
 
     it('in the cooling season: the heat exchanger at 100 %, the cooling valve regulates', async () => {
-        serve({...START, 'slot1.ai.1': 25, 'slot1.ai.2': 24});
+        serve({...START, 'io1.ai.1': 25, 'io1.ai.2': 24});
         await startHakkas(graph('cooling', true));
         await until(() => out(FAN_S) === true, 'the fans');
         expect(out(PUMP_C)).toBe(true);
@@ -100,14 +100,14 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
         await until(() => volts(EXCHANGER) === 10, 'the heat exchanger at 100 %');
         await until(() => volts(VALVE_C) > 0.2, 'the cooling valve to open');
         expect(volts(VALVE_H)).toBe(0);
-        rig.system.set('slot1.ai.2.source', 12);
+        rig.system.set('io1.ai.2.source', 12);
         await until(() => volts(VALVE_C) === 0, 'the cooling valve to close');
     }, 30_000);
 
     it('outside the schedule: fans, pumps, valves and heat exchanger off', async () => {
-        serve({...START, 'slot1.ai.2': 15});
+        serve({...START, 'io1.ai.2': 15});
         await startHakkas(graph('heating', false));
-        await until(() => out('slot6.dir.1') === true, 'the process to run');
+        await until(() => out('io6.dir.1') === true, 'the process to run');
         await new Promise(r => setTimeout(r, 1500));      // a few regulator samples
         expect([out(FAN_S), out(FAN_E), out(PUMP_H), out(PUMP_C)]).toEqual([false, false, false, false]);
         expect([volts(VALVE_H), volts(VALVE_C), volts(EXCHANGER)]).toEqual([0, 0, 0]);
@@ -118,7 +118,7 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
         serve(START);
         await startHakkas(graph('heating', true));
         await until(() => out(FAN_S) === true, 'the fans');
-        rig.system.set('slot3.ai.1.source', 3);
+        rig.system.set('io3.ai.1.source', 3);
         await until(() => out(FAN_S) === false && out(FAN_E) === false, 'the fans to stop (after 5 s)', 10000);
         expect(out(PUMP_H)).toBe(true);
         await until(() => volts(VALVE_H) > 5, 'the heating valve to open wide', 15000);
@@ -128,7 +128,7 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
         press(2, false);
         // Warm again (above 20 °C), past the 5 s confirmation: still locked, the early
         // acknowledgement did not count.
-        rig.system.set('slot3.ai.1.source', 25);
+        rig.system.set('io3.ai.1.source', 25);
         await new Promise(r => setTimeout(r, 7000));
         expect(out(FAN_S)).toBe(false);
         press(2, true);
@@ -139,7 +139,7 @@ describe.skipIf(!HAKKAS_BUILT)('the Air Handling Unit example', () => {
     it('Extended operation runs the unit outside the schedule, then stops it', async () => {
         serve(START);
         await startHakkas(graph('heating', false, 1500));
-        await until(() => out('slot6.dir.1') === true, 'the process to run');
+        await until(() => out('io6.dir.1') === true, 'the process to run');
         await new Promise(r => setTimeout(r, 1500));      // past the start delay
         expect(out(FAN_S)).toBe(false);
         press(1, true);

@@ -111,7 +111,7 @@ export class ExampleRig {
         await this.until(() => this.log.some(l => / process(es)? loaded/.test(l)), 'hakkas to start');
     }
 
-    // The value of an output channel, e.g. 'slot6.dq.1' or 'slot2.dq'.
+    // The value of an output channel, e.g. 'io6.dq.1' or 'io2.dq'.
     out(key: string): unknown {
         return (this.system.item(key) as OutputChannel).value;
     }

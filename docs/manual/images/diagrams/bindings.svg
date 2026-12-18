@@ -23,13 +23,13 @@
   <text x="490" y="70" fill="#4a5568">its environment: channels</text>
   <g font-family="ui-monospace, monospace" font-size="13">
     <rect x="460" y="95" width="200" height="28" rx="4" fill="#e2e8f0" stroke="#4a5568"/>
-    <text x="470" y="114">slot1-ai[1]  Pt1000 °C</text>
+    <text x="470" y="114">io1-ai[1]  Pt1000 °C</text>
     <rect x="460" y="135" width="200" height="28" rx="4" fill="#e2e8f0" stroke="#4a5568"/>
-    <text x="470" y="154">slot1-ai[2]  Pt1000 °C</text>
+    <text x="470" y="154">io1-ai[2]  Pt1000 °C</text>
     <rect x="460" y="195" width="200" height="28" rx="4" fill="#e2e8f0" stroke="#4a5568"/>
-    <text x="470" y="214">slot4-aq[1]  0–10 V</text>
+    <text x="470" y="214">io4-aq[1]  0–10 V</text>
     <rect x="460" y="235" width="200" height="28" rx="4" fill="#e2e8f0" stroke="#4a5568"/>
-    <text x="470" y="254">slot6-dq[1]  output</text>
+    <text x="470" y="254">io6-dq[1]  output</text>
   </g>
   <g stroke="#c05621" stroke-width="2" stroke-dasharray="6 4">
     <line x1="330" y1="109" x2="460" y2="109"/>

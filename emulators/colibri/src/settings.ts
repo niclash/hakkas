@@ -95,7 +95,7 @@ export function settings(env: Environment, catalog: Catalog): Settings {
         const group = 'Slots';
         if (builtin !== undefined) {
             const def = catalog.modules.get(builtin.type)?.def;
-            add({id: `slot${n}.type`, label: `Slot ${n}`, group, type: 'enum', readonly: true,
+            add({id: `io${n}.type`, label: `IO${n}`, group, type: 'enum', readonly: true,
                 options: [{value: builtin.type, label: def !== undefined ? label(def) : builtin.type}]}, builtin.type);
             continue;
         }
@@ -103,9 +103,9 @@ export function settings(env: Environment, catalog: Catalog): Settings {
         const options = [{value: '', label: 'Empty'}, ...modules];
         if (m !== undefined && !options.some(o => o.value === m.type))
             options.push({value: m.type, label: `${m.type} (no plugin)`});
-        add({id: `slot${n}.type`, label: `Slot ${n}`, group, type: 'enum', restart: true, options}, m?.type ?? '');
+        add({id: `io${n}.type`, label: `IO${n}`, group, type: 'enum', restart: true, options}, m?.type ?? '');
         if (m !== undefined)
-            add({id: `slot${n}.serial`, label: `Slot ${n} serial number`, group, type: 'text', restart: true},
+            add({id: `io${n}.serial`, label: `IO${n} serial number`, group, type: 'text', restart: true},
                 m.serial ?? '');
     }
 
@@ -186,8 +186,8 @@ function apply(env: Environment, catalog: Catalog, id: string, v: Json): void {
         return;
     }
     const [head, ...rest] = id.split('.');
-    const n = Number(head!.replace(/^(slot|comm)/, ''));
-    if (head!.startsWith('slot')) {
+    const n = Number(head!.replace(/^(io|comm)/, ''));
+    if (head!.startsWith('io')) {
         const i = env.modules.findIndex(m => m.slot === n);
         if (rest[0] === 'type') {
             if (i >= 0)

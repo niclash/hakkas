@@ -91,9 +91,9 @@ describe('the control socket', () => {
         const r = lines(socket);
         await r.until(m => 'link' in m);
         expect(Object.keys(r.messages[0]!)).toEqual(['hello']);
-        socket.write(JSON.stringify({set: {id: 1, key: 'slot3.dq.1.source', value: true}}) + '\n' +
+        socket.write(JSON.stringify({set: {id: 1, key: 'io3.dq.1.source', value: true}}) + '\n' +
             JSON.stringify({resetstats: {id: 2}}) + '\n');
-        expect(await r.until(m => 'error' in m)).toEqual({error: {id: 1, request: 'set', message: 'Not settable: slot3.dq.1.source'}});
+        expect(await r.until(m => 'error' in m)).toEqual({error: {id: 1, request: 'set', message: 'Not settable: io3.dq.1.source'}});
         expect(await r.until(m => 'ok' in m)).toEqual({ok: {id: 2}});
         socket.destroy();
     });
@@ -177,10 +177,10 @@ describe('the WebSocket', () => {
     it('speaks the protocol, one message per frame', async () => {
         const ws = await open();
         const got = messages(ws);
-        ws.send(JSON.stringify({set: {id: 'a', key: 'slot0.x.source', value: 1}}));
+        ws.send(JSON.stringify({set: {id: 'a', key: 'io0.x.source', value: 1}}));
         await new Promise(r => setTimeout(r, 100));
         expect(Object.keys(got[0]!)).toEqual(['hello']);
-        expect(got.find(m => 'error' in m)).toEqual({error: {id: 'a', request: 'set', message: 'Unknown key: slot0.x.source'}});
+        expect(got.find(m => 'error' in m)).toEqual({error: {id: 'a', request: 'set', message: 'Unknown key: io0.x.source'}});
         ws.close();
     });
 
@@ -206,7 +206,7 @@ describe('the WebSocket', () => {
     it('sees a change another client makes', async () => {
         const a = await open(), b = await open();
         const got = messages(b);
-        a.send(JSON.stringify({set: {key: 'slot3.dq.1.source', value: 1}}));
+        a.send(JSON.stringify({set: {key: 'io3.dq.1.source', value: 1}}));
         a.send(JSON.stringify({configure: {values: {cycleMs: 25}}}));
         await new Promise(r => setTimeout(r, 100));
         const s = got.filter(m => 'settings' in m).at(-1)!.settings as JsonObject;

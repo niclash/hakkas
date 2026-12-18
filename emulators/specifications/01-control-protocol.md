@@ -42,7 +42,7 @@ no limit on the number of clients.
 ## 2. Messages
 
 A message is a JSON object with **one member**, whose name is the message and whose value (an
-object) is its payload: `{"set": {"key": "slot1.ai.1.source", "value": 5}}`.
+object) is its payload: `{"set": {"key": "io1.ai.1.source", "value": 5}}`.
 
 - **Requests** (client → emulator, §4) may carry an `id` (any JSON number or string) in their
   payload. The emulator answers every request with `ok` or `error` (§3.9), to the sender only,
@@ -100,9 +100,9 @@ emulator: a list of **fields** and their values.
     {"id": "carrier", "label": "Carrier board", "type": "enum", "restart": true,
      "options": [{"value": "colibri_8", "label": "Colibri 8"}]},
     {"id": "cycleMs", "label": "Cycle time", "type": "integer", "unit": "ms", "min": 1, "max": 1000},
-    {"id": "slot0.type", "label": "Slot 0", "group": "Slots", "type": "enum", "readonly": true,
+    {"id": "io0.type", "label": "IO0", "group": "Slots", "type": "enum", "readonly": true,
      "options": [{"value": "carrier", "label": "carrier"}]}],
-  "values": {"carrier": "colibri_8", "cycleMs": 10, "slot0.type": "carrier"}}}
+  "values": {"carrier": "colibri_8", "cycleMs": 10, "io0.type": "carrier"}}}
 ```
 
 A field has an `id` (a key of `values`), a `label`, and a `type`:
@@ -132,12 +132,12 @@ What the UI draws: the board, the parts on it, and one **row** per channel.
 ```json
 {"scene": {
   "board": {"asset": "assets/carriers/colibri_8/board.svg"},
-  "parts": [{"id": "slot1", "place": "slot-1", "type": "colibri_aiv", "name": "Colibri AIV",
+  "parts": [{"id": "io1", "place": "slot-1", "type": "colibri_aiv", "name": "Colibri AIV",
              "asset": "assets/modules/colibri_aiv/faceplate.svg",
-             "bindings": [{"element": "volt1", "text": "slot1.ai.1", "format": "%.2f V"}],
-             "controls": [{"element": "term1", "control": "slider", "key": "slot1.ai.1.source",
+             "bindings": [{"element": "volt1", "text": "io1.ai.1", "format": "%.2f V"}],
+             "controls": [{"element": "term1", "control": "slider", "key": "io1.ai.1.source",
                            "min": 0, "max": 10, "step": 0.01}]}],
-  "rows": [{"key": "slot1.ai.1", "part": "slot1", "label": "slot1-ai[1]", "kind": "input",
+  "rows": [{"key": "io1.ai.1", "part": "io1", "label": "io1-ai[1]", "kind": "input",
             "type": "number", "unit": "V", "min": 0, "max": 10, "resolution": 0.001,
             "control": "slider", "sources": ["constant", "sine", "square", "ramp", "sequence"],
             "description": "0-10 V input"}]}}
@@ -187,7 +187,7 @@ several (`1…count`; no index when it has one), and optionally an attribute:
 | `….noise` | an `input`'s or `measured` row's noise (§5) |
 
 ```json
-{"state": {"values": {"slot1.ai.1": 5.012, "slot1.ai.1.source": 5, "slot1.ai.1.noise": 0.02}}}
+{"state": {"values": {"io1.ai.1": 5.012, "io1.ai.1.source": 5, "io1.ai.1.noise": 0.02}}}
 ```
 
 On connect, `state` holds every key. After that it holds the keys that changed, each with its
@@ -202,9 +202,9 @@ makes are sent at once, before its `ok`, with whatever else has changed; a power
 Counters, so the user sees where a program outruns the emulated device:
 
 ```json
-{"stats": {"parts": {"slot3": {"queue": 0, "queueMax": 4, "dropped": 0}},
-           "channels": {"slot3.dq.1": {"received": 12, "queued": 12, "dropped": 0},
-                        "slot1.ai.1": {"sent": 840}}}}
+{"stats": {"parts": {"io3": {"queue": 0, "queueMax": 4, "dropped": 0}},
+           "channels": {"io3.dq.1": {"received": 12, "queued": 12, "dropped": 0},
+                        "io1.ai.1": {"sent": 840}}}}
 ```
 
 - per part: `queue`, the write queue's current length; `queueMax`, its highest; `dropped`, the
@@ -240,7 +240,7 @@ something every client should show, e.g. a second runtime connection refused, or
 ### 3.9 `ok` and `error`
 
 The answer to a request, to the sender only: `{"ok": {"id": 7}}`, with the request's result
-where it has one, or `{"error": {"id": 7, "request": "set", "message": "Unknown key: slot9.ai.1"}}`.
+where it has one, or `{"error": {"id": 7, "request": "set", "message": "Unknown key: io9.ai.1"}}`.
 A refused request changes nothing.
 
 ## 4. Client → emulator
@@ -248,22 +248,22 @@ A refused request changes nothing.
 ### 4.1 `set` — sources and noise
 
 ```json
-{"set": {"key": "slot1.ai.1.source", "value": {"sine": {"offset": 5, "amplitude": 2, "period": 60}}}}
-{"set": {"values": {"slot1.ai.1.source": 4, "slot1.ai.2.noise": 0}}}
+{"set": {"key": "io1.ai.1.source", "value": {"sine": {"offset": 5, "amplitude": 2, "period": 60}}}}
+{"set": {"values": {"io1.ai.1.source": 4, "io1.ai.2.noise": 0}}}
 ```
 
 Sets one key, or several at once (`values`, applied all or none). Only `source` and `noise`
 keys can be set: a channel's value is the emulator's, and an output's is the runtime's.
 Refusals: `Unknown key: <key>` (also a `noise` key of a row that takes no noise),
 `Not settable: <key>` (a channel's value, or an output's `source` or `noise`),
-`Invalid source: <key>: <problem>` (e.g. `Invalid source: slot1.ai.1.source: sine.period:
+`Invalid source: <key>: <problem>` (e.g. `Invalid source: io1.ai.1.source: sine.period:
 expected a number > 0`), `Source not accepted: <key>` (a kind the row's `sources` does not list),
 `Invalid noise: <key>` (not a number ≥ 0). The change takes effect at once, and its effect reaches the runtime at the part's next
 scan turn. It makes the environment unsaved.
 
 ### 4.2 `configure` — settings
 
-`{"configure": {"values": {"cycleMs": 20, "slot4.type": "colibri_ssr"}}}`: changes settings
+`{"configure": {"values": {"cycleMs": 20, "io4.type": "colibri_ssr"}}}`: changes settings
 (§3.3), all or none, then broadcasts `settings`, and after a power cycle also `scene`, `state`
 and `link`. Several `restart` fields in one request are one power cycle. Refusals:
 `Unknown setting: <id>`, `Read-only: <id>`, `Invalid value: <id>`. It makes the environment
@@ -344,14 +344,14 @@ is the emulator's (Colibri: number inputs, but not a pulse count).
 
 A part's or the board's picture is an SVG whose elements carry ids. A **binding** ties an
 element to a state key:
-- `{"element": "led1", "attr": "fill", "key": "slot3.dq.1", "map": {"true": "#e33", "false": "#422"}}`:
+- `{"element": "led1", "attr": "fill", "key": "io3.dq.1", "map": {"true": "#e33", "false": "#422"}}`:
   an attribute, from the value through `map` (or the value itself without one);
-- `{"element": "volt1", "text": "slot1.ai.1", "format": "%.2f V"}`: the element's text, with a
+- `{"element": "volt1", "text": "io1.ai.1", "format": "%.2f V"}`: the element's text, with a
   `printf`-like format (`%d`, `%.<n>f`, `%s`);
-- `{"element": "fault2", "visible": "slot1.fault.2"}`: shown while the value is true.
+- `{"element": "fault2", "visible": "io1.fault.2"}`: shown while the value is true.
 
 A **control** makes an element operable; it sets a `source` key with `set`:
-- `{"element": "term1", "control": "slider", "key": "slot1.ai.1.source", "min": 0, "max": 10, "step": 0.01}`;
+- `{"element": "term1", "control": "slider", "key": "io1.ai.1.source", "min": 0, "max": 10, "step": 0.01}`;
 - `"toggle"`, `"button"` (momentary: true while pressed) and `"number"` (typed entry).
 
 The keys in a `scene` are complete. An emulator's own data files may write them relative to the

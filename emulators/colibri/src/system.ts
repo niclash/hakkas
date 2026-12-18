@@ -21,9 +21,9 @@ export type Clock = () => number;
 
 interface Item {
     slot: number;
-    key: string;            // `slot1.ai.1` (control protocol §3.5)
-    label: string;          // the hakkas port and channel, `slot1-ai[1]`
-    port: string;           // `slot1-ai`
+    key: string;            // `io1.ai.1` (control protocol §3.5)
+    label: string;          // the hakkas port and channel, `io1-ai[1]`
+    port: string;           // `io1-ai`
     index?: number;         // 1…count, absent for a group of one (04 §0: a plain port)
 }
 
@@ -70,7 +70,7 @@ export type Channel = InputChannel | OutputChannel;
 
 export interface Slot {
     index: number;
-    part: string;           // `slot<n>` (spec §8.3)
+    part: string;           // `io<n>` (spec §8.3)
     builtin: boolean;
     type?: string;          // the module type the environment puts here
     module?: ModuleType;    // undefined: empty, or a type the catalog lacks
@@ -106,7 +106,7 @@ export class System {
             const builtin = carrier.builtin.find(b => b.slot === n);
             const configured = builtin === undefined ? config.modules.find(m => m.slot === n) : undefined;
             const type = builtin?.type ?? configured?.type;
-            const slot: Slot = {index: n, part: `slot${n}`, builtin: builtin !== undefined,
+            const slot: Slot = {index: n, part: `io${n}`, builtin: builtin !== undefined,
                 inputs: [], outputs: [], signals: []};
             if (type !== undefined) {
                 slot.type = type;

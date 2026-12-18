@@ -70,13 +70,13 @@ test("building the thermostat", async ({page, engine}) => {
     // 4.4 Process ports, bound to the I/O.
     await menu(page, row("heating", "input", "input"), "bind");
     await page.getByTestId("bind-port-name").fill("room_temperature");
-    await page.getByTestId("bind-channel").selectOption("slot1-ai[1]");
+    await page.getByTestId("bind-channel").selectOption("io1-ai[1]");
     await shot(page, "thermostat-bind", page.locator(".hk-dialog, [role=dialog]").first());
     await page.getByTestId("dialog-ok").click();
     await expect(page.getByTestId("bind-channel")).toHaveCount(0);
     await menu(page, row("heating", "output", "output"), "bind");
     await page.getByTestId("bind-port-name").fill("heater");
-    await page.getByTestId("bind-channel").selectOption("slot2-dq");
+    await page.getByTestId("bind-channel").selectOption("io2-dq");
     await page.getByTestId("dialog-ok").click();
     await expect(page.getByTestId("bind-channel")).toHaveCount(0);
     await page.keyboard.press("Escape");
@@ -86,7 +86,7 @@ test("building the thermostat", async ({page, engine}) => {
     // 4.5 Started, with the room's temperature watched and the device window open.
     await processItem(page, "Thermostat").getByTestId("process-run").click();
     await expect(processItem(page, "Thermostat").getByTestId("process-state")).toHaveClass(/running/);
-    engine.environmentSend({value: {port: "slot1-ai", index: 1, value: 19.6}});
+    engine.environmentSend({value: {port: "io1-ai", index: 1, value: 19.6}});
     await block(page, "heating").getByTestId("title").click();
     await inspector.locator("[data-testid=inspector-port][data-port=input]").getByTestId("port-watch").click();
     await expect(inspector.getByTestId("port-live")).toContainText("19.6");

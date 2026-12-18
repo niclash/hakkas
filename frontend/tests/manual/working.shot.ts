@@ -95,8 +95,8 @@ test.describe("processes and the environment", () => {
             await other.command("environment", "bind", {graph: ahu.graph.id, ...b});
         other.send("network", "start", {graph: ahu.graph.id});
         await other.next(m => m.command === "started");
-        const temperatures: [string, number, number][] = [["slot1-ai", 1, 2.4], ["slot1-ai", 2, 19.7],
-            ["slot2-ai", 1, 21.8], ["slot2-ai", 2, 6.3], ["slot3-ai", 1, 31.2], ["slot3-ai", 2, 21.1]];
+        const temperatures: [string, number, number][] = [["io1-ai", 1, 2.4], ["io1-ai", 2, 19.7],
+            ["io2-ai", 1, 21.8], ["io2-ai", 2, 6.3], ["io3-ai", 1, 31.2], ["io3-ai", 2, 21.1]];
         for (const [port, index, value] of temperatures)
             engine.environmentSend({value: {port, index, value}});
         await loggedIn(page, engine.url);

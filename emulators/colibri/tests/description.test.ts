@@ -43,13 +43,13 @@ group('the environment description', () => {
     it('has a port per slot and channel group, sensors and actuators apart, in slot order', () => {
         const d = described({modules});
         expect(d.outPorts.map(p => p.id)).toEqual([
-            'slot1-ai', 'slot2-di', 'slot2-freq', 'slot2-duty', 'slot2-count', 'slot4-ai',
+            'io1-ai', 'io2-di', 'io2-freq', 'io2-duty', 'io2-count', 'io4-ai',
         ]);
-        expect(d.inPorts.map(p => p.id)).toEqual(['slot3-dq']);
+        expect(d.inPorts.map(p => p.id)).toEqual(['io3-dq']);
         const aiv = catalog.modules.get('colibri_aiv')!.def.channels[0]!;
-        expect(d.outPorts[0]).toEqual({id: 'slot1-ai', type: 'number', description: aiv.description,
+        expect(d.outPorts[0]).toEqual({id: 'io1-ai', type: 'number', description: aiv.description,
             unit: 'V', min: aiv.min, max: aiv.max, addressable: true, count: aiv.count});
-        expect(d.outPorts[1]).toMatchObject({id: 'slot2-di', type: 'bool', addressable: true, count: 2});
+        expect(d.outPorts[1]).toMatchObject({id: 'io2-di', type: 'bool', addressable: true, count: 2});
         expect(d.outPorts[1]).not.toHaveProperty('unit');
         // A group of one channel is a plain port.
         expect(d.outPorts[5]).not.toHaveProperty('addressable');
@@ -64,8 +64,8 @@ group('the environment description', () => {
         ]);
         expect(d.modules[0]).toEqual({slot: 0, builtin: true, type: 'carrier', ports: []});
         expect(d.modules[1]).toMatchObject({name: 'Colibri AIV', vendor: 'CurrentMakers', serial: 'EMU-0001',
-            ports: ['slot1-ai']});
-        expect(d.modules[2]!.ports).toEqual(['slot2-di', 'slot2-freq', 'slot2-duty', 'slot2-count']);
+            ports: ['io1-ai']});
+        expect(d.modules[2]!.ports).toEqual(['io2-di', 'io2-freq', 'io2-duty', 'io2-count']);
         expect(d.modules[2]).not.toHaveProperty('serial');
     });
 
@@ -103,10 +103,10 @@ group('the environment description', () => {
         const aiv = catalog.modules.get('colibri_aiv')!.def;
         expect(d.modules[1]!.picture).toEqual(unpublished(aiv.render));
         expect(d.modules[1]!.picture).toHaveProperty('crop');
-        expect(d.modules[1]!.positions).toEqual(aiv.positions.map(p => ({port: 'slot2-ai', index: p.index,
+        expect(d.modules[1]!.positions).toEqual(aiv.positions.map(p => ({port: 'io2-ai', index: p.index,
             x: p.x, y: p.y})));
         // A group of one channel: no index.
-        expect(d.modules[2]!.positions![0]).toEqual({port: 'slot3-ai', x: expect.any(Number), y: expect.any(Number)});
+        expect(d.modules[2]!.positions![0]).toEqual({port: 'io3-ai', x: expect.any(Number), y: expect.any(Number)});
         // No picture (DP2 has no render at all), no positions: neither member.
         expect(d.modules[3]).not.toHaveProperty('picture');
         expect(d.modules[3]).not.toHaveProperty('positions');
@@ -143,9 +143,9 @@ group('hakkas\' checks of a description (04 §0)', () => {
     it('limit the name, the ports, the modules and the texts', () => {
         expect(checkDescription({...ok, name: 'x'.repeat(65)})).toEqual(['name: expected 1 to 64 bytes']);
         expect(checkDescription({...ok, name: 'é'.repeat(33)})).toEqual(['name: expected 1 to 64 bytes']);
-        expect(checkDescription({...ok, outPorts: Array.from({length: 257}, (_, i) => port(`p${i}`)), inPorts: []}))
-            .toEqual(['257 ports, more than 256']);
-        expect(checkDescription({...ok, inPorts: [port('slot1-ai')]})).toEqual(['duplicate port id "slot1-ai"']);
+        expect(checkDescription({...ok, outPorts: Array.from({length: 1025}, (_, i) => port(`p${i}`)), inPorts: []}))
+            .toEqual(['1025 ports, more than 1024']);
+        expect(checkDescription({...ok, inPorts: [port('io1-ai')]})).toEqual(['duplicate port id "io1-ai"']);
         expect(checkDescription({...ok, inPorts: [port('x'.repeat(65))]}))
             .toEqual([`${'x'.repeat(65)}: id: expected 1 to 64 bytes`]);
         expect(checkDescription({...ok, inPorts: [{...port('q'), addressable: true, count: 1025}]}))
@@ -162,6 +162,6 @@ group('hakkas\' checks of a description (04 §0)', () => {
         expect(checkDescription({...ok, modules: Array.from({length: 65}, (_, i) => ({slot: i, type: 't', ports: []}))}))
             .toEqual(['65 modules, more than 64']);
         expect(checkDescription({...ok, modules: [{slot: 1, type: 't', serial: 's'.repeat(1025), ports: []}]}))
-            .toEqual(['slot 1: text longer than 1024 bytes']);
+            .toEqual(['IO1: text longer than 1024 bytes']);
     });
 });

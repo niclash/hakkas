@@ -4,7 +4,7 @@
   "icon": "chip",
   "outPorts": [
     {
-      "id": "slot1-ai",
+      "id": "io1-ai",
       "type": "number",
       "description": "Pt1000 temperature",
       "unit": "°C",
@@ -14,7 +14,7 @@
       "count": 2
     },
     {
-      "id": "slot1-fault",
+      "id": "io1-fault",
       "type": "bool",
       "description": "Sensor open or shorted",
       "addressable": true,
@@ -23,7 +23,7 @@
   ],
   "inPorts": [
     {
-      "id": "slot2-dq",
+      "id": "io2-dq",
       "type": "bool",
       "description": "Relay"
     }
@@ -53,30 +53,30 @@
         }
       },
       "ports": [
-        "slot1-ai",
-        "slot1-fault"
+        "io1-ai",
+        "io1-fault"
       ],
       "positions": [
         {
-          "port": "slot1-ai",
+          "port": "io1-ai",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot1-ai",
+          "port": "io1-ai",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
         },
         {
-          "port": "slot1-fault",
+          "port": "io1-fault",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot1-fault",
+          "port": "io1-fault",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
@@ -91,7 +91,7 @@
       "serial": "THERMO-0002",
       "documentation": "https://currentmakers.com/products/catalog/?category=colibri",
       "ports": [
-        "slot2-dq"
+        "io2-dq"
       ]
     }
   ],

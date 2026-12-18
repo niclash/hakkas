@@ -71,7 +71,7 @@
 typedef Linkable HakkasValue;
 
 /* Limits of a description (env_description_validate). */
-#define HAKKAS_ENV_PORTS_MAX 256    /* in_ports + out_ports */
+#define HAKKAS_ENV_PORTS_MAX 1024   /* in_ports + out_ports */
 #define HAKKAS_ENV_COUNT_MAX 1024   /* channels of one addressable port */
 #define HAKKAS_ENV_MODULES_MAX 64   /* modules */
 #define HAKKAS_ENV_ID_MAX 64	    /* a port id, the name (bytes) */

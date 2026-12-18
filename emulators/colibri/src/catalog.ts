@@ -165,7 +165,7 @@ function crossCheck(catalog: Catalog, log: Logger): void {
         const missing = def.builtin.filter(b => !catalog.modules.has(b.type));
         if (missing.length > 0) {
             for (const b of missing)
-                log.error(`${file}: built-in slot ${b.slot}: unknown module type ${b.type}`);
+                log.error(`${file}: built-in IO${b.slot}: unknown module type ${b.type}`);
             log.error(`${file}: skipped`);
             catalog.carriers.delete(type);
             continue;

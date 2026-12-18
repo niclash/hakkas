@@ -76,20 +76,20 @@ describe("the device's layout", () => {
     const rect = {x: 0.5, y: 0.4, w: 0.1, h: 0.2};
     const d: EnvDescription = {
         name: "lab",
-        outPorts: [{id: "slot1-ai", type: "number", addressable: true, count: 2, unit: "V"},
-            {id: "slot0-di", type: "bool"}, {id: "temp", type: "number"}],
-        inPorts: [{id: "slot2-dq", type: "bool"}, {id: "slot1-k", type: "number"}],
+        outPorts: [{id: "io1-ai", type: "number", addressable: true, count: 2, unit: "V"},
+            {id: "io0-di", type: "bool"}, {id: "temp", type: "number"}],
+        inPorts: [{id: "io2-dq", type: "bool"}, {id: "io1-k", type: "number"}],
         modules: [
-            {slot: 0, builtin: true, type: "carrier", ports: ["slot0-di"], positions: [{port: "slot0-di", x: 0.9, y: 0.8}]},
+            {slot: 0, builtin: true, type: "carrier", ports: ["io0-di"], positions: [{port: "io0-di", x: 0.9, y: 0.8}]},
             {slot: 1, type: "aiv", name: "AIV", documentation: "https://doc", picture: {url: "https://p"},
-                ports: ["slot1-ai", "slot1-k"], positions: [
-                    {port: "slot1-ai", index: 1, x: 0.5, y: 0.5},
-                    {port: "slot1-ai", index: 3, x: 0.5, y: 0.5},       // no such channel
-                    {port: "slot1-ai", x: 0.5, y: 0.5},                 // an index is needed
-                    {port: "slot1-ai", index: 2, x: 1.5, y: 0.5},       // outside the picture
+                ports: ["io1-ai", "io1-k"], positions: [
+                    {port: "io1-ai", index: 1, x: 0.5, y: 0.5},
+                    {port: "io1-ai", index: 3, x: 0.5, y: 0.5},       // no such channel
+                    {port: "io1-ai", x: 0.5, y: 0.5},                 // an index is needed
+                    {port: "io1-ai", index: 2, x: 1.5, y: 0.5},       // outside the picture
                     {port: "nope", x: 0, y: 0},
                 ]},
-            {slot: 2, type: "ssr", ports: ["slot2-dq"], positions: [{port: "slot2-dq", x: 0, y: 1}]},
+            {slot: 2, type: "ssr", ports: ["io2-dq"], positions: [{port: "io2-dq", x: 0, y: 1}]},
             {slot: 5, type: "lost", ports: []},                          // no place: not drawn
         ],
         carrier: {type: "c8", slots: 7, builtin: [{slot: 0}], comm: [{slot: 1, type: "eth"}], mcu: {type: "mcu6"},
@@ -101,27 +101,27 @@ describe("the device's layout", () => {
         const l = layout(d);
         expect(l.parts.map(p => [p.key, p.kind, p.label])).toEqual([
             ["m1", "module", "AIV"], ["m2", "module", "ssr"], ["c1", "comm", "eth"], ["mcu", "mcu", "mcu6"]]);
-        expect(l.parts[0]).toMatchObject({rect, documentation: "https://doc", title: "Slot 1: AIV · aiv"});
+        expect(l.parts[0]).toMatchObject({rect, documentation: "https://doc", title: "IO1: AIV · aiv"});
     });
 
     it("puts each usable position on the carrier's picture, a built-in module's as it is", () => {
         const l = layout(d);
         expect(l.badges.map(b => [valueKey(b.env, b.index), b.sensor, b.x, b.y])).toEqual([
-            ["slot0-di[0]", true, 0.9, 0.8],
-            ["slot1-ai[1]", true, 0.55, 0.5],
-            ["slot2-dq[0]", false, 0.6, 0.6000000000000001],
+            ["io0-di[0]", true, 0.9, 0.8],
+            ["io1-ai[1]", true, 0.55, 0.5],
+            ["io2-dq[0]", false, 0.6, 0.6000000000000001],
         ]);
     });
 
     it("stacks the badges at one point", () => {
-        const twice: EnvDescription = {...d, modules: [{slot: 2, type: "dio", ports: ["slot2-dq", "slot0-di"], positions: [
-            {port: "slot2-dq", x: 0.5, y: 0.5}, {port: "slot0-di", x: 0.5, y: 0.5}]}]};
+        const twice: EnvDescription = {...d, modules: [{slot: 2, type: "dio", ports: ["io2-dq", "io0-di"], positions: [
+            {port: "io2-dq", x: 0.5, y: 0.5}, {port: "io0-di", x: 0.5, y: 0.5}]}]};
         expect(layout(twice).badges.map(b => b.stack)).toEqual([0, 1]);
     });
 
     it("lists the channels with no point, by module, then those of no module", () => {
         expect(layout(d).others.map(o => [o.label, o.channels.map(c => valueKey(c.env, c.index))])).toEqual([
-            ["Slot 1: AIV", ["slot1-ai[2]", "slot1-k[0]"]],
+            ["IO1: AIV", ["io1-ai[2]", "io1-k[0]"]],
             ["Other ports", ["temp[0]"]],
         ]);
     });

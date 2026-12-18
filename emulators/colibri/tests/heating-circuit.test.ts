@@ -11,7 +11,7 @@ import {ExampleRig, HAKKAS_BUILT, readExample, withValues} from './example-rig.j
 const {process: example, types, environment} =
     readExample('heating-circuit', 'Heating Circuit.process.json', 'heating.json');
 
-const OUTDOOR = 'slot1.ai.1', SUPPLY = 'slot1.ai.2', VALVE = 'slot2.aq.1', PUMP = 'slot3.dq';
+const OUTDOOR = 'io1.ai.1', SUPPLY = 'io1.ai.2', VALVE = 'io2.aq.1', PUMP = 'io3.dq';
 
 const graph = (o: {comfort?: boolean, exercise?: boolean} = {}): JsonObject => withValues(example.graph, [
     ['comfort_hours', 'range', o.comfort === false ? '00:00-00:00' : '00:00-24:00'],

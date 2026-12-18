@@ -1,0 +1,42 @@
+{
+  "type": "colibri_pt100",
+  "name": "Colibri Pt100",
+  "vendor": "CurrentMakers",
+  "description": "1 × Pt100 temperature input, 2-, 3- or 4-wire",
+  "documentation": "https://currentmakers.com/products/catalog/?category=colibri",
+  "channels": [
+    {
+      "id": "ai",
+      "direction": "input",
+      "type": "number",
+      "count": 1,
+      "unit": "°C",
+      "min": -50,
+      "max": 150,
+      "resolution": 0.01,
+      "default": 21,
+      "noise": 0.05,
+      "control": "slider",
+      "description": "Pt100 temperature"
+    },
+    {
+      "id": "fault",
+      "direction": "input",
+      "type": "bool",
+      "count": 1,
+      "control": "toggle",
+      "description": "Sensor open or shorted",
+      "event": {
+        "type": "alarm_indication"
+      }
+    },
+    {
+      "id": "three_wire",
+      "direction": "output",
+      "type": "bool",
+      "count": 1,
+      "indicator": "lamp",
+      "description": "3-wire connection (set to match the jumpers; false: 2- or 4-wire)"
+    }
+  ]
+}

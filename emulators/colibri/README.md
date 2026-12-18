@@ -68,7 +68,7 @@ protocol (`../specifications/01-control-protocol.md`): newline-delimited JSON on
 shell:
 
 ```sh
-echo '{"set": {"key": "slot1.ai.1.source", "value": 7.5}}' | socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/colibri-emulator/control.sock
+echo '{"set": {"key": "io1.ai.1.source", "value": 7.5}}' | socat - UNIX-CONNECT:$XDG_RUNTIME_DIR/colibri-emulator/control.sock
 ```
 
 `examples/follow.py` sets an input to a sine and prints an output's values, with nothing but

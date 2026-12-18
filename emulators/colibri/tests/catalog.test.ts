@@ -22,11 +22,11 @@ function table(channels: Channel[]): string[] {
 describe('the built-in catalog', () => {
     it('loads without a warning', async () => {
         const {catalog, lines} = await load([BUILTIN_DATA]);
-        expect(lines).toEqual(['info catalog: module types 18, carrier types 1, communication module types 4, ' +
+        expect(lines).toEqual(['info catalog: module types 19, carrier types 1, communication module types 4, ' +
             'MCU module types 3']);
         expect([...catalog.modules.keys()].sort()).toEqual(['carrier', 'colibri_aic', 'colibri_aiv', 'colibri_aqv',
             'colibri_dii', 'colibri_dio1', 'colibri_diu', 'colibri_dp1', 'colibri_dp2', 'colibri_dp3',
-            'colibri_fet', 'colibri_pid1', 'colibri_pt1000', 'colibri_relay', 'colibri_rs485i', 'colibri_rs485u',
+            'colibri_fet', 'colibri_pid1', 'colibri_pt100', 'colibri_pt1000', 'colibri_relay', 'colibri_rs485i', 'colibri_rs485u',
             'colibri_ssr', 'colibri_triac1']);
         expect([...catalog.comm.keys()].sort())
             .toEqual(['colibri_ethernet', 'colibri_lorawan', 'colibri_rs485', 'colibri_wifi']);
@@ -59,6 +59,8 @@ describe('the built-in catalog', () => {
         expect(channels('colibri_aic')).toEqual(['ai input number 2 mA']);
         expect(channels('colibri_aqv')).toEqual(['aq output number 2 V']);
         expect(channels('colibri_pt1000')).toEqual(['ai input number 2 °C', 'fault input bool 2']);
+        expect(channels('colibri_pt100')).toEqual(['ai input number 1 °C', 'fault input bool 1',
+            'three_wire output bool 1']);
         for (const dp of ['colibri_dp1', 'colibri_dp2', 'colibri_dp3'])
             expect(channels(dp)).toEqual(['ai input number 1 Pa']);
         expect(channels('colibri_dii')).toEqual(['di input bool 2  measured', 'freq input number 2 Hz measured',
@@ -73,7 +75,7 @@ describe('the built-in catalog', () => {
         expect(channels('colibri_triac1')).toEqual(['dq output bool 4']);
         expect(channels('colibri_relay')).toEqual(['dq output bool 1']);
         expect(channels('colibri_pid1')).toEqual(['ai input number 1 °C', 'output input number 1 V',
-            'saturated input bool 1', 'setpoint output number 1 °C', 'kp output number 1', 'ki output number 1 1/s',
+            'saturated input bool 1', 'fault input bool 1', 'setpoint output number 1 °C', 'kp output number 1', 'ki output number 1 1/s',
             'kd output number 1 s', 'max_dgain output number 1', 'min output number 1 V', 'max output number 1 V',
             'reverse output bool 1', 'auto output bool 1', 'manual output number 1 V', 'sample_ms output number 1 ms']);
         for (const none of ['colibri_rs485i', 'colibri_rs485u', 'carrier'])
@@ -190,7 +192,7 @@ describe('loading plugin directories', () => {
         expect(catalog.carriers.get('ok')!.def.mcu).toEqual({types: ['m1']});
         const f = (name: string) => path.join(tmp, 'p/carriers', name, 'carrier.json');
         expect(lines).toEqual([
-            `error ${f('bad')}: built-in slot 0: unknown module type nope`,
+            `error ${f('bad')}: built-in IO0: unknown module type nope`,
             `error ${f('bad')}: skipped`,
             `warn ${f('ok')}: communication slot 1: unknown communication module type smoke_signals, left out`,
             `warn ${f('ok')}: unknown MCU module type m9, left out`,

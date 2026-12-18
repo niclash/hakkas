@@ -7,13 +7,13 @@ schedule lowers the setpoint to 17 °C outside office hours.
 Along the way you use most of what you will use every day: adding blocks, setting values,
 binding to the I/O, starting, watching, changing a running process, saving and undoing.
 
-**The hardware.** The thermostat runs on a Colibri 8 with two modules: a Pt1000 module in slot 1
-for the room sensor, and a relay module in slot 2 for the heater's contactor.
+**The hardware.** The thermostat runs on a Colibri 8 with two modules: a Pt1000 module in IO1
+for the room sensor, and a relay module in IO2 for the heater's contactor.
 
 | Channel | Module | What |
 |---|---|---|
-| `slot1-ai[1]` | Pt1000, input 1 | the room temperature, °C |
-| `slot2-dq` | Relay (one channel, so no index) | the heater, on or off |
+| `io1-ai[1]` | Pt1000, input 1 | the room temperature, °C |
+| `io2-dq` | Relay (one channel, so no index) | the heater, on or off |
 
 You don't need the hardware. The example's environment file,
 `examples/thermostat/thermostat.json`, gives you the same controller in the Colibri emulator, and
@@ -101,11 +101,11 @@ The heater now switches on below 20.5 °C and off above 21.5 °C.
 
 The block's `input` must get the room temperature, and its `output` must drive the relay. Both
 go through **process ports** (Section 2.5): `input` becomes the process input
-`room_temperature`, bound to the sensor channel `slot1-ai[1]`.
+`room_temperature`, bound to the sensor channel `io1-ai[1]`.
 
 Right-click the `input` row of the block and choose *Bind to environment…*. Since no process port
 exposes the input yet, the dialog makes one. Name it `room_temperature`, choose the channel
-`slot1-ai[1]`, and choose *Bind*.
+`io1-ai[1]`, and choose *Bind*.
 
 ![Binding an input to a sensor](../images/screenshots/thermostat-bind.png)
 
@@ -113,12 +113,12 @@ The dialog lists only the channels that fit: sensors for an input, actuators for
 actuator that another process already drives is listed but cannot be chosen, since each actuator
 has one driver.
 
-Do the same for the `output` row: name the process output `heater` and choose `slot2-dq`.
+Do the same for the `output` row: name the process output `heater` and choose `io2-dq`.
 
 ![The process ports, bound](../images/screenshots/thermostat-ports.png)
 
 The process ports are drawn as markers at the process's edges: inputs on the left, outputs on the
-right. A bound marker shows its channel (`⇄ slot1-ai[1]`), and its line to the block is dashed. In
+right. A bound marker shows its channel (`⇄ io1-ai[1]`), and its line to the block is dashed. In
 the *Environment* panel, the two channels now say what they are bound to.
 
 A process port can also be made without binding it: *Expose as process input…* in the input's
@@ -146,7 +146,7 @@ Other ways to watch:
 
 **The device window.** *Device* in the Environment panel shows the controller as it is, with the
 live value of every channel. It is a floating window that you can resize or pop out into a window
-of its own (Section 8.2). Here the Pt1000 module reads 19.6 °C, and the relay in slot 2 is on.
+of its own (Section 8.2). Here the Pt1000 module reads 19.6 °C, and the relay in IO2 is on.
 
 ![The device window: the room at 19.6 °C, the relay on](../images/screenshots/thermostat-device.png)
 

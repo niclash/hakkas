@@ -111,7 +111,7 @@ function extras(system: System, places: NonNullable<System['carrier']['places']>
     return out;
 }
 
-// A picture item's key relative to its module, made complete: `dq.1` in slot 3 is `slot3.dq.1`.
+// A picture item's key relative to its module, made complete: `dq.1` in IO3 is `io3.dq.1`.
 function complete(item: PictureItem, part: string): JsonObject {
     const out: JsonObject = {...item};
     for (const k of ['key', 'text', 'visible'])

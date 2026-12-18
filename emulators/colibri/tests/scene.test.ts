@@ -38,7 +38,7 @@ describe('the scene\'s board', () => {
             const s = scene(system({modules: [{slot: 1, type: 'colibri_aiv'}]}), catalog);
             expect(s.board).toBeNull();
             expect(s.parts[1]).not.toHaveProperty('rect');
-            expect(s.rows.find(r => r.key === 'slot1.ai.1')).not.toHaveProperty('at');
+            expect(s.rows.find(r => r.key === 'io1.ai.1')).not.toHaveProperty('at');
         } finally {
             carrier.render!.copy = copy;
         }

@@ -10,7 +10,7 @@ import {ExampleRig, HAKKAS_BUILT, readExample, withValues} from './example-rig.j
 
 const {process: example, environment} = readExample('thermostat', 'Thermostat.process.json', 'thermostat.json');
 
-const ROOM = 'slot1.ai.1', HEATER = 'slot2.dq';
+const ROOM = 'io1.ai.1', HEATER = 'io2.dq';
 
 const graph = (occupied: boolean): JsonObject => withValues(example.graph, [
     ['office_hours', 'range', occupied ? '00:00-24:00' : '00:00-00:00'],

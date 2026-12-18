@@ -15,11 +15,11 @@ At the top:
 - the **carrier board**, with its vendor and number of I/O slots;
 - the MCU module and the communication modules, when the controller reports them.
 
-Then one group per **module**: *Slot 1: Colibri Pt1000*. Point at it for its type, vendor,
+Then one group per **module**: *IO1: Colibri Pt1000*. Point at it for its type, vendor,
 revision and serial number. Open a module to see its channels. Each channel shows:
 
-- its **label**, as bindings name it: `slot1-ai[1]` is channel 1 of the port `ai` of the module in
-  slot 1. A port with a single channel has no index: `slot2-dq`;
+- its **label**, as bindings name it: `io1-ai[1]` is channel 1 of the port `ai` of the module in
+  slot 1. A port with a single channel has no index: `io2-dq`;
 - **in** (a sensor, which processes read) or **out** (an actuator, which processes drive), with its
   unit;
 - what it is **bound to**:
@@ -82,14 +82,14 @@ The dialog lists the channels that fit: sensors for an input, actuators for an o
 grouped by port, with its unit and description. A channel that is already driven is listed
 but cannot be chosen (*driven by …*).
 
-**To unbind**, choose *Unbind from slot1-ai[1]* in the marker's menu, or in the block port's.
+**To unbind**, choose *Unbind from io1-ai[1]* in the marker's menu, or in the block port's.
 The process port stays. Unbinding:
 - returns an input to its resting value, at once, like any removed connection;
 - leaves an actuator at its last value. Nothing is written to it.
 
-**A bound port** shows its channel at its marker (`⇄ slot1-ai[1]`). An output driving several
-actuators shows the first and how many more (`⇄ slot6-dq[1] +1`). The inspector shows a bound
-input as *From the environment: slot1-ai[1]*.
+**A bound port** shows its channel at its marker (`⇄ io1-ai[1]`). An output driving several
+actuators shows the first and how many more (`⇄ io6-dq[1] +1`). The inspector shows a bound
+input as *From the environment: io1-ai[1]*.
 
 Bindings are part of the process: they are saved with it, undone like other edits, downloaded
 with it (Chapter 9), and removed with its ports.
@@ -128,7 +128,7 @@ Each row shows the entry as the file has it, then your choice of process port an
 A file for another environment says so at the top.
 
 In the example, the thermostat's bindings meet the air handling unit's controller. The room
-sensor's channel exists there too (`slot1-ai[1]`), but the relay's (`slot2-dq`) does not, so
+sensor's channel exists there too (`io1-ai[1]`), but the relay's (`io2-dq`) does not, so
 the heater needs a channel chosen, or skipping.
 
 *Apply* is possible once every row that is not skipped has no problem. It replaces the process's

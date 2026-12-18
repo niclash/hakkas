@@ -47,7 +47,10 @@
         "signal": "in",
         "quantity": "frequency"
       },
-      "description": "Frequency"
+      "description": "Frequency",
+      "event": {
+        "parameter": 11
+      }
     },
     {
       "id": "duty",
@@ -62,7 +65,10 @@
         "signal": "in",
         "quantity": "duty"
       },
-      "description": "Duty cycle"
+      "description": "Duty cycle",
+      "event": {
+        "parameter": 21
+      }
     },
     {
       "id": "count",
@@ -76,7 +82,11 @@
         "signal": "in",
         "quantity": "count"
       },
-      "description": "Pulse count, 32 bits, rolling over"
+      "description": "Pulse count, 32 bits, rolling over",
+      "event": {
+        "type": "counter",
+        "encoding": "u32"
+      }
     }
   ],
   "positions": [

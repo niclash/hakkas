@@ -43,7 +43,7 @@ place.
 - **Each process** is a box with its name, its running mark and a red tint while it is stopped.
   Its input ports are on the left and its output ports on the right. Point at it for its
   description.
-- **A port bound to the I/O** shows its channel (`⇄ slot1-ai[1]`).
+- **A port bound to the I/O** shows its channel (`⇄ io1-ai[1]`).
 - **Each link** is a line from an output port to an input port.
 
 **The layout is automatic.** Processes that no other process feeds are in the first column,

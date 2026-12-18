@@ -32,7 +32,7 @@ test("the heating circuit", async ({page, engine}) => {
     // Started, with values on every connection.
     await processItem(page, "Heating Circuit").getByTestId("process-run").click();
     for (const [index, value] of [[1, 2.4], [2, 41.6]])
-        engine.environmentSend({value: {port: "slot1-ai", index, value}});
+        engine.environmentSend({value: {port: "io1-ai", index, value}});
     await menu(page, editor, "watch-all", await empty());
     await page.waitForTimeout(1500);
     await shotOfProcess(page, "heating-process");

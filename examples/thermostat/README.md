@@ -15,8 +15,8 @@ An office's electric heater on a relay, held at 21 °C during office hours and 1
 
 | Slot | Module | Channel | Process port |
 |---|---|---|---|
-| 1 | Pt1000 | `slot1-ai[1]`, the room temperature | `room_temperature` |
-| 2 | Relay | `slot2-dq`, the heater (one channel, no index) | `heater` |
+| 1 | Pt1000 | `io1-ai[1]`, the room temperature | `room_temperature` |
+| 2 | Relay | `io2-dq`, the heater (one channel, no index) | `heater` |
 
 ## What it does
 

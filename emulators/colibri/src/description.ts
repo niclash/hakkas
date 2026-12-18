@@ -6,7 +6,7 @@ import type {Channel, McuType, Places, Render} from './descriptors.js';
 import type {System} from './system.js';
 
 // hakkas' limits (src/hakkas_env.h).
-export const PORTS_MAX = 256;
+export const PORTS_MAX = 1024;
 export const POSITIONS_MAX = 1024;
 export const MODULES_MAX = 64;
 export const ID_MAX = 64;
@@ -174,6 +174,6 @@ export function checkDescription(d: Description): string[] {
         for (const s of [m.type, m.name, m.vendor, m.revision, m.serial, m.documentation,
             m.picture?.url as string | undefined])
             if (!text(s))
-                problems.push(`slot ${m.slot}: text longer than ${TEXT_MAX} bytes`);
+                problems.push(`IO${m.slot}: text longer than ${TEXT_MAX} bytes`);
     return problems;
 }

@@ -27,10 +27,10 @@ The controller is a Colibri 8 with three modules:
 
 | Channel | Module | Process port |
 |---|---|---|
-| `slot1-ai[1]` | Pt1000 | `outdoor_temperature` |
-| `slot1-ai[2]` | Pt1000 | `supply_temperature` |
-| `slot2-aq[1]` | AQV, 0–10 V | `shunt_valve` |
-| `slot3-dq` | Relay | `pump` |
+| `io1-ai[1]` | Pt1000 | `outdoor_temperature` |
+| `io1-ai[2]` | Pt1000 | `supply_temperature` |
+| `io2-aq[1]` | AQV, 0–10 V | `shunt_valve` |
+| `io3-dq` | Relay | `pump` |
 
 The whole process, running, with every connection watched:
 

@@ -97,8 +97,8 @@ stops the blocks; outputs keep their last values.
 ## 2.5 The environment and bindings
 
 The controller's I/O is its **environment**: the channels of its modules, each with a name, a type
-and a unit. A Pt1000 module in slot 1 offers `slot1-ai[1]` and `slot1-ai[2]` (°C); a DIO1 in slot
-6 offers `slot6-dq[1]` to `slot6-dq[4]`. Channels that hakkas reads are **sensors**; channels it
+and a unit. A Pt1000 module in IO1 offers `io1-ai[1]` and `io1-ai[2]` (°C); a DIO1 in slot
+6 offers `io6-dq[1]` to `io6-dq[4]`. Channels that hakkas reads are **sensors**; channels it
 writes are **actuators**.
 
 A **binding** connects a process port to a channel: a sensor to an inport, an outport to an

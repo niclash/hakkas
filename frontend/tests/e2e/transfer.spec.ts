@@ -13,8 +13,8 @@ const G = "0826152e-3014-4c89-9380-ec4991a76af2";
 
 const SIM = {
     name: "sim",
-    outPorts: [{id: "slot1-ai", type: "number", addressable: true, count: 2, unit: "V"}],
-    inPorts: [{id: "slot2-dq", type: "bool", addressable: true, count: 2}],
+    outPorts: [{id: "io1-ai", type: "number", addressable: true, count: 2, unit: "V"}],
+    inPorts: [{id: "io2-dq", type: "bool", addressable: true, count: 2}],
     modules: [],
 };
 
@@ -48,7 +48,7 @@ test.describe("with an environment", () => {
         await other.next(m => m.command === "component" && m.payload.name === "user/Twice");
         other.send("graph", "addnode", {graph: G, id: "tw", component: "user/Twice", metadata: {x: 900, y: 50}});
         other.send("graph", "addinport", {graph: G, public: "level", node: "block1", port: "in1"});
-        expect((await other.command("environment", "bind", {graph: G, port: "level", env: "slot1-ai", index: 2})).command)
+        expect((await other.command("environment", "bind", {graph: G, port: "level", env: "io1-ai", index: 2})).command)
             .toBe("bind");
 
         await loggedIn(page, engine.url);
@@ -64,7 +64,7 @@ test.describe("with an environment", () => {
         expect(Object.keys(p.graph.blocks)).toHaveLength(9);
         expect(p.graph.blocks.tw).toEqual({component: "user/Twice", metadata: {x: 900, y: 50}});
         expect(p.graph.inports).toEqual([{name: "level", block: "block1", port: "in1"}]);
-        expect(p.bindings).toEqual({environment: "sim", bindings: [{port: "level", env: "slot1-ai", index: 2}]});
+        expect(p.bindings).toEqual({environment: "sim", bindings: [{port: "level", env: "io1-ai", index: 2}]});
         expect(file.types).toHaveLength(1);
         expect(file.types[0]).toMatchObject({id: "user/Twice", library: "user", inports: [{name: "in", block: "m", port: "in1"}],
             connections: [{src: {data: "2"}, tgt: {block: "m", port: "in2"}}]});
@@ -85,7 +85,7 @@ test.describe("with an environment", () => {
         await expect(page.getByTestId("transfer-dialog")).toHaveCount(0);
         await expect(processItem(page, "Simple Example")).toHaveClass(/active/);
         await expect(blocks(page)).toHaveCount(9);
-        await expect(page.locator('[data-testid=port-node][data-name="level"]')).toHaveAttribute("data-bound", "slot1-ai[2]");
+        await expect(page.locator('[data-testid=port-node][data-name="level"]')).toHaveAttribute("data-bound", "io1-ai[2]");
 
         // On the engine: the same process, stopped and saved, with its binding.
         const snapshot = await other.connectGraph(G);
@@ -97,17 +97,17 @@ test.describe("with an environment", () => {
         expect(existsSync(join(engine.dataDir, "bindings", G + ".json"))).toBe(true);
         other.send("environment", "getbindings", {});
         const bound = await other.next(m => m.command === "bindings");
-        expect(bound.payload.bindings).toEqual([{graph: G, port: "level", env: "slot1-ai", index: 2}]);
+        expect(bound.payload.bindings).toEqual([{graph: G, port: "level", env: "io1-ai", index: 2}]);
 
         // Written for another environment: the mapping dialog, then the binding applied.
         await upload(page, {...file, processes: [{...p, bindings: {environment: "lab", bindings: [{port: "level", env: "ai", index: 1}]}}]});
         await page.getByTestId("transfer-upload").click();
         await expect(page.getByTestId("mapping-mismatch")).toContainText("“lab”");
-        await page.getByTestId("mapping-channel").selectOption("slot1-ai[1]");
+        await page.getByTestId("mapping-channel").selectOption("io1-ai[1]");
         await page.getByTestId("mapping-apply").click();
         await expect(report(page, G).getByTestId("transfer-note")).toHaveText(["1 binding applied"]);
         await page.getByTestId("transfer-close").click();
-        await expect(page.locator('[data-testid=port-node][data-name="level"]')).toHaveAttribute("data-bound", "slot1-ai[1]");
+        await expect(page.locator('[data-testid=port-node][data-name="level"]')).toHaveAttribute("data-bound", "io1-ai[1]");
     });
 });
 

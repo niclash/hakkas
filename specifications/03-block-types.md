@@ -453,6 +453,8 @@ Decisions (plan task 23, `src/blocktypes/process.c`):
 - **`sample_ms`**: rounded to whole milliseconds, at least 1 and at most `2^32 − 1`; `<= 0`, NaN or infinite means **no sampling** (no timer; input changes still recompute the output, nothing integrates). Every compute but `STOP` sets the period from it through `BlockCtx.period_ms` (01 §3.2): a change re-arms the timer from now, the next sample one new period later, its `dt` still measured from the last step. Leaving "no sampling" restarts `dt` from that moment, so the idle time is not integrated. A value set while stopped applies at the start.
 - `STOP` changes nothing.
 
+**Ports** (decided 2026-12-18): the Colibri PID1 module runs this regulator on its own co-processor, from a port of `src/blocktypes/process.c` in colibri-drivers (`firmware/common/pid.c`). A change to this block's behaviour is made there too; `firmware/common/tests/compare_hakkas.c` compares the two step for step.
+
 **Later**: the user may refine or replace this implementation with their own field-proven PID code (adding parameters such as `Pconst`, `Itime`, `Dtime`, `MaxD`); this built-in version is the starting point.
 
 ### 6.2 Calendar blocks and schedule types

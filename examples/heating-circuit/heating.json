@@ -20,11 +20,11 @@
     }
   ],
   "inputs": {
-    "slot1.ai.1": {
+    "io1.ai.1": {
       "source": 2,
       "noise": 0.05
     },
-    "slot1.ai.2": {
+    "io1.ai.2": {
       "source": 38,
       "noise": 0.05
     }

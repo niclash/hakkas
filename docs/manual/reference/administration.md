@@ -137,7 +137,7 @@ Hakkas logs to standard error, one line per event:
 
 ```
 info host.c:143: 2 processes loaded, 2 started
-warn environment.c:475: …/bindings/7c1e….json: bindings[1]: No index expected: slot2-dq: skipped
+warn environment.c:475: …/bindings/7c1e….json: bindings[1]: No index expected: io2-dq: skipped
 ```
 
 Each line has the level, the source, and the message. The levels are `fine` (everything), `info`,

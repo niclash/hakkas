@@ -97,7 +97,7 @@ const groups = computed(() => {
     m.ports.forEach(p => listed.add(p));
     return {
       key: "m" + i, slot: m.slot ?? "",
-      label: (m.slot !== undefined ? `Slot ${m.slot}: ` : "") + (m.name ?? m.type ?? "module") + (m.builtin ? ", built in" : ""),
+      label: (m.slot !== undefined ? `IO${m.slot}: ` : "") + (m.name ?? m.type ?? "module") + (m.builtin ? ", built in" : ""),
       title: [m.name !== undefined && m.type, m.vendor, m.revision && "rev. " + m.revision, m.serial && "serial " + m.serial, m.documentation].filter(s => s).join(" · "),
       channels: m.ports.flatMap(channel),
     };

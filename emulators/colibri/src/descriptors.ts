@@ -6,7 +6,7 @@ import {acceptedSources, readSource, type Source, type SourceKind} from './sourc
 // A type name (spec §2.1): `colibri_pt1000`, `colibri_8`, `carrier`.
 export const TYPE_NAME = /^[a-z0-9_]{1,64}$/;
 
-// A channel's or signal's id (spec §7.1), so port ids (`slot3-ai`) and keys (`slot3.ai.1`) are
+// A channel's or signal's id (spec §7.1), so port ids (`io3-ai`) and keys (`io3.ai.1`) are
 // well formed.
 export const CHANNEL_ID = /^[a-z0-9_]{1,32}$/;
 
@@ -533,7 +533,7 @@ export function readCarrier(c: Checker, v: Json, dirName: string): CarrierType |
         const slot = c.integer(e, 'slot', p, 0, Math.max(0, total - 1), true);
         const type = c.string(e, 'type', p, true);
         if (slot !== undefined && carrier.builtin.some(x => x.slot === slot))
-            c.error(join(p, 'slot'), `slot ${slot} is built in twice`);
+            c.error(join(p, 'slot'), `IO${slot} is built in twice`);
         if (slot !== undefined && type !== undefined)
             carrier.builtin.push({slot, type});
     });
@@ -630,7 +630,7 @@ function readPlaces(c: Checker, v: Json, carrier: CarrierType, total: number): P
             if (key === 'comm' && slot !== undefined && !carrier.comm.some(s => s.slot === slot))
                 c.error(join(p, 'slot'), `the carrier has no communication slot ${slot}`);
             if (slot !== undefined && places[key].some(s => s.slot === slot))
-                c.error(join(p, 'slot'), `slot ${slot} is placed twice`);
+                c.error(join(p, 'slot'), `IO${slot} is placed twice`);
             const r = rect(c, e, p);
             if (slot !== undefined && r !== undefined)
                 places[key].push({slot, ...r});

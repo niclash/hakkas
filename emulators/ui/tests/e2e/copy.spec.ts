@@ -11,9 +11,9 @@ import {expect, test} from './fixtures';
 
 const PASSWORD = 'device-pass';
 const DESCRIPTION = {
-    name: 'plant', outPorts: [{id: 'slot1-ai', type: 'number', addressable: true, count: 2}], inPorts: [],
+    name: 'plant', outPorts: [{id: 'io1-ai', type: 'number', addressable: true, count: 2}], inPorts: [],
     modules: [{slot: 0, builtin: true, type: 'carrier', ports: []},
-        {slot: 1, type: 'colibri_aiv', serial: 'AIV-9', ports: ['slot1-ai']},
+        {slot: 1, type: 'colibri_aiv', serial: 'AIV-9', ports: ['io1-ai']},
         {slot: 2, type: 'colibri_flux', ports: []}],
     carrier: {type: 'colibri_8', slots: 7, builtin: [{slot: 0}], comm: []},
 };
@@ -79,7 +79,7 @@ test('copies a device into a new environment, warning about what it could not co
         await expect(page.locator('[data-testid=env-item][data-name=twin]')).toBeVisible();
         await expect(page.getByTestId('notice').first()).toContainText('Copied into twin, with 1 warning');
         await expect(page.getByTestId('notice').nth(1))
-            .toContainText('slot 2: module type colibri_flux is not in the catalog');
+            .toContainText('IO2: module type colibri_flux is not in the catalog');
         const file = JSON.parse(readFileSync(join(emulator.library, 'environments', 'twin.json'), 'utf8'));
         expect(file).toMatchObject({carrier: 'colibri_8', modules: [{slot: 1, type: 'colibri_aiv', serial: 'AIV-9'}]});
 

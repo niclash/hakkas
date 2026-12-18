@@ -16,10 +16,10 @@ as it is against the Colibri emulator.
 
 | Slot | Module | Channel | Process port |
 |---|---|---|---|
-| 1 | Pt1000 | `slot1-ai[1]`, outdoor | `outdoor_temperature` |
-| 1 | Pt1000 | `slot1-ai[2]`, supply water | `supply_temperature` |
-| 2 | AQV (0–10 V) | `slot2-aq[1]`, shunt valve | `shunt_valve` |
-| 3 | Relay | `slot3-dq`, circulation pump | `pump` |
+| 1 | Pt1000 | `io1-ai[1]`, outdoor | `outdoor_temperature` |
+| 1 | Pt1000 | `io1-ai[2]`, supply water | `supply_temperature` |
+| 2 | AQV (0–10 V) | `io2-aq[1]`, shunt valve | `shunt_valve` |
+| 3 | Relay | `io3-dq`, circulation pump | `pump` |
 
 ## What it does
 

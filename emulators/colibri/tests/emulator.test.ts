@@ -30,7 +30,7 @@ describe('opening the environment to run', () => {
         expect((await openEnvironment(lib, 'lab', catalog, log)).env).toBeDefined();
         expect(lines).toEqual([
             'warn environment lab: modules[1].colour: unknown member, ignored',
-            'warn environment lab: slot 2: unknown module type colibri_flux, the slot stays empty',
+            'warn environment lab: IO2: unknown module type colibri_flux, the slot stays empty',
             'info environment lab: carrier colibri_8, modules 2, cycle 20 ms',
         ]);
         expect(await lib.lastRun()).toBe('lab');
@@ -39,10 +39,10 @@ describe('opening the environment to run', () => {
     it('logs why one cannot be run, and does not remember it', async () => {
         writeFileSync(lib.file('bad'), JSON.stringify({carrier: 'colibri_8', modules: [{slot: 9, type: 'colibri_aiv'}]}));
         writeFileSync(lib.file('broken'), '[');
-        expect(await openEnvironment(lib, 'bad', catalog, log)).toEqual({errors: ['slot 9: the carrier has slots 0 to 7']});
+        expect(await openEnvironment(lib, 'bad', catalog, log)).toEqual({errors: ['IO9: the carrier has slots 0 to 7']});
         expect((await openEnvironment(lib, 'broken', catalog, log)).env).toBeUndefined();
         expect(lines).toEqual([
-            'error environment bad: slot 9: the carrier has slots 0 to 7',
+            'error environment bad: IO9: the carrier has slots 0 to 7',
             'error environment bad cannot be run',
             expect.stringMatching(/^error environment broken: .*JSON/),
             'error environment broken cannot be run',

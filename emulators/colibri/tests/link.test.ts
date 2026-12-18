@@ -139,7 +139,7 @@ describe('the environment link', () => {
     });
 
     it('sends the description, then every current sensor value, then the changes at each turn', async () => {
-        const s = served({inputs: {'slot1.ai.1': {source: {ramp: {from: 0, to: 10, period: 1, repeat: false}}}}});
+        const s = served({inputs: {'io1.ai.1': {source: {ramp: {from: 0, to: 10, period: 1, repeat: false}}}}});
         link.serve(s);
         s.scanner.poll();
         s.run(40);                  // slots 0-4: slots 1 and 4 have their first values
@@ -148,14 +148,14 @@ describe('the environment link', () => {
         expect(describe).toEqual({describe: JSON.parse(JSON.stringify(s.description))});
         const initial = await c.next(3);
         expect(initial.map(m => (m.value as JsonObject).port + ':' + (m.value as JsonObject).index)).toEqual([
-            'slot1-ai:1', 'slot1-ai:2', 'slot4-ai:undefined',
+            'io1-ai:1', 'io1-ai:2', 'io4-ai:undefined',
         ]);
-        expect(initial[2]).toEqual({value: {port: 'slot4-ai', value: (s.system.item('slot4.ai') as {value: number}).value}});
+        expect(initial[2]).toEqual({value: {port: 'io4-ai', value: (s.system.item('io4.ai') as {value: number}).value}});
         expect(states).toEqual(['connected']);
-        s.run(80);                  // slot 1 again (at 90 ms): only the ramp changed
-        const ai1 = s.system.item('slot1.ai.1') as {value: number};
+        s.run(80);                  // IO1 again (at 90 ms): only the ramp changed
+        const ai1 = s.system.item('io1.ai.1') as {value: number};
         expect(ai1.value).toBeCloseTo(0.9, 2);
-        expect(await c.next()).toEqual([{value: {port: 'slot1-ai', index: 1, value: ai1.value}}]);
+        expect(await c.next()).toEqual([{value: {port: 'io1-ai', index: 1, value: ai1.value}}]);
     });
 
     it('queues hakkas\' writes for the module\'s turn', async () => {
@@ -165,13 +165,13 @@ describe('the environment link', () => {
         const c = await connect();
         await c.next();
         c.send({hello: {version: 1}});
-        c.send({write: {port: 'slot3-dq', index: 2, value: true}});
+        c.send({write: {port: 'io3-dq', index: 2, value: true}});
         await settle();
-        const dq2 = s.system.item('slot3.dq.2') as OutputChannel;
+        const dq2 = s.system.item('io3.dq.2') as OutputChannel;
         expect(dq2.value).toBe(false);
         s.run(30);
         expect(dq2.value).toBe(true);
-        expect(s.scanner.stats().channels['slot3.dq.2']).toEqual({received: 1, queued: 1, dropped: 0});
+        expect(s.scanner.stats().channels['io3.dq.2']).toEqual({received: 1, queued: 1, dropped: 0});
         expect(warnings()).toEqual([]);
     });
 
@@ -183,12 +183,12 @@ describe('the environment link', () => {
         for (const m of [
             'nonsense', '[1]', '{"a": 1, "b": 2}', {future: {x: 1}},
             {write: {index: 1, value: true}},
-            {write: {port: 'slot9-dq', index: 1, value: true}},
-            {write: {port: 'slot1-ai', index: 1, value: 5}},
-            {write: {port: 'slot3-dq', index: 5, value: true}},
-            {write: {port: 'slot3-dq', value: true}},
-            {write: {port: 'slot3-dq', index: 1, value: 1}},
-            {write: {port: 'slot3-dq', index: 1, value: 'on'}},
+            {write: {port: 'io9-dq', index: 1, value: true}},
+            {write: {port: 'io1-ai', index: 1, value: 5}},
+            {write: {port: 'io3-dq', index: 5, value: true}},
+            {write: {port: 'io3-dq', value: true}},
+            {write: {port: 'io3-dq', index: 1, value: 1}},
+            {write: {port: 'io3-dq', index: 1, value: 'on'}},
         ])
             c.send(m);
         await settle();
@@ -197,21 +197,21 @@ describe('the environment link', () => {
             'warn environment link: not an object with one member, ignored: [1]',
             'warn environment link: not an object with one member, ignored: {"a": 1, "b": 2}',
             'warn environment link: write: expected {port, index, value}, ignored',
-            'warn environment link: write: unknown port slot9-dq, ignored',
-            'warn environment link: write: slot1-ai is a sensor port, ignored',
-            'warn environment link: write: slot3-dq has no channel 5, ignored',
-            'warn environment link: write: slot3-dq has no channel (none), ignored',
+            'warn environment link: write: unknown port io9-dq, ignored',
+            'warn environment link: write: io1-ai is a sensor port, ignored',
+            'warn environment link: write: io3-dq has no channel 5, ignored',
+            'warn environment link: write: io3-dq has no channel (none), ignored',
         ]);
         expect(c.socket.destroyed).toBe(false);
-        expect(s.scanner.stats().channels['slot3.dq.1']).toEqual({received: 0, queued: 0, dropped: 0});
+        expect(s.scanner.stats().channels['io3.dq.1']).toEqual({received: 0, queued: 0, dropped: 0});
         // A new connection may warn again.
         c.socket.destroy();
         await settle();
         const d = await connect();
         await d.next();
-        d.send({write: {port: 'slot4-ai', value: 1}});
+        d.send({write: {port: 'io4-ai', value: 1}});
         await settle();
-        expect(warnings().at(-1)).toBe('warn environment link: write: slot4-ai is a sensor port, ignored');
+        expect(warnings().at(-1)).toBe('warn environment link: write: io4-ai is a sensor port, ignored');
     });
 
     it('takes a number as null for NaN, and a plain port\'s write without an index', async () => {
@@ -282,7 +282,7 @@ describe('the environment link', () => {
         expect(states).toEqual(['connected', 'restart']);
         // hakkas, seeing another description, closes at once: still restart.
         const b = await connect();
-        expect((await b.next())[0]!.describe).toMatchObject({inPorts: [{id: 'slot2-dq'}]});
+        expect((await b.next())[0]!.describe).toMatchObject({inPorts: [{id: 'io2-dq'}]});
         b.socket.destroy();
         await settle();
         expect(states).toEqual(['connected', 'restart']);

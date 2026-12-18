@@ -24,7 +24,7 @@ test("the main screen", async ({page, engine}) => {
     const other = await engine.client();
     for (const b of example.bindings.bindings)
         await other.command("environment", "bind", {graph: example.graph.id, ...b});
-    engine.environmentSend({value: {port: "slot1-ai", index: 1, value: 20.3}});
+    engine.environmentSend({value: {port: "io1-ai", index: 1, value: 20.3}});
     await login(page, engine.url);
     await expect(page.getByTestId("logout")).toBeVisible();
     await openProcess(page, "Thermostat");

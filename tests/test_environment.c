@@ -422,7 +422,7 @@ static void test_description_validate(void)
 	invalid_desc(d, "a list with a count but no entries");
 
 	/* The carrier (plan task 61), as a firmware builds it in C. */
-	d = description(); /* its module is in slot 3 */
+	d = description(); /* its module is in IO3 */
 	static const uint32_t builtin[] = {0};
 	HakkasEnvComm comm[2] = {{.slot = 1, .type = "colibri_ethernet"}, {.slot = 2}};
 	HakkasEnvCarrier c = {.slots = 7, .builtin = builtin, .builtin_count = 1, .comm = comm,
@@ -698,12 +698,12 @@ static void test_carrier_json(void)
 		" \"devEui\": \"not hex\", \"appKeySet\": true}}],"
 		" \"mcu\": {\"type\": \"colibri_mcu6\", \"name\": \"Colibri MCU6\","
 		" \"vendor\": \"CurrentMakers\", \"revision\": 3, \"serial\": \"M6-0007\"}},"
-		" \"outPorts\": [{\"id\": \"slot3-ai\", \"type\": \"number\","
+		" \"outPorts\": [{\"id\": \"io3-ai\", \"type\": \"number\","
 		" \"addressable\": true, \"count\": 2}],"
 		" \"modules\": [{\"slot\": 0, \"builtin\": true,"
 		" \"type\": \"carrier\"},"
 		" {\"slot\": 3, \"type\": \"colibri_aiv\", \"name\": \"Colibri AIV\","
-		" \"ports\": [\"slot3-ai\"]}]}";
+		" \"ports\": [\"io3-ai\"]}]}";
 	cJSON *json = cJSON_Parse(text);
 	char why[ENV_DESCRIPTION_MESSAGE_MAX] = "";
 	HakkasEnvDescription *d = env_description_from_json(json, why, sizeof(why));
@@ -851,20 +851,20 @@ static void test_pictures_json(void)
 		" \"picture\": {\"url\": \"https://x/e.webp\", \"rotation\": -90,"
 		" \"crop\": {\"x\": 0.1}}}],"
 		" \"mcu\": {\"type\": \"colibri_mcu6\", \"picture\": \"https://x/m.webp\"}},"
-		" \"inPorts\": [{\"id\": \"slot4-dq\", \"type\": \"bool\"}],"
-		" \"outPorts\": [{\"id\": \"slot3-ai\", \"type\": \"number\","
+		" \"inPorts\": [{\"id\": \"io4-dq\", \"type\": \"bool\"}],"
+		" \"outPorts\": [{\"id\": \"io3-ai\", \"type\": \"number\","
 		" \"addressable\": true, \"count\": 2},"
-		" {\"id\": \"slot0-di\", \"type\": \"bool\"}],"
+		" {\"id\": \"io0-di\", \"type\": \"bool\"}],"
 		" \"modules\": [{\"slot\": 0, \"builtin\": true, \"type\": \"carrier\","
-		" \"ports\": [\"slot0-di\"], \"positions\": [{\"port\": \"slot0-di\", \"x\": 0.74,"
+		" \"ports\": [\"io0-di\"], \"positions\": [{\"port\": \"io0-di\", \"x\": 0.74,"
 		" \"y\": 0.65}]},"
 		" {\"slot\": 4, \"type\": \"colibri_ssr\", \"picture\": {\"copy\": \"ssr.webp\","
-		" \"rotation\": 90}, \"ports\": [\"slot4-dq\"]},"
+		" \"rotation\": 90}, \"ports\": [\"io4-dq\"]},"
 		" {\"slot\": 3, \"type\": \"colibri_aiv\","
 		" \"picture\": {\"url\": \"https://x/aiv.webp\", \"copy\": \"aiv.webp\","
 		" \"rotation\": 90, \"crop\": {\"x\": 0.2, \"y\": 0.1, \"w\": 0.6, \"h\": 0.8}},"
-		" \"ports\": [\"slot3-ai\"], \"positions\": [{\"port\": \"slot3-ai\", \"index\": 1,"
-		" \"x\": 0.27, \"y\": 0.43}, {\"port\": \"slot3-ai\", \"index\": 2, \"x\": 0.72},"
+		" \"ports\": [\"io3-ai\"], \"positions\": [{\"port\": \"io3-ai\", \"index\": 1,"
+		" \"x\": 0.27, \"y\": 0.43}, {\"port\": \"io3-ai\", \"index\": 2, \"x\": 0.72},"
 		" {\"port\": 4, \"x\": 0, \"y\": 0}, {\"port\": \"elsewhere\", \"index\": 9,"
 		" \"x\": 1.5, \"y\": 0.43}]}]}";
 	cJSON *json = cJSON_Parse(text);
@@ -903,7 +903,7 @@ static void test_pictures_json(void)
 		/* What a position says is not checked: an unknown port and an x
 		 * beyond the picture are kept, for the frontend to skip. */
 		CHECK(aiv->position_count == 2);
-		CHECK_STREQ(aiv->positions[0].port, "slot3-ai");
+		CHECK_STREQ(aiv->positions[0].port, "io3-ai");
 		CHECK(aiv->positions[0].index == 1 && aiv->positions[0].y == 0.43);
 		CHECK_STREQ(aiv->positions[1].port, "elsewhere");
 		CHECK(aiv->positions[1].index == 9 && aiv->positions[1].x == 1.5);

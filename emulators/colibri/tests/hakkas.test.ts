@@ -26,8 +26,8 @@ const HAKKAS = process.env.HAKKAS_BIN ?? path.resolve(PACKAGE_ROOT, '../../build
 const catalog = await loadCatalog([BUILTIN_DATA], createLogger('error', () => {}));
 const clock = () => performance.now();
 
-// The process: alarm = level > 5, its process ports level (gt.in1) bound to slot1-ai[1] and
-// alarm (gt.out) to slot3-dq[1] (bindings name process ports, 04 §4).
+// The process: alarm = level > 5, its process ports level (gt.in1) bound to io1-ai[1] and
+// alarm (gt.out) to io3-dq[1] (bindings name process ports, 04 §4).
 const GRAPH = {
     id: 'threshold', name: 'Threshold', description: '', icon: '', started: true,
     blocks: {gt: {component: 'compare/Greater', metadata: {x: 0, y: 0}}},
@@ -36,8 +36,8 @@ const GRAPH = {
     outports: [{name: 'alarm', block: 'gt', port: 'out'}],
 };
 const BINDINGS = {environment: 'lab', bindings: [
-    {port: 'level', env: 'slot1-ai', index: 1},
-    {port: 'alarm', env: 'slot3-dq', index: 1},
+    {port: 'level', env: 'io1-ai', index: 1},
+    {port: 'alarm', env: 'io3-dq', index: 1},
 ]};
 
 let tmp: string;
@@ -177,40 +177,40 @@ afterEach(async () => {
 describe.skipIf(!existsSync(HAKKAS))('the emulator with hakkas', () => {
     it('is accepted, and carries values both ways through the scan cycle', async () => {
         const s = serve([{slot: 1, type: 'colibri_aiv'}, {slot: 3, type: 'colibri_ssr'}]);
-        s.system.set('slot1.ai.1.source', 2);
+        s.system.set('io1.ai.1.source', 2);
         await startHakkas();
         expect(hakkasLog).toContainEqual(expect.stringMatching(/process threshold: 2 bindings applied from .*, 0 skipped/));
         expect(problems()).toEqual([]);
         expect(link.state).toBe('connected');
         // At its start the process drives its output: false, as 2 > 5 is.
-        const dq1 = s.system.item('slot3.dq.1') as OutputChannel;
-        await until(() => writes(s, 'slot3.dq.1') >= 1, 'the first write');
+        const dq1 = s.system.item('io3.dq.1') as OutputChannel;
+        await until(() => writes(s, 'io3.dq.1') >= 1, 'the first write');
 
         // The sensor's change reaches hakkas at slot 1's turn, its result the relay at slot 3's.
-        s.system.set('slot1.ai.1.source', 8);
+        s.system.set('io1.ai.1.source', 8);
         const from = turns.length;
         await until(() => dq1.value === true, 'the relay to switch');
         const later = turns.slice(from);
-        const sampled = later.findIndex(t => t.slot.index === 1 && t.changed.some(ch => ch.key === 'slot1.ai.1'));
+        const sampled = later.findIndex(t => t.slot.index === 1 && t.changed.some(ch => ch.key === 'io1.ai.1'));
         // (The process's first write may be applied in these turns too, before the sample.)
-        const applied = later.findIndex((t, i) => i > sampled && t.applied.some(ch => ch.key === 'slot3.dq.1'));
+        const applied = later.findIndex((t, i) => i > sampled && t.applied.some(ch => ch.key === 'io3.dq.1'));
         expect(sampled).toBeGreaterThanOrEqual(0);
         expect(applied).toBeGreaterThan(sampled);
         expect(later[applied]!.slot.index).toBe(3);
         expect(applied - sampled).toBeLessThanOrEqual(2 + 8);   // slot 3's next turn, or the one after
 
-        s.system.set('slot1.ai.1.source', 1);
+        s.system.set('io1.ai.1.source', 1);
         await until(() => dq1.value === false, 'the relay to switch back');
         expect(await stopHakkas()).toBe(0);
     }, 20_000);
 
     it('after a reconnect, gets the sensor values again and its actuators written again', async () => {
         const s = serve([{slot: 1, type: 'colibri_aiv'}, {slot: 3, type: 'colibri_ssr'}]);
-        s.system.set('slot1.ai.1.source', 8);
+        s.system.set('io1.ai.1.source', 8);
         await startHakkas();
-        const dq1 = s.system.item('slot3.dq.1') as OutputChannel;
+        const dq1 = s.system.item('io3.dq.1') as OutputChannel;
         await until(() => dq1.value === true, 'the relay to switch');
-        const before = writes(s, 'slot3.dq.1');
+        const before = writes(s, 'io3.dq.1');
 
         // The emulator's link goes away and comes back with the same description.
         await link.close();
@@ -219,10 +219,10 @@ describe.skipIf(!existsSync(HAKKAS))('the emulator with hakkas', () => {
         link.serve(s);
         await until(() => link.state === 'connected', 'hakkas to reconnect', 5000);
         await until(() => hakkasLog.some(l => /environment at .* reconnected/.test(l)), 'hakkas to log it');
-        await until(() => writes(s, 'slot3.dq.1') > before, 'the actuator re-written');
+        await until(() => writes(s, 'io3.dq.1') > before, 'the actuator re-written');
         expect(dq1.value).toBe(true);
         // The sensor values were sent again; a change still gets through.
-        s.system.set('slot1.ai.1.source', 1);
+        s.system.set('io1.ai.1.source', 1);
         await until(() => dq1.value === false, 'the relay to switch back');
         expect(problems().filter(l => l.startsWith('error'))).toEqual([]);
         expect(await stopHakkas()).toBe(0);
@@ -265,12 +265,12 @@ describe.skipIf(!existsSync(HAKKAS))('the emulator with hakkas', () => {
                 }
             });
             await until(() => state.link === 'connected', 'the link to be connected');
-            socket.write(JSON.stringify({set: {key: 'slot1.ai.1.source', value: 8}}) + '\n');
-            await until(() => state['slot3.dq.1'] === true, 'the relay to switch on');
-            socket.write(JSON.stringify({set: {key: 'slot1.ai.1.source', value: {square: {low: 0, high: 10,
+            socket.write(JSON.stringify({set: {key: 'io1.ai.1.source', value: 8}}) + '\n');
+            await until(() => state['io3.dq.1'] === true, 'the relay to switch on');
+            socket.write(JSON.stringify({set: {key: 'io1.ai.1.source', value: {square: {low: 0, high: 10,
                 period: 1, duty: 50}}}}) + '\n');
-            await until(() => state['slot3.dq.1'] === false, 'the relay to follow the square wave off', 3000);
-            await until(() => state['slot3.dq.1'] === true, 'and on again', 3000);
+            await until(() => state['io3.dq.1'] === false, 'the relay to follow the square wave off', 3000);
+            await until(() => state['io3.dq.1'] === true, 'and on again', 3000);
             socket.destroy();
             expect(await stopHakkas()).toBe(0);
         } finally {
@@ -323,7 +323,7 @@ describe.skipIf(!existsSync(HAKKAS))('the emulator with hakkas', () => {
         serve([{slot: 1, type: 'colibri_aiv'}, {slot: 3, type: 'colibri_ssr'}]);
         await startHakkas();
         await until(() => link.state === 'connected', 'hakkas to connect');
-        // An SSR moved to slot 4: another description.
+        // An SSR moved to IO4: another description.
         serve([{slot: 1, type: 'colibri_aiv'}, {slot: 4, type: 'colibri_ssr'}]);
         expect(link.state).toBe('restart');
         await until(() => hakkasLog.some(l => /changed its description: no environment IO until hakkas is restarted/.test(l)),

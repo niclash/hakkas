@@ -1904,97 +1904,97 @@
         "bindings": [
           {
             "port": "outdoor_temperature",
-            "env": "slot1-ai",
+            "env": "io1-ai",
             "index": 1
           },
           {
             "port": "supply_temperature",
-            "env": "slot1-ai",
+            "env": "io1-ai",
             "index": 2
           },
           {
             "port": "extract_temperature",
-            "env": "slot2-ai",
+            "env": "io2-ai",
             "index": 1
           },
           {
             "port": "exhaust_temperature",
-            "env": "slot2-ai",
+            "env": "io2-ai",
             "index": 2
           },
           {
             "port": "frost_temperature",
-            "env": "slot3-ai",
+            "env": "io3-ai",
             "index": 1
           },
           {
             "port": "room_temperature",
-            "env": "slot3-ai",
+            "env": "io3-ai",
             "index": 2
           },
           {
             "port": "heating_valve",
-            "env": "slot4-aq",
+            "env": "io4-aq",
             "index": 1
           },
           {
             "port": "cooling_valve",
-            "env": "slot4-aq",
+            "env": "io4-aq",
             "index": 2
           },
           {
             "port": "heat_exchanger",
-            "env": "slot5-aq",
+            "env": "io5-aq",
             "index": 1
           },
           {
             "port": "supply_fan",
-            "env": "slot6-dq",
+            "env": "io6-dq",
             "index": 1
           },
           {
             "port": "exhaust_fan",
-            "env": "slot6-dq",
+            "env": "io6-dq",
             "index": 2
           },
           {
             "port": "heating_pump",
-            "env": "slot6-dq",
+            "env": "io6-dq",
             "index": 3
           },
           {
             "port": "cooling_pump",
-            "env": "slot6-dq",
+            "env": "io6-dq",
             "index": 4
           },
           {
             "port": "dio1_direction",
-            "env": "slot6-dir",
+            "env": "io6-dir",
             "index": 1
           },
           {
             "port": "dio1_direction",
-            "env": "slot6-dir",
+            "env": "io6-dir",
             "index": 2
           },
           {
             "port": "dio1_direction",
-            "env": "slot6-dir",
+            "env": "io6-dir",
             "index": 3
           },
           {
             "port": "dio1_direction",
-            "env": "slot6-dir",
+            "env": "io6-dir",
             "index": 4
           },
           {
             "port": "extended_button",
-            "env": "slot7-di",
+            "env": "io7-di",
             "index": 1
           },
           {
             "port": "frost_reset_button",
-            "env": "slot7-di",
+            "env": "io7-di",
             "index": 2
           }
         ]

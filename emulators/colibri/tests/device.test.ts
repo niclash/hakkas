@@ -54,7 +54,7 @@ describe('the environment a description makes', () => {
         expect(env.modules).toEqual([]);
         expect(env.comm).toEqual([]);
         expect(warnings).toEqual([
-            'slot 2: module type colibri_flux is not in the catalog: left empty',
+            'IO2: module type colibri_flux is not in the catalog: left empty',
             'communication slot 1: type colibri_5g is not in the catalog: left empty',
             'the device\'s MCU module is colibri_mcu2; the emulator names the one --mcu gives (colibri_mcu6)',
         ]);

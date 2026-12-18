@@ -10,13 +10,13 @@ const svg = (w: number, h: number, fill: string) =>
 
 const DEVICE = {
     name: "lab",
-    outPorts: [{id: "slot1-ai", type: "number", addressable: true, count: 2, unit: "V"}, {id: "temp", type: "number", unit: "°C"}],
-    inPorts: [{id: "slot2-dq", type: "bool"}],
+    outPorts: [{id: "io1-ai", type: "number", addressable: true, count: 2, unit: "V"}, {id: "temp", type: "number", unit: "°C"}],
+    inPorts: [{id: "io2-dq", type: "bool"}],
     modules: [
         {slot: 0, builtin: true, type: "carrier", ports: ["temp"]},
         {slot: 1, type: "c_aiv", name: "C AIV", documentation: "https://doc.example/aiv", picture: {copy: "aiv.svg"},
-            ports: ["slot1-ai"], positions: [{port: "slot1-ai", index: 1, x: 0.5, y: 0.4}]},
-        {slot: 2, type: "c_ssr", name: "C SSR", ports: ["slot2-dq"], positions: [{port: "slot2-dq", x: 0.5, y: 0.5}]},
+            ports: ["io1-ai"], positions: [{port: "io1-ai", index: 1, x: 0.5, y: 0.4}]},
+        {slot: 2, type: "c_ssr", name: "C SSR", ports: ["io2-dq"], positions: [{port: "io2-dq", x: 0.5, y: 0.5}]},
     ],
     carrier: {type: "c_8", name: "C 8", documentation: "https://doc.example/c8", picture: {copy: "c8.svg"},
         slots: 2, builtin: [{slot: 0}], comm: [],
@@ -45,31 +45,31 @@ test("shows the device with its live values, links to help, and pops out", async
     await expect(page.locator("[data-testid=device-part][data-key=m1]")).toHaveAttribute("href", "https://doc.example/aiv");
 
     // No value yet; an actuator never written is not driven.
-    await expect(badge(page, "slot1-ai[1]")).toHaveAttribute("data-value", "–");
-    await expect(badge(page, "slot2-dq")).toHaveClass(/none/);
+    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "–");
+    await expect(badge(page, "io2-dq")).toHaveClass(/none/);
     // The values as they come, on the picture and in the list of the channels without a point.
-    engine.environmentSend({value: {port: "slot1-ai", index: 1, value: 3.25}});
+    engine.environmentSend({value: {port: "io1-ai", index: 1, value: 3.25}});
     engine.environmentSend({value: {port: "temp", value: 21.5}});
-    await expect(badge(page, "slot1-ai[1]")).toHaveAttribute("data-value", "3.25");
-    await expect(badge(page, "slot1-ai[1]").locator("title")).toContainText("slot1-ai[1] (in): 3.25 V");
+    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "3.25");
+    await expect(badge(page, "io1-ai[1]").locator("title")).toContainText("io1-ai[1] (in): 3.25 V");
     const temp = page.locator("[data-testid=device-other-channel][data-channel=temp]");
     await expect(temp).toContainText("21.5 °C");
-    await expect(page.locator("[data-testid=device-other-channel][data-channel='slot1-ai[2]']")).toContainText("–");
+    await expect(page.locator("[data-testid=device-other-channel][data-channel='io1-ai[2]']")).toContainText("–");
 
     // Popped out: the same window in one of its own, still live; closing it closes the window.
     const [popup] = await Promise.all([context.waitForEvent("page"), page.getByTestId("device-popout").click()]);
     await expect(popup.getByTestId("device-window")).toBeVisible();
     await expect(page.getByTestId("device-window")).toHaveCount(0);
     await expect(popup.getByTestId("device-popout")).toHaveCount(0);
-    engine.environmentSend({value: {port: "slot1-ai", index: 1, value: 4}});
-    await expect(badge(popup, "slot1-ai[1]")).toHaveAttribute("data-value", "4");
+    engine.environmentSend({value: {port: "io1-ai", index: 1, value: 4}});
+    await expect(badge(popup, "io1-ai[1]")).toHaveAttribute("data-value", "4");
     await popup.close();
     await expect(page.getByTestId("device-window")).toHaveCount(0);
     await expect(page.getByTestId("env-device")).toHaveAttribute("aria-pressed", "false");
 
     // Again, with the values it has; Close closes it.
     await page.getByTestId("env-device").click();
-    await expect(badge(page, "slot1-ai[1]")).toHaveAttribute("data-value", "4");
+    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "4");
     await page.getByTestId("device-close").click();
     await expect(page.getByTestId("device-window")).toHaveCount(0);
 });

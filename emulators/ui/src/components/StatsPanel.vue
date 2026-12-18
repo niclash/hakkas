@@ -12,7 +12,7 @@
     <section v-for="p in counters.parts" :key="p.id" class="part" data-testid="stats-part" :data-part="p.id"
              :class="{dropping: p.dropped > 0}">
       <h2>
-        <span class="place">{{ p.id }}</span> {{ p.name }}
+        <span class="place">{{ partLabel(p.id) }}</span> {{ p.name }}
         <span class="queue" data-testid="stats-queue">queue {{ p.queue }}, highest {{ p.queueMax }}</span>
         <span v-if="p.dropped > 0" class="dropped-badge" data-testid="stats-part-dropped">{{ p.dropped }} dropped</span>
       </h2>
@@ -39,6 +39,7 @@
 import {computed} from 'vue';
 import type {Client} from '../protocol/client';
 import {countersOf} from '../settings';
+import {partLabel} from './part-label';
 
 const props = defineProps<{client: Client}>();
 const counters = computed(() => countersOf(props.client.mirror.stats, props.client.mirror.scene));

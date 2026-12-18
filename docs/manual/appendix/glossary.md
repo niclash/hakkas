@@ -18,8 +18,8 @@ manual value without a jump.
 **Change threshold** — how much a number must change before it travels on, 0.05 by default.
 Section 2.2.
 
-**Channel** — one input or output of a module, such as `slot1-ai[2]`, the second analog input
-of slot 1. Section 8.1.
+**Channel** — one input or output of a module, such as `io1-ai[2]`, the second analog input
+of IO1. Section 8.1.
 
 **Composite block type** (also *group*) — a block type of your own, made of other blocks.
 Chapter 7.

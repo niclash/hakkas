@@ -62,5 +62,5 @@ every block an instance of a function block. Appendix A has a complete compariso
 
 **Typography.** Block names in a process are written as code: `heating_regulator`. Block types
 carry their family: `process/PID`, `logic/And`. Things you click are in italics: *Upload…*,
-*Start*. Channels are written as hakkas shows them: `slot1-ai[2]` is the second analog input of
-the module in slot 1.
+*Start*. Channels are written as hakkas shows them: `io1-ai[2]` is the second analog input of
+the module in IO1.

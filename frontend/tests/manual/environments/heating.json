@@ -4,7 +4,7 @@
   "icon": "chip",
   "outPorts": [
     {
-      "id": "slot1-ai",
+      "id": "io1-ai",
       "type": "number",
       "description": "Pt1000 temperature",
       "unit": "°C",
@@ -14,7 +14,7 @@
       "count": 2
     },
     {
-      "id": "slot1-fault",
+      "id": "io1-fault",
       "type": "bool",
       "description": "Sensor open or shorted",
       "addressable": true,
@@ -23,7 +23,7 @@
   ],
   "inPorts": [
     {
-      "id": "slot2-aq",
+      "id": "io2-aq",
       "type": "number",
       "description": "0-10 V output",
       "unit": "V",
@@ -33,7 +33,7 @@
       "count": 2
     },
     {
-      "id": "slot3-dq",
+      "id": "io3-dq",
       "type": "bool",
       "description": "Relay"
     }
@@ -63,30 +63,30 @@
         }
       },
       "ports": [
-        "slot1-ai",
-        "slot1-fault"
+        "io1-ai",
+        "io1-fault"
       ],
       "positions": [
         {
-          "port": "slot1-ai",
+          "port": "io1-ai",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot1-ai",
+          "port": "io1-ai",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
         },
         {
-          "port": "slot1-fault",
+          "port": "io1-fault",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot1-fault",
+          "port": "io1-fault",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
@@ -111,17 +111,17 @@
         }
       },
       "ports": [
-        "slot2-aq"
+        "io2-aq"
       ],
       "positions": [
         {
-          "port": "slot2-aq",
+          "port": "io2-aq",
           "index": 1,
           "x": 0.28,
           "y": 0.674
         },
         {
-          "port": "slot2-aq",
+          "port": "io2-aq",
           "index": 2,
           "x": 0.73,
           "y": 0.674
@@ -136,7 +136,7 @@
       "serial": "HEAT-0003",
       "documentation": "https://currentmakers.com/products/catalog/?category=colibri",
       "ports": [
-        "slot3-dq"
+        "io3-dq"
       ]
     }
   ],

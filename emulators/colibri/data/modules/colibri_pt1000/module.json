@@ -35,7 +35,10 @@
       "type": "bool",
       "count": 2,
       "control": "toggle",
-      "description": "Sensor open or shorted"
+      "description": "Sensor open or shorted",
+      "event": {
+        "type": "alarm_indication"
+      }
     }
   ],
   "positions": [

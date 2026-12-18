@@ -4,7 +4,7 @@
   "icon": "chip",
   "outPorts": [
     {
-      "id": "slot1-ai",
+      "id": "io1-ai",
       "type": "number",
       "description": "Pt1000 temperature",
       "unit": "°C",
@@ -14,14 +14,14 @@
       "count": 2
     },
     {
-      "id": "slot1-fault",
+      "id": "io1-fault",
       "type": "bool",
       "description": "Sensor open or shorted",
       "addressable": true,
       "count": 2
     },
     {
-      "id": "slot2-ai",
+      "id": "io2-ai",
       "type": "number",
       "description": "Pt1000 temperature",
       "unit": "°C",
@@ -31,14 +31,14 @@
       "count": 2
     },
     {
-      "id": "slot2-fault",
+      "id": "io2-fault",
       "type": "bool",
       "description": "Sensor open or shorted",
       "addressable": true,
       "count": 2
     },
     {
-      "id": "slot3-ai",
+      "id": "io3-ai",
       "type": "number",
       "description": "Pt1000 temperature",
       "unit": "°C",
@@ -48,35 +48,35 @@
       "count": 2
     },
     {
-      "id": "slot3-fault",
+      "id": "io3-fault",
       "type": "bool",
       "description": "Sensor open or shorted",
       "addressable": true,
       "count": 2
     },
     {
-      "id": "slot6-di",
+      "id": "io6-di",
       "type": "bool",
       "description": "Input",
       "addressable": true,
       "count": 4
     },
     {
-      "id": "slot6-fault",
+      "id": "io6-fault",
       "type": "bool",
       "description": "Any fault of the channel or the module",
       "addressable": true,
       "count": 4
     },
     {
-      "id": "slot7-di",
+      "id": "io7-di",
       "type": "bool",
       "description": "Input state",
       "addressable": true,
       "count": 4
     },
     {
-      "id": "slot7-freq",
+      "id": "io7-freq",
       "type": "number",
       "description": "Frequency",
       "unit": "Hz",
@@ -86,7 +86,7 @@
       "count": 4
     },
     {
-      "id": "slot7-duty",
+      "id": "io7-duty",
       "type": "number",
       "description": "Duty cycle",
       "unit": "%",
@@ -96,7 +96,7 @@
       "count": 4
     },
     {
-      "id": "slot7-count",
+      "id": "io7-count",
       "type": "number",
       "description": "Pulse count, 32 bits, rolling over",
       "min": 0,
@@ -107,7 +107,7 @@
   ],
   "inPorts": [
     {
-      "id": "slot4-aq",
+      "id": "io4-aq",
       "type": "number",
       "description": "0-10 V output",
       "unit": "V",
@@ -117,7 +117,7 @@
       "count": 2
     },
     {
-      "id": "slot5-aq",
+      "id": "io5-aq",
       "type": "number",
       "description": "0-10 V output",
       "unit": "V",
@@ -127,14 +127,14 @@
       "count": 2
     },
     {
-      "id": "slot6-dir",
+      "id": "io6-dir",
       "type": "bool",
       "description": "Direction: true makes the channel an output",
       "addressable": true,
       "count": 4
     },
     {
-      "id": "slot6-dq",
+      "id": "io6-dq",
       "type": "bool",
       "description": "Output",
       "addressable": true,
@@ -166,30 +166,30 @@
         }
       },
       "ports": [
-        "slot1-ai",
-        "slot1-fault"
+        "io1-ai",
+        "io1-fault"
       ],
       "positions": [
         {
-          "port": "slot1-ai",
+          "port": "io1-ai",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot1-ai",
+          "port": "io1-ai",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
         },
         {
-          "port": "slot1-fault",
+          "port": "io1-fault",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot1-fault",
+          "port": "io1-fault",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
@@ -214,30 +214,30 @@
         }
       },
       "ports": [
-        "slot2-ai",
-        "slot2-fault"
+        "io2-ai",
+        "io2-fault"
       ],
       "positions": [
         {
-          "port": "slot2-ai",
+          "port": "io2-ai",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot2-ai",
+          "port": "io2-ai",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
         },
         {
-          "port": "slot2-fault",
+          "port": "io2-fault",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot2-fault",
+          "port": "io2-fault",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
@@ -262,30 +262,30 @@
         }
       },
       "ports": [
-        "slot3-ai",
-        "slot3-fault"
+        "io3-ai",
+        "io3-fault"
       ],
       "positions": [
         {
-          "port": "slot3-ai",
+          "port": "io3-ai",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot3-ai",
+          "port": "io3-ai",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
         },
         {
-          "port": "slot3-fault",
+          "port": "io3-fault",
           "index": 1,
           "x": 0.31,
           "y": 0.8398
         },
         {
-          "port": "slot3-fault",
+          "port": "io3-fault",
           "index": 2,
           "x": 0.68,
           "y": 0.8398
@@ -310,17 +310,17 @@
         }
       },
       "ports": [
-        "slot4-aq"
+        "io4-aq"
       ],
       "positions": [
         {
-          "port": "slot4-aq",
+          "port": "io4-aq",
           "index": 1,
           "x": 0.28,
           "y": 0.674
         },
         {
-          "port": "slot4-aq",
+          "port": "io4-aq",
           "index": 2,
           "x": 0.73,
           "y": 0.674
@@ -345,17 +345,17 @@
         }
       },
       "ports": [
-        "slot5-aq"
+        "io5-aq"
       ],
       "positions": [
         {
-          "port": "slot5-aq",
+          "port": "io5-aq",
           "index": 1,
           "x": 0.28,
           "y": 0.674
         },
         {
-          "port": "slot5-aq",
+          "port": "io5-aq",
           "index": 2,
           "x": 0.73,
           "y": 0.674
@@ -380,56 +380,56 @@
         }
       },
       "ports": [
-        "slot6-dir",
-        "slot6-dq",
-        "slot6-di",
-        "slot6-fault"
+        "io6-dir",
+        "io6-dq",
+        "io6-di",
+        "io6-fault"
       ],
       "positions": [
         {
-          "port": "slot6-dq",
+          "port": "io6-dq",
           "index": 1,
           "x": 0.77,
           "y": 0.7845
         },
         {
-          "port": "slot6-dq",
+          "port": "io6-dq",
           "index": 2,
           "x": 0.59,
           "y": 0.7845
         },
         {
-          "port": "slot6-dq",
+          "port": "io6-dq",
           "index": 3,
           "x": 0.41,
           "y": 0.7845
         },
         {
-          "port": "slot6-dq",
+          "port": "io6-dq",
           "index": 4,
           "x": 0.23,
           "y": 0.7845
         },
         {
-          "port": "slot6-di",
+          "port": "io6-di",
           "index": 1,
           "x": 0.77,
           "y": 0.7845
         },
         {
-          "port": "slot6-di",
+          "port": "io6-di",
           "index": 2,
           "x": 0.59,
           "y": 0.7845
         },
         {
-          "port": "slot6-di",
+          "port": "io6-di",
           "index": 3,
           "x": 0.41,
           "y": 0.7845
         },
         {
-          "port": "slot6-di",
+          "port": "io6-di",
           "index": 4,
           "x": 0.23,
           "y": 0.7845
@@ -454,32 +454,32 @@
         }
       },
       "ports": [
-        "slot7-di",
-        "slot7-freq",
-        "slot7-duty",
-        "slot7-count"
+        "io7-di",
+        "io7-freq",
+        "io7-duty",
+        "io7-count"
       ],
       "positions": [
         {
-          "port": "slot7-di",
+          "port": "io7-di",
           "index": 1,
           "x": 0.19,
           "y": 0.3867
         },
         {
-          "port": "slot7-di",
+          "port": "io7-di",
           "index": 2,
           "x": 0.39,
           "y": 0.3867
         },
         {
-          "port": "slot7-di",
+          "port": "io7-di",
           "index": 3,
           "x": 0.6,
           "y": 0.3867
         },
         {
-          "port": "slot7-di",
+          "port": "io7-di",
           "index": 4,
           "x": 0.8,
           "y": 0.3867

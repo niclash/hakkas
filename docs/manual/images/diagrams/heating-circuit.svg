@@ -56,8 +56,8 @@
     <polyline points="400,116 400,282"/>
   </g>
   <g fill="#c05621" font-size="12" text-anchor="middle">
-    <text x="300" y="58">slot2-aq[1]</text>
-    <text x="400" y="58">slot3-dq</text>
-    <text x="500" y="58">slot1-ai[2]</text>
+    <text x="300" y="58">io2-aq[1]</text>
+    <text x="400" y="58">io3-dq</text>
+    <text x="500" y="58">io1-ai[2]</text>
   </g>
-  <text x="214" y="20" fill="#c05621" font-size="12">slot1-ai[1]</text></svg>
+  <text x="214" y="20" fill="#c05621" font-size="12">io1-ai[1]</text></svg>
