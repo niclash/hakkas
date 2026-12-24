@@ -9,7 +9,6 @@
 
 #include "app/file_names.h"
 #include "app/links_file.h"
-#include "blocktypes/block_types.h"
 #include "cJSON.h"
 #include "graphs/graph_json.h"
 #include "system/log.h"
@@ -539,8 +538,6 @@ static enum graph_files_status load_block(Loader *ld, const cJSON *entry)
 		log_warn("%s: block %s skipped: no component", ld->origin, name);
 		return GRAPH_FILES_OK;
 	}
-	/* A former built-in name is its current one (03 §3): a save writes it. */
-	component = block_types_alias(component);
 	BlockMetadata md;
 	enum graph_status st =
 		graph_json_to_metadata(cJSON_GetObjectItemCaseSensitive(entry, "metadata"), &md);
@@ -573,13 +570,12 @@ static enum graph_files_status load_block(Loader *ld, const cJSON *entry)
 }
 
 /* The block reference keys a file may use (05 §2.1): the canonical one, then
- * those accepted for compatibility (earlier hakkas files, the sister
- * project's files). */
-static const char *const block_keys[] = {"block", "node", "process"};
+ * the sister project's. */
+static const char *const block_keys[] = {"block", "process"};
 
-/* A block reference {"block","port"} with string members (or "node" or
- * "process" in place of "block"; exactly one of the three; other members,
- * such as a tgt's "data", are ignored). */
+/* A block reference {"block","port"} with string members (or "process" in
+ * place of "block"; exactly one of the two; other members, such as a tgt's
+ * "data", are ignored). */
 static bool read_endpoint(const cJSON *obj, const char **block, const char **port)
 {
 	*block = NULL;
@@ -686,14 +682,6 @@ static enum graph_files_status live_edge(Loader *ld, Block *sb, const char *src,
 	return GRAPH_FILES_OK;
 }
 
-/* The current name of b's input port, which a file may name by a former name
- * (03 §3): a save writes it. */
-static const char *input_name(const Block *b, const char *port)
-{
-	return b != NULL && !block_is_placeholder(b) ? block_types_port_alias(b->type->name, port)
-						     : port;
-}
-
 static enum graph_files_status load_connection(Loader *ld, const cJSON *entry)
 {
 	const cJSON *src = cJSON_GetObjectItemCaseSensitive(entry, "src");
@@ -723,7 +711,6 @@ static enum graph_files_status load_connection(Loader *ld, const cJSON *entry)
 	}
 
 	Block *tb = graph_find_block(ld->g, tgt);
-	tgt_port = input_name(tb, tgt_port);
 	Block *sb = src_block != NULL ? graph_find_block(ld->g, src_block) : NULL;
 	enum graph_files_status st;
 	if (data != NULL && tb != NULL && block_is_placeholder(tb))
@@ -749,8 +736,6 @@ static enum graph_files_status load_port(Loader *ld, enum graph_port_dir dir, co
 	}
 	GraphRefusal ctx = {.graph = ld->g->id, .node = block, .port = port, .name = name};
 	Block *b = graph_find_block(ld->g, block);
-	if (dir == GRAPH_INPORT)
-		port = input_name(b, port);
 	enum graph_status st;
 	if (graph_id_valid(name) && graph_port_retained(ld->g, dir, name))
 		st = GRAPH_ERR_PORT_EXISTS; /* the first port of a name wins */

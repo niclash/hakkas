@@ -374,7 +374,10 @@ static void test_processes(void)
 	REFUSED(hakkas_process_status(h, "", &st, &m), "Invalid id");
 	REFUSED(hakkas_process_status(h, NULL, &st, &m), "Invalid field: graph");
 
-	/* Start, stop, again (the event is reported either way). */
+	/* Start, stop, again (the event is reported either way). Not in the
+	 * clock's first millisecond, or time_started_ms is 0. */
+	while (pal_uptime_ms() == 0)
+		;
 	OK(hakkas_process_start(h, "p1", &m));
 	OK(hakkas_process_start(h, "p1", &m));
 	OK(hakkas_process_status(h, "p1", &st, &m));

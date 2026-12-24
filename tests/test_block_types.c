@@ -689,43 +689,6 @@ static void test_remainder(void)
 	CHECK(is_f64(run2("math/Remainder", f(-5), f(INFINITY)), -5.0));
 }
 
-/* Former names (03 §3, plan task 47): the comparisons were math/...; the
- * file loaders map them to compare/... The removed bitwise types have no
- * alias. */
-static void test_aliases(void)
-{
-	static const char *const moved[] = {"Greater",	 "Less",      "Equal",
-					    "NotEqual", "LessEqual", "GreaterEqual"};
-	for (size_t k = 0; k < sizeof(moved) / sizeof(moved[0]); k++) {
-		char old_name[32], name[32];
-		snprintf(old_name, sizeof(old_name), "math/%s", moved[k]);
-		snprintf(name, sizeof(name), "compare/%s", moved[k]);
-		CHECK_STREQ(block_types_alias(old_name), name);
-		CHECK(block_types_get(old_name) == NULL);
-		CHECK(block_types_get(block_types_alias(old_name)) != NULL);
-	}
-	static const char *const removed[] = {"math/And2", "math/Or2", "math/Xor", "math/And4",
-					      "math/Or4"};
-	for (size_t k = 0; k < sizeof(removed) / sizeof(removed[0]); k++) {
-		CHECK_STREQ(block_types_alias(removed[k]), removed[k]);
-		CHECK(block_types_get(removed[k]) == NULL);
-	}
-	CHECK_STREQ(block_types_alias("math/Add2"), "math/Add2");
-	CHECK_STREQ(block_types_alias("compare/Less"), "compare/Less");
-	CHECK(block_types_alias(NULL) == NULL);
-
-	/* process/Delay is timing/Delay, and its and timing/Interval's
-	 * milliseconds is ms (03 §3). */
-	CHECK_STREQ(block_types_alias("process/Delay"), "timing/Delay");
-	CHECK(block_types_get("process/Delay") == NULL && block_types_get("timing/Delay") != NULL);
-	CHECK_STREQ(block_types_port_alias("timing/Delay", "milliseconds"), "ms");
-	CHECK_STREQ(block_types_port_alias("timing/Interval", "milliseconds"), "ms");
-	CHECK_STREQ(block_types_port_alias("timing/Interval", "duty-cycle"), "duty-cycle");
-	CHECK_STREQ(block_types_port_alias("t/Mine", "milliseconds"), "milliseconds");
-	CHECK_STREQ(block_types_port_alias(NULL, "milliseconds"), "milliseconds");
-	CHECK(block_types_port_alias("timing/Delay", NULL) == NULL);
-}
-
 static void test_comparisons(void)
 {
 	static const struct {
@@ -840,7 +803,6 @@ int main(void)
 	RUN(test_divide);
 	RUN(test_modulo);
 	RUN(test_remainder);
-	RUN(test_aliases);
 	RUN(test_comparisons);
 	RUN(test_linear);
 	RUN(test_logic);

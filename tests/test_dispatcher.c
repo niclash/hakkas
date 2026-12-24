@@ -2069,13 +2069,13 @@ static const char snap_file[] =
 	"'blocks':{'a':{'component':'math/Add2','metadata':{'x':1,'y':2,'change_threshold':0.5,"
 	"'k':'v'}},'b':{'component':'math/Add2'},'p':{'component':'nope/Missing','metadata':"
 	"{'x':9,'y':9}}},"
-	"'connections':[{'src':{'node':'a','port':'out'},'tgt':{'node':'b','port':'in1'},"
-	"'metadata':{'route':3}},{'src':{'data':7},'tgt':{'node':'a','port':'in2'}},"
-	"{'src':{'data':'3.5'},'tgt':{'node':'b','port':'in2'}},"
-	"{'src':{'node':'p','port':'x'},'tgt':{'node':'a','port':'in1'}},"
-	"{'src':{'data':1},'tgt':{'node':'p','port':'y'}}],"
-	"'inports':[{'name':'I','node':'a','port':'in1'},{'name':'R','node':'p','port':'y'}],"
-	"'outports':[{'name':'O','node':'b','port':'out'}]}";
+	"'connections':[{'src':{'block':'a','port':'out'},'tgt':{'block':'b','port':'in1'},"
+	"'metadata':{'route':3}},{'src':{'data':7},'tgt':{'block':'a','port':'in2'}},"
+	"{'src':{'data':'3.5'},'tgt':{'block':'b','port':'in2'}},"
+	"{'src':{'block':'p','port':'x'},'tgt':{'block':'a','port':'in1'}},"
+	"{'src':{'data':1},'tgt':{'block':'p','port':'y'}}],"
+	"'inports':[{'name':'I','block':'a','port':'in1'},{'name':'R','block':'p','port':'y'}],"
+	"'outports':[{'name':'O','block':'b','port':'out'}]}";
 
 static const char *const snapshot[] = {
 	"{'protocol':'graph','command':'clear','payload':{'id':'gs','name':'Snap','main':true,"

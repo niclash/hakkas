@@ -1183,10 +1183,14 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   descriptions and completing the short ones (03 §1).
 - [ ] **86. A retaining block** (`00-README.md` open question 17): keeps a value over a stop or a
   power cut and gives it on `powerup`. To be designed with the user.
-- [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3 "Former names"):
+- [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
-  Files with the former names still load, from the device's storage and by upload; a save writes
-  the current names. The examples and the manual use the current names.
+  The examples and the manual use the current names.
+- [x] **88. No support for earlier versions' files** (decided with the user and done 2026-12-25:
+  nothing is deployed but the examples): the former type and input names (tasks 47 and 87), the
+  `"node"` block references and the type files' `"edges"` (task 21g) are no longer read, by the
+  engine or by *Upload…*. The sister project's `"process"` references still are
+  (`examples/example.json`).
 
 ## Section X — Examples (requested 2026-10-27, being designed)
 

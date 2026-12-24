@@ -461,20 +461,19 @@ static void test_round_trip(void)
 	teardown();
 }
 
-/* A hand-written file (with the former "node" references) loads into the
- * same graph; its first save is the canonical form, and saving is a fixed
- * point from then on. */
+/* A hand-written file loads into the same graph; its first save is the
+ * canonical form, and saving is a fixed point from then on. */
 static void test_hand_written(void)
 {
 	setup("hand");
 	const char *file =
 		"{ 'outports': [], 'blocks': { 'B': { 'metadata': { 'route': 1e2, 'y': 3, "
 		"'x': 4.0 }, 'component': 'math/Add2' }, 'A': { 'component': 'math/Add2' } },\n"
-		"  'connections': [ { 'tgt': { 'port': 'in2', 'node': 'B' },"
+		"  'connections': [ { 'tgt': { 'port': 'in2', 'block': 'B' },"
 		" 'src': { 'data': '5' } },"
-		" { 'tgt': { 'port': 'in2', 'node': 'A' }, 'src': { 'data': '4.2 V' } },"
-		" { 'metadata': null, 'tgt': { 'node': 'B', 'port': 'in1' },"
-		" 'src': { 'port': 'out', 'node': 'A' } } ],"
+		" { 'tgt': { 'port': 'in2', 'block': 'A' }, 'src': { 'data': '4.2 V' } },"
+		" { 'metadata': null, 'tgt': { 'block': 'B', 'port': 'in1' },"
+		" 'src': { 'port': 'out', 'block': 'A' } } ],"
 		"  'id': 'h', 'name': 'Hand' }";
 	Graph *g = load(file, GRAPH_FILES_OK);
 	/* A former unit form on a number port is not a number: 0.0 (02 §3.4). */
@@ -665,59 +664,6 @@ static void test_placeholders(void)
 
 /* ---- Invalid entries and malformed files (05 §2.2) ----------------------------- */
 
-/* Former type names (03 §3, plan task 47): a comparison's math/ name loads
- * as compare/... and is saved so; a removed bitwise block is a placeholder. */
-#define ALIASED_FILE(greater)                                                                      \
-	"{'id':'a','name':'A','description':'','icon':'','started':false,"                         \
-	"'blocks':{'G':{'component':'" greater "','metadata':{'x':50,'y':50}},"                   \
-	"'O':{'component':'math/Or2','metadata':{'x':60,'y':50}},"                                 \
-	"'N':{'component':'logic/Not','metadata':{'x':70,'y':50}}},"                               \
-	"'connections':[{'src':{'data':3},'tgt':{'block':'G','port':'in1'}},"                      \
-	"{'src':{'block':'G','port':'out'},'tgt':{'block':'N','port':'in'}},"                      \
-	"{'src':{'block':'O','port':'out'},'tgt':{'block':'G','port':'in2'}}],"                    \
-	"'inports':[],'outports':[]}"
-
-static void test_aliases(void)
-{
-	setup("aliases");
-	Graph *g = load(ALIASED_FILE("math/Greater"), GRAPH_FILES_OK);
-	CHECK_STREQ(logs, "warn v: block O: unknown component math/Or2, kept as a placeholder\n");
-	const Block *b = graph_find_block(g, "G");
-	CHECK(b != NULL && b->type == block_types_get("compare/Greater"));
-	CHECK_STREQ(block_component(b), "compare/Greater");
-	CHECK(block_is_placeholder(graph_find_block(g, "O")));
-	CHECK(graphs_start(&gs, "a", NULL) == GRAPH_OK);
-	runtime_drain(&rt, 100);
-	CHECK_STREQ(input_value(g, "N", "in"), "true"); /* 3 > 0 */
-	CHECK(graphs_stop(&gs, "a", NULL) == GRAPH_OK);
-	/* Saved with the current name; the placeholder keeps its own. */
-	check_saved(g, jq(ALIASED_FILE("compare/Greater")));
-	teardown();
-}
-
-/* Former names of a type and of inputs (03 §3): a fixed value, a connection
- * and a process port keep their input, and a save writes the current names. */
-#define RENAMED_FILE(delay, ms)                                                                    \
-	"{'id':'a','name':'A','description':'','icon':'','started':false,"                         \
-	"'blocks':{'D':{'component':'" delay "','metadata':{'x':50,'y':50}},"                      \
-	"'E':{'component':'" delay "','metadata':{'x':60,'y':50}},"                                \
-	"'I':{'component':'timing/Interval','metadata':{'x':70,'y':50}},"                          \
-	"'S':{'component':'timing/Seconds','metadata':{'x':80,'y':50}}},"                          \
-	"'connections':[{'src':{'block':'S','port':'out'},'tgt':{'block':'D','port':'" ms "'}},"   \
-	"{'src':{'data':250},'tgt':{'block':'I','port':'" ms "'}}],"                               \
-	"'inports':[{'name':'wait','block':'E','port':'" ms "'}],'outports':[]}"
-
-static void test_renamed_ports(void)
-{
-	setup("renamed");
-	Graph *g = load(RENAMED_FILE("process/Delay", "milliseconds"), GRAPH_FILES_OK);
-	CHECK_STREQ(logs, "");
-	CHECK_STREQ(block_component(graph_find_block(g, "D")), "timing/Delay");
-	CHECK_STREQ(input_value(g, "I", "ms"), "250");
-	check_saved(g, jq(RENAMED_FILE("timing/Delay", "ms")));
-	teardown();
-}
-
 static void test_invalid_entries(void)
 {
 	setup("invalid");
@@ -810,10 +756,9 @@ static void test_invalid_entries(void)
 	teardown();
 }
 
-/* Block references (05 §2.1 Terms): "block", and for compatibility "node"
- * (earlier hakkas files) and "process" (the sister project's); an entry with
- * more than one of them is invalid; a tgt's "data" is ignored. A save always
- * writes "block". */
+/* Block references (05 §2.1 Terms): "block", or "process" (the sister
+ * project's); an entry with both or neither is invalid; other members are
+ * ignored. A save always writes "block". */
 static void test_block_keys(void)
 {
 	setup("keys");
@@ -821,17 +766,17 @@ static void test_block_keys(void)
 		"{'id':'k','blocks':{'A':{'component':'math/Add2'},'B':{'component':'math/Add2'},"
 		"'C':{'component':'math/Add2'},'P':{'component':'nope/Type'}},"
 		"'connections':["
-		"{'src':{'node':'A','port':'out'},'tgt':{'process':'B','port':'in1'}},"
+		"{'src':{'block':'A','port':'out'},'tgt':{'process':'B','port':'in1'}},"
 		"{'src':{'process':'B','port':'out'},'tgt':{'block':'C','port':'in1','data':''}},"
 		"{'src':{'data':7},'tgt':{'process':'A','port':'in1','data':''}},"
-		"{'src':{'process':'A','port':'out'},'tgt':{'node':'P','port':'x'}},"
-		"{'src':{'block':'A','port':'out','node':'A'},'tgt':{'block':'C','port':'in2'}},"
+		"{'src':{'process':'A','port':'out'},'tgt':{'block':'P','port':'x'}},"
+		"{'src':{'block':'A','port':'out','process':'A'},'tgt':{'block':'C','port':'in2'}},"
 		"{'src':{'data':1},'tgt':{'block':'C','port':'in2','process':'C'}},"
-		"{'src':{'block':'A','port':'out'},'tgt':{'node':5,'block':'C','port':'in2'}}],"
+		"{'src':{'block':'A','port':'out'},'tgt':{'node':'C','port':'in2'}}],"
 		"'inports':[{'name':'i','process':'A','port':'in2'},"
-		"{'name':'j','node':'B','port':'in2'},"
-		"{'name':'k','block':'C','port':'in2','node':'C'}],"
-		"'outports':[{'name':'o','node':'P','port':'y'}]}";
+		"{'name':'j','block':'B','port':'in2'},"
+		"{'name':'k','block':'C','port':'in2','process':'C'}],"
+		"'outports':[{'name':'o','process':'P','port':'y'}]}";
 	Graph *g = load(file, GRAPH_FILES_OK);
 	CHECK_STREQ(logs, "warn v: block P: unknown component nope/Type, kept as a placeholder\n"
 			  "warn v: connection skipped: invalid entry\n"
@@ -1168,8 +1113,6 @@ int main(void)
 	RUN(test_hand_written);
 	RUN(test_started);
 	RUN(test_placeholders);
-	RUN(test_aliases);
-	RUN(test_renamed_ports);
 	RUN(test_invalid_entries);
 	RUN(test_block_keys);
 	RUN(test_examples);

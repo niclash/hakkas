@@ -44,45 +44,6 @@ bool block_types_unregister(const char *name)
 	return true;
 }
 
-/* Former names of built-in types (03 §3), each with its current name. */
-static const struct {
-	const char *old_name, *name;
-} aliases[] = {
-	{"math/Greater", "compare/Greater"},	   {"math/Less", "compare/Less"},
-	{"math/Equal", "compare/Equal"},	   {"math/NotEqual", "compare/NotEqual"},
-	{"math/LessEqual", "compare/LessEqual"}, {"math/GreaterEqual", "compare/GreaterEqual"},
-	{"process/Delay", "timing/Delay"},
-};
-
-/* Former names of built-in types' inputs, each with its current name. */
-static const struct {
-	const char *type, *old_name, *name;
-} port_aliases[] = {
-	{"timing/Delay", "milliseconds", "ms"},
-	{"timing/Interval", "milliseconds", "ms"},
-};
-
-const char *block_types_alias(const char *name)
-{
-	for (size_t i = 0; name != NULL && i < sizeof(aliases) / sizeof(aliases[0]); i++) {
-		if (strcmp(name, aliases[i].old_name) == 0)
-			return aliases[i].name;
-	}
-	return name;
-}
-
-const char *block_types_port_alias(const char *type, const char *port)
-{
-	if (type == NULL || port == NULL)
-		return port;
-	for (size_t i = 0; i < sizeof(port_aliases) / sizeof(port_aliases[0]); i++) {
-		if (strcmp(type, port_aliases[i].type) == 0 &&
-		    strcmp(port, port_aliases[i].old_name) == 0)
-			return port_aliases[i].name;
-	}
-	return port;
-}
-
 const BlockTypeDef *block_types_get(const char *name)
 {
 	if (name == NULL)

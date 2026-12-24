@@ -26,9 +26,6 @@
  *    "inports"?: [{"name", "tgt", "type"?, "description"?, "addressable"?}, ...],
  *    "outports"?: [{"name", "src", "type"?, "description"?, "addressable"?}, ...]}
  *
- * "connections" may also be given under its former name "edges" (03 §5.1);
- * a document with both is refused ("Invalid field: edges").
- *
  * name is a type name (1..64 bytes, 05 §2.3); inner block names are node ids
  * (1..64 bytes), unique; "Block.port" references split on the last '.'
  * (01 §2.4); public port names are 1..64 bytes without '.' (so a parent

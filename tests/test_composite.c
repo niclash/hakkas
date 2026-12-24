@@ -252,16 +252,6 @@ static void test_refusals(void)
 		COMPOSITE_ERR_INVALID, "Invalid field: connections");
 	refused("{'name':'t/X','blocks':[],'connections':[{'src':'A.','tgt':'A.in1'}]}",
 		COMPOSITE_ERR_INVALID, "Invalid field: connections");
-	/* The former name "edges" (03 §5.1): checked the same way, and never
-	 * beside "connections". */
-	refused("{'name':'t/X','blocks':[],'edges':{}}", COMPOSITE_ERR_INVALID,
-		"Invalid field: edges");
-	refused("{'name':'t/X','blocks':[],'edges':[{'src':'nodot','tgt':'A.in1'}]}",
-		COMPOSITE_ERR_INVALID, "Invalid field: edges");
-	refused("{'name':'t/X','blocks':[],'connections':[],'edges':[]}", COMPOSITE_ERR_INVALID,
-		"Invalid field: edges");
-	refused("{'name':'t/X','blocks':[],'edges':[],'connections':{}}", COMPOSITE_ERR_INVALID,
-		"Invalid field: edges");
 	refused("{'name':'t/X','blocks':[],'initials':[{'src':{},'tgt':'A.in1'}]}",
 		COMPOSITE_ERR_INVALID, "Invalid field: initials");
 	refused("{'name':'t/X','blocks':[],'initials':[{'src':null,'tgt':'A.in1'}]}",
@@ -299,8 +289,8 @@ static void test_refusals(void)
 #define TWO                                                                                        \
 	"{'name':'t/X','blocks':[{'name':'A','type':'math/Add2'},{'name':'B','type':"             \
 	"'math/Add2'}],"
-	refused(TWO "'edges':[{'src':'Q.out','tgt':'B.in1'}]}", COMPOSITE_ERR_UNKNOWN_PORT,
-		"Unknown node: Q"); /* the former name, resolved alike */
+	refused(TWO "'connections':[{'src':'Q.out','tgt':'B.in1'}]}", COMPOSITE_ERR_UNKNOWN_PORT,
+		"Unknown node: Q");
 	refused(TWO "'connections':[{'src':'A.zz','tgt':'B.in1'}]}", COMPOSITE_ERR_UNKNOWN_PORT,
 		"Unknown port: A.zz");
 	refused(TWO "'connections':[{'src':'A.in1','tgt':'B.in1'}]}", COMPOSITE_ERR_UNKNOWN_PORT,
@@ -407,18 +397,6 @@ static void test_document(void)
 		      COMPOSITE_OK);
 		CHECK_STREQ(source(names[i]), saved[i]);
 	}
-
-	/* The former name "edges" (03 §5.1) registers alike; the canonical
-	 * form names it "connections". */
-	CHECK(reg("{'name':'t/Old','blocks':[{'name':'A','type':'math/Add2'},{'name':'B','type':"
-		  "'math/Add2'}],'edges':[{'src':'A.out','tgt':'B.in1'}]}",
-		  &m) == COMPOSITE_OK);
-	CHECK(block_types_get("t/Old")->composite->edge_count == 1);
-	CHECK_STREQ(source("t/Old"),
-		    jq("{'name':'t/Old','icon':'','description':'','blocks':[{'name':'A','type':"
-		       "'math/Add2'},{'name':'B','type':'math/Add2'}],'connections':[{'src':"
-		       "'A.out','tgt':'B.in1'}],'initials':[],'inports':[],'outports':[]}"));
-	CHECK(composite_types_unregister(&gs, "t/Old", &m) == COMPOSITE_OK);
 
 	/* Type files: saved atomically under the encoded name, loaded back. */
 	for (int i = 0; i < 3; i++)
@@ -845,7 +823,7 @@ static void test_load_all(void)
 	put("t%2FD.json", "{'name':'t/D','blocks':[{'name':'x','type':'t/C1'}]}");
 	put("t%2FR.json", "{'name':'t/R','blocks':[{'name':'x','type':'t/R'}]}");
 	put("t%2FU.json", "{'name':'t/U','blocks':[{'name':'x','type':'nope/X'}]}");
-	put("t%2FE.json", "{'name':'t/E','blocks':[{'name':'x','type':'math/Add2'}],'edges':["
+	put("t%2FE.json", "{'name':'t/E','blocks':[{'name':'x','type':'math/Add2'}],'connections':["
 			  "{'src':'x.in1','tgt':'x.in2'}]}");
 	put("t%2FF.json", "{'name':'t/F','blocks':[{'name':'x','type':'t/E'}]}");
 	put("bad.json", "{'name':");
@@ -886,50 +864,6 @@ static void test_load_all(void)
 	snprintf(dir, sizeof(dir), "%s/nothing", root);
 	CHECK(graph_files_init(&none, &gs, dir));
 	CHECK(type_files_load_all(&none, &loaded) == GRAPH_FILES_ERR_NOT_FOUND && loaded == 0);
-	teardown();
-}
-
-/* Former type names (03 §3, plan task 47): an inner math/ comparison is
- * compare/... (also when types/ is loaded, and in the saved document); a
- * removed bitwise type is unknown. */
-static void test_aliases(void)
-{
-	setup();
-	CompositeMessage m;
-	CHECK(reg("{'name':'t/Lt','blocks':[{'name':'L','type':'math/Less'}],'inports':[{'name':"
-		  "'a','tgt':'L.in1'}],'outports':[{'name':'lt','src':'L.out'}]}",
-		  &m) == COMPOSITE_OK);
-	CHECK(strstr(source("t/Lt"), "\"type\":\"compare/Less\"") != NULL);
-	CHECK(strstr(source("t/Lt"), "math/Less") == NULL);
-	refused("{'name':'t/B','blocks':[{'name':'x','type':'math/And2'}]}",
-		COMPOSITE_ERR_UNKNOWN_TYPE, "Unknown component: math/And2");
-	/* process/Delay, and milliseconds of it and of timing/Interval. */
-	CHECK(reg("{'name':'t/D','blocks':[{'name':'D','type':'process/Delay'},{'name':'I','type':"
-		  "'timing/Interval'},{'name':'S','type':'timing/Seconds'}],'connections':[{'src':"
-		  "'S.out','tgt':'D.milliseconds'}],'inports':[{'name':'p','tgt':"
-		  "'I.milliseconds'}]}",
-		  &m) == COMPOSITE_OK);
-	CHECK(strstr(source("t/D"), "\"type\":\"timing/Delay\"") != NULL);
-	CHECK(strstr(source("t/D"), "\"D.ms\"") != NULL);
-	CHECK(strstr(source("t/D"), "\"I.ms\"") != NULL);
-	CHECK(strstr(source("t/D"), "milliseconds") == NULL);
-	composite_types_reset();
-
-	GraphFiles other;
-	char dir[PAL_PATH_MAX + 16], types[PAL_PATH_MAX], path[PAL_PATH_MAX + 128];
-	snprintf(dir, sizeof(dir), "%s/aliases", root);
-	CHECK(pal_storage_mkdir(dir) == PAL_OK);
-	CHECK(graph_files_init(&other, &gs, dir));
-	CHECK(graph_files_dir(&other, GRAPH_FILES_TYPES_DIR, types, sizeof(types)) ==
-	      GRAPH_FILES_OK);
-	CHECK(pal_storage_mkdir(types) == PAL_OK);
-	snprintf(path, sizeof(path), "%s/t%%2FEq.json", types);
-	const char *t = jq("{'name':'t/Eq','blocks':[{'name':'E','type':'math/Equal'}]}");
-	CHECK(pal_storage_write(path, t, strlen(t)) == PAL_OK);
-	size_t loaded = 0;
-	CHECK(type_files_load_all(&other, &loaded) == GRAPH_FILES_OK && loaded == 1);
-	const BlockTypeDef *eq = block_types_get("t/Eq");
-	CHECK(eq != NULL && strstr(source("t/Eq"), "compare/Equal") != NULL);
 	teardown();
 }
 
@@ -1057,7 +991,6 @@ int main(void)
 	RUN(test_graph_file);
 	RUN(test_registry_ops);
 	RUN(test_load_all);
-	RUN(test_aliases);
 	RUN(test_assemble);
 
 	block_types_reset();

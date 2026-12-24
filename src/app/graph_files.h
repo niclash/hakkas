@@ -192,11 +192,10 @@ enum graph_files_status graph_files_persist(GraphFiles *gf, const char *id, Grap
  *    that addinport / addoutport would refuse, or whose name an earlier port
  *    of the file already has; one mapped to a placeholder is retained
  *    (graph_retain_port).
- * A block reference may use "node" (earlier hakkas files) or "process" (the
- * sister project's files, e.g. examples/example.json) in place of "block";
- * one that has more than one of the three members is invalid (the entry is
- * skipped as above). Other members of a reference, such as the "data" the
- * sister project writes in a connection's tgt, are ignored.
+ * A block reference may use "process" (the sister project's files, e.g.
+ * examples/example.json) in place of "block"; one that has both members is
+ * invalid (the entry is skipped as above). Other members of a reference, such
+ * as the "data" the sister project writes in a connection's tgt, are ignored.
  * An initial's data is parsed for its port (graph_json_to_initial).
  *
  * The graph is left stopped, whatever its "started" flag: *started (if not

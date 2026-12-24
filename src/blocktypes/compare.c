@@ -9,9 +9,6 @@
  * IEEE-754: with a NaN operand every comparison is false except NotEqual,
  * which is true; 0 == -0.
  *
- * Until plan task 47 these were math/Greater ... math/GreaterEqual; the file
- * loaders still accept those names (block_types_alias).
- *
  * Every compute ignores ctx->reason (03 §2) and returns 0 (ignored for
  * TIMER_NONE, 01 §2.3).
  */

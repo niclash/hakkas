@@ -98,16 +98,6 @@ static uint32_t array_size(const cJSON *obj, const char *key)
 	return cJSON_IsArray(v) ? (uint32_t)cJSON_GetArraySize(v) : 0;
 }
 
-/* The member of doc that holds the connections (03 §5.1): "connections", or
- * the former "edges" if only that one is present (check_shape refuses
- * both). */
-static const char *connections_key(const cJSON *doc)
-{
-	if (member(doc, "connections") == NULL && member(doc, "edges") != NULL)
-		return "edges";
-	return "connections";
-}
-
 /* A "Block.port" reference (01 §2.4): a string that splits on its last '.'
  * into a block name of 1..64 bytes and a non-empty port name. */
 static bool ref_valid(const char *ref)
@@ -263,10 +253,8 @@ static enum composite_status check_shape(const cJSON *doc, CompositeMessage *msg
 	else if (!cJSON_IsArray(member(doc, "blocks")) ||
 		 !entries_valid(doc, "blocks", block_entry_valid))
 		bad = "blocks";
-	else if (member(doc, "connections") != NULL && member(doc, "edges") != NULL)
-		bad = "edges"; /* the former name beside the current one */
-	else if (!entries_valid(doc, connections_key(doc), connection_entry_valid))
-		bad = connections_key(doc);
+	else if (!entries_valid(doc, "connections", connection_entry_valid))
+		bad = "connections";
 	else if (!entries_valid(doc, "initials", initial_entry_valid))
 		bad = "initials";
 	else if (!entries_valid(doc, "inports", inport_entry_valid))
@@ -334,7 +322,6 @@ static enum composite_status resolve(Build *bd, const char *ref, bool input, boo
 		return fail(bd->msg, COMPOSITE_ERR_UNKNOWN_PORT, "Unknown node: %.*s", (int)len,
 			    ref);
 	const BlockTypeDef *type = bd->t->blocks[j].type;
-	port = block_types_port_alias(type->name, port); /* a former name (03 §3) */
 	int32_t in = port_index(type->inputs, type->input_count, port);
 	int32_t outp = port_index(type->outputs, type->output_count, port);
 	int32_t i = input ? in : outp;
@@ -367,8 +354,7 @@ static enum composite_status build_blocks(Build *bd, const cJSON *doc)
 	const cJSON *e;
 	cJSON_ArrayForEach(e, member(doc, "blocks"))
 	{
-		/* A former built-in name is its current one (03 §3). */
-		const char *type_name = block_types_alias(string_of(e, "type"));
+		const char *type_name = string_of(e, "type");
 		const BlockTypeDef *type = block_types_get(type_name);
 		if (strcmp(type_name, name) == 0 || (type != NULL && contains(type, name)))
 			return fail(bd->msg, COMPOSITE_ERR_RECURSIVE, "Recursive component: %s",
@@ -391,7 +377,7 @@ static enum composite_status build_connections(Build *bd, const cJSON *doc)
 {
 	uint32_t k = 0;
 	const cJSON *e;
-	cJSON_ArrayForEach(e, member(doc, connections_key(doc)))
+	cJSON_ArrayForEach(e, member(doc, "connections"))
 	{
 		CompositeEdge *edge = &bd->t->edges[k++];
 		enum composite_status st =
@@ -485,7 +471,7 @@ static enum composite_status build_ports(Build *bd, const cJSON *doc, bool input
 static bool allocate(CompositeType *t, const cJSON *doc)
 {
 	uint32_t nb = array_size(doc, "blocks");
-	uint32_t ne = array_size(doc, connections_key(doc));
+	uint32_t ne = array_size(doc, "connections");
 	uint32_t ni = array_size(doc, "initials");
 	uint32_t nin = array_size(doc, "inports");
 	uint32_t nout = array_size(doc, "outports");
