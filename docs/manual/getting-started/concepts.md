@@ -50,7 +50,7 @@ can decide the result. Section 14.8 shows such a case and how to build it so tha
 matter.
 
 **Time.** Some blocks also compute on their own: a `process/PID` every `sample_ms`, a
-`process/Delay` when its wait ends, a schedule block at the times its range starts and ends.
+`timing/Delay` when its wait ends, a schedule block at the times its range starts and ends.
 They do so on the controller's clock, and their results travel like any other change.
 
 ::: tip Coming from IEC 61131-3

@@ -897,7 +897,7 @@ behavior tested in `tests/test_process_more.c`.
 - [x] **49. `process/AutoMan`** (03 §3.3).
 - [x] **50. `process/Alarm`** (03 §7.1): the transition table, `disable` over `block`, leaving
   them and `START` through `Normal`; `category` and `class` are for alarm views (none yet).
-- [x] **51. `process/Delay`** (03 §3.4).
+- [x] **51. `process/Delay`** (03 §3.4; `timing/Delay` since task 87).
 - [x] **52. `process/Trigger`** (03 §3.5).
 - [x] **53. `process/Limit`** (03 §3.6).
 - [x] **54. `process/Hysteresis`** (03 §3.7).
@@ -1174,13 +1174,19 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   `tests/test_counter.c`). Decided: `target` 0 is no target; the count's start value comes on
   `preset`, to be fed by a retaining block's `powerup`. Found while building it: `preset` could
   then not also be the value `reached` compares with, as IEC's `PV` is, so `target` was added.
-- [ ] **83. `process/Latch`** (03 §3.14).
-- [ ] **84. `timing/Pulse`** (03 §3.15); its length is on `ms`.
-- [ ] **85. Port descriptions in a popup** (06 §4.5): hovering over a port in the editor shows its
+- [x] **83. `process/Latch`** (done 2026-12-24, 03 §3.14, `src/blocktypes/counter.c`, tested in
+  `tests/test_process_more.c`).
+- [x] **84. `timing/Pulse`** (done 2026-12-24, 03 §3.15, `src/blocktypes/delay.c`, tested in
+  `tests/test_process_more.c`); its length is on `ms`.
+- [ ] **85. Port descriptions in a popup** (06 §4.5; to wait, the user 2026-12-24): hovering over a port in the editor shows its
   name, type and full description. Includes going through every built-in type's port
   descriptions and completing the short ones (03 §1).
 - [ ] **86. A retaining block** (`00-README.md` open question 17): keeps a value over a stop or a
   power cut and gives it on `powerup`. To be designed with the user.
+- [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3 "Former names"):
+  `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
+  Files with the former names still load, from the device's storage and by upload; a save writes
+  the current names. The examples and the manual use the current names.
 
 ## Section X — Examples (requested 2026-10-27, being designed)
 

@@ -138,7 +138,7 @@ integral has worked its way back. The air handling unit (Section 13.8) met exact
 
 The cure is to let the regulator go to automatic only once the sensors have delivered:
 
-- `start_delay` is a `process/Delay` with a fixed `true` on its input and `mode` 1: it delays
+- `start_delay` is a `timing/Delay` with a fixed `true` on its input and `mode` 1: it delays
   only the rising edge. In that mode its output starts false, and a true that is there at the
   start waits the full time.
 - `start_time` (`timing/Seconds`) gives it that time, 10 seconds, so it reads as

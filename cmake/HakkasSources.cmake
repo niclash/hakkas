@@ -24,6 +24,7 @@ set(HAKKAS_CORE_SOURCES
   ${HAKKAS_SOURCE_ROOT}/blocktypes/process.c
   ${HAKKAS_SOURCE_ROOT}/blocktypes/process_more.c
   ${HAKKAS_SOURCE_ROOT}/blocktypes/counter.c
+  ${HAKKAS_SOURCE_ROOT}/blocktypes/delay.c
   ${HAKKAS_SOURCE_ROOT}/blocktypes/select.c
   ${HAKKAS_SOURCE_ROOT}/blocktypes/timing.c
   ${HAKKAS_SOURCE_ROOT}/drivers/bindings_file.c

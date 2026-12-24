@@ -39,8 +39,11 @@ instead: that switch is bumpless.
 clears it. Only edges count, so a held button acts once. It is the latch of Extended operation
 (Section 13.3).
 
-**Set and reset by levels**, an SR flip-flop: a `logic/Or` fed back through a `logic/And`,
-with reset winning:
+**Set and reset by levels**: `process/Latch`. `set` turns `output` on, `reset` turns it off, and in
+between it holds. While both are true `reset` wins, or `set` if `set_wins` is true.
+
+The same latch can be built from logic blocks, a `logic/Or` fed back through a `logic/And`, and shows
+how feedback works:
 
 ![A set-reset latch: an Or fed back through an And](../images/diagrams/sr-latch.svg)
 
@@ -52,7 +55,7 @@ loop is safe. This one is safe, since each block changes only once per change of
 alarm not being *Normal* (Section 13.7).
 
 ::: tip Coming from IEC 61131-3
-There are no `SR`/`RS` blocks: `process/Trigger` is the edge-triggered latch. `R_TRIG`/`F_TRIG`
+`process/Latch` is `RS`, and `SR` with `set_wins` true. `process/Trigger` is the edge-triggered latch. `R_TRIG`/`F_TRIG`
 are rarely needed, since only changes travel. A block that acts on a rising edge, such as
 `Trigger`, `Alarm`'s `acknowledge` or a calendar boundary, does so itself.
 :::
@@ -61,19 +64,19 @@ are rarely needed, since only changes travel. A block that acts on a rising edge
 
 | PLC timer | In hakkas |
 |---|---|
-| on-delay `TON` | `process/Delay` with `mode` 1: on waits, off passes at once |
-| off-delay `TOF` | `process/Delay` with `mode` 2: off waits, on passes at once |
-| on- and off-delay together | `process/Delay` with `mode` 0, its resting value: `output` takes `input` once it has been stable for `milliseconds` |
-| pulse `TP` (a fixed-length pulse) | `process/Trigger` fired by the input, armed by a `process/Delay` of its own output (the pattern of Section 13.3) |
+| on-delay `TON` | `timing/Delay` with `mode` 1: on waits, off passes at once |
+| off-delay `TOF` | `timing/Delay` with `mode` 2: off waits, on passes at once |
+| on- and off-delay together | `timing/Delay` with `mode` 0, its resting value: `output` takes `input` once it has been stable for `ms` milliseconds |
+| pulse `TP` (a fixed-length pulse) | `timing/Pulse`; for a pulse that something else can end early, the pattern of Section 13.3 |
 | a pulse train, a blinker | `timing/Interval`: a period and a duty cycle |
-| a debounce | `process/Delay` of a few hundred ms: a shorter pulse never comes through |
+| a debounce | `timing/Delay` of a few hundred ms: a shorter pulse never comes through |
 | running hours | `process/Integrator` of the running signal (1 while true), `divisor` 3600 |
 
-**Times in units**: a `process/Delay` and a `timing/Interval` take milliseconds. `timing/Days`,
+**Times in units**: `timing/Delay`, `timing/Pulse` and `timing/Interval` take milliseconds, on `ms`. `timing/Days`,
 `timing/Hours`, `timing/Minutes` and `timing/Seconds` convert, so a process reads as it is
 meant: `3 → Hours → Delay`.
 
-A `process/Delay`'s time and mode can be changed while it waits, and the change applies to the
+A `timing/Delay`'s time and mode can be changed while it waits, and the change applies to the
 running wait. The AHU uses that to end Extended operation and reset at once (Section 13.3).
 
 Timers run on the controller's clock and survive nothing: a stop or a restart starts them from
@@ -140,7 +143,7 @@ keeps the alarm's state until a person acknowledges it:
 - *Reactivated* when it comes back unacknowledged.
 
 **Good conditions**:
-- **Delay them.** A `process/Delay` with `mode` 1 before the alarm keeps a passing deviation
+- **Delay them.** A `timing/Delay` with `mode` 1 before the alarm keeps a passing deviation
   from raising it, and lets the alarm go as soon as the condition does. For a slow process the
   wait is long: `2 → Hours → Delay` before "the room has not reached its setpoint". The AHU's
   frost waits 5 s, with both edges delayed.
@@ -177,7 +180,7 @@ Patterns for it:
 
 - **A start delay for regulators.** A PID that goes to automatic before its measurement has
   arrived presets its integral from a bogus error. Give it a start delay:
-  1. A fixed value `true` into a `process/Delay` with `mode` 1, its time from
+  1. A fixed value `true` into a `timing/Delay` with `mode` 1, its time from
      `10 → Seconds`.
   2. A `logic/And` of the delay's output and the regulator's other conditions, into `auto`.
 
@@ -215,7 +218,7 @@ blocks, the order can matter:
   and the blocks then hold.
 - **A loop that never settles**, such as a `logic/Not` fed by its own output, oscillates as fast as
   the queue can work it off. It does not deadlock, but it keeps the controller busy. Break every
-  such loop with something that holds: a `process/Delay`, a `process/Trigger`, or a timer.
+  such loop with something that holds: a `timing/Delay`, a `process/Trigger`, or a timer.
 - **A loop whose result depends on which of two changes arrives first** is a design error. The
   usual case is two paths from one change that meet again in one block, which then computes
   twice: once with the new value from the short path and the old one from the long path, then

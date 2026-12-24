@@ -45,7 +45,7 @@ Decisions (plan task 8), on timers (`01-architecture-overview.md` §3.2 item 7 a
 
 Unless noted, the following are stateless, event-driven blocks (`compute_on_input = true`, `TIMER_NONE`), with ports named `in1..inN → out` and every port of type `"number"` with default `0`. The comparison blocks' `out` port is of type `"bool"`; the `logic/*` blocks' ports are all `"bool"` with default `false`. Every type uses the engine-wide change threshold unless a type default is listed here. The table's order is the registration order (`01-architecture-overview.md` §2.3), family by family: `math/`, `compare/`, `logic/`, `process/`, `timing/` (decided, plan task 24; `compare/` since plan task 47).
 
-**Former names** (decided 2026-10-14 with the user, implemented in plan task 47): the bitwise integer blocks `math/And2`, `math/Or2`, `math/Xor`, `math/And4` and `math/Or4` were removed (boolean logic is `logic/*`), and the comparisons moved from `math/` to their own family, `compare/` (`math/Greater` is now `compare/Greater`, and so on). Graph and composite type files that name a comparison's `math/` name still load: the loaders (`05-app-lifecycle-persistence.md` §2.2, §2.3) map it to the `compare/` name, so the block is the `compare/` type and a save writes the new name (`block_types_alias`, `src/blocktypes/block_types.h`). Only the file loaders do: commands (`graph:addnode`, `describe type`, the C API) take the current names. A graph file naming a removed bitwise block loads it as a placeholder (`05-app-lifecycle-persistence.md` §2.2); a composite type using one does not load (`"Unknown component: math/And2"`, §5.1).
+**Former names** (decided 2026-10-14 with the user, implemented in plan task 47): the bitwise integer blocks `math/And2`, `math/Or2`, `math/Xor`, `math/And4` and `math/Or4` were removed (boolean logic is `logic/*`), and the comparisons moved from `math/` to their own family, `compare/` (`math/Greater` is now `compare/Greater`, and so on). Graph and composite type files that name a comparison's `math/` name still load: the loaders (`05-app-lifecycle-persistence.md` §2.2, §2.3) map it to the `compare/` name, so the block is the `compare/` type and a save writes the new name (`block_types_alias`, `src/blocktypes/block_types.h`). **Renamed 2026-12-24** (decided with the user, plan task 87): `process/Delay` is now `timing/Delay`, and the input `milliseconds` of `timing/Delay` and `timing/Interval` is now `ms`. The loaders map these too, the input in connections, initials and process or exposed ports (`block_types_port_alias`), and so does the frontend's upload, which works with commands (`06-frontend.md` §4.16). Only the file loaders and the upload do: commands (`graph:addnode`, `describe type`, the C API) take the current names. A graph file naming a removed bitwise block loads it as a placeholder (`05-app-lifecycle-persistence.md` §2.2); a composite type using one does not load (`"Unknown component: math/And2"`, §5.1).
 
 | Name | Icon | Description | Formula |
 |---|---|---|---|
@@ -74,7 +74,6 @@ Unless noted, the following are stateless, event-driven blocks (`compute_on_inpu
 | `process/Curve` | show_chart | `output` follows a curve of up to 7 points | stateless; see §3.2 |
 | `process/AutoMan` | pan_tool | `output = override ? manual : input` | stateless; see §3.3 |
 | `process/Alarm` | notifications | alarm states of a condition | stateful; see §7 |
-| `process/Delay` | hourglass_empty | `output` takes `input` once it has been stable for `milliseconds` | scheduled, stateful; `mode`: both edges, rising or falling; see §3.4 |
 | `process/Trigger` | bolt | `output` false when `arm` rises, true when `fire` rises | stateful; see §3.5 |
 | `process/Limit` | compress | `output = input` capped to `[min, max]` | stateless; see §3.6 |
 | `process/Hysteresis` | swap_vert | Schmitt trigger: `output` on above `threshold+hysteresis`, off below `threshold-hysteresis` | stateful; see §3.7 |
@@ -86,11 +85,14 @@ Unless noted, the following are stateless, event-driven blocks (`compute_on_inpu
 | `process/MultiplexIn` | merge | `output` = the input `select` chooses, 1–8 | stateless; see §3.11 |
 | `process/MultiplexOut` | alt_route | `input` goes to the output `select` chooses, 1–8; the others are `0` | stateless; see §3.11 |
 | `process/Counter` | pin | count goes up 1 when `up` rises, down 1 when `down` rises | scheduled, stateful; `reset`, `load`, `preset`, `target`; see §3.13 |
+| `process/Latch` | toggle_on | `output` true when `set`, false when `reset`, held in between | stateful; `set_wins`; see §3.14 |
 | `timing/Interval` | timer | periodic pulse generator: PWM or edge generator | see §3.1 |
 | `timing/Days` | more_time | `out = in*86400000: days to milliseconds` | stateless; see §3.12 |
 | `timing/Hours` | more_time | `out = in*3600000: hours to milliseconds` | stateless; see §3.12 |
 | `timing/Minutes` | more_time | `out = in*60000: minutes to milliseconds` | stateless; see §3.12 |
 | `timing/Seconds` | more_time | `out = in*1000: seconds to milliseconds` | stateless; see §3.12 |
+| `timing/Delay` | hourglass_empty | `output` takes `input` once it has been stable for `ms` milliseconds | scheduled, stateful; `mode`: both edges, rising or falling; see §3.4 |
+| `timing/Pulse` | timelapse | `output` is true for `ms` milliseconds when `input` rises | scheduled, stateful; see §3.15 |
 | `timing/MinuteRange` | schedule | true within a time-of-day range | calendar primitive, §6.2 |
 | `timing/DayOfWeek` | date_range | true on the selected weekdays | calendar primitive, §6.2 |
 | `timing/DayOfMonth` | date_range | true on the selected days of the month | calendar primitive, §6.2 |
@@ -109,7 +111,7 @@ Unless noted, the following are stateless, event-driven blocks (`compute_on_inpu
 
 Values are plain numbers; there are no unit rules (`Metric` was dropped, `00-README.md` open question 9).
 
-The `timing/` family is expected to grow: `timing/Interval` covers periodic pulses, and other timing behaviors (one-shot/monostable, …) will be separate block types. The one-shot is `timing/Pulse` (§3.15). The on-delay, the off-delay and the debounce are `process/Delay`'s modes (§3.4, decided with the user 2026-10-28), and `timing/Days` … `timing/Seconds` (§3.12) give its time, and `timing/Interval`'s, in units.
+The `timing/` family is expected to grow: `timing/Interval` covers periodic pulses, and other timing behaviors (one-shot/monostable, …) will be separate block types. The one-shot is `timing/Pulse` (§3.15). The on-delay, the off-delay and the debounce are `timing/Delay`'s modes (§3.4, decided with the user 2026-10-28), and `timing/Days` … `timing/Seconds` (§3.12) give its time, and `timing/Interval`'s, in units.
 
 **`process/Deadband`** (decided, `00-README.md` open question 7): inputs `in` (number) and `threshold` (number, default `0`), output `out` (number). On every input change, `out` is set to `in` only if `|in − out| >= threshold` (or on a NaN transition, or the first value after `start`); otherwise `out` keeps its value. It is the graph-visible way to filter a signal more (or less) than the engine-wide change threshold; its type default change threshold is `0`, so the engine adds no filtering of its own on its output. A `relative` (bool) input for percentage deadbands may be added later if needed.
 
@@ -122,30 +124,30 @@ Decisions (plan task 21c):
 
 ### 3.1 `timing/Interval` — periodic pulse generator (PWM / edge generator)
 
-A scheduled block (`compute_on_input = true`, `TIMER_SCHEDULED`, per-instance state: the start time of the current cycle and the cycle's latched parameters). It outputs a boolean square wave with a given period and duty cycle. With a small period it is a PWM source. With a longer period it is an edge generator: for example, `milliseconds = 1000`, `duty-cycle = 50` gives a rising edge every second and a falling edge half a second later.
+A scheduled block (`compute_on_input = true`, `TIMER_SCHEDULED`, per-instance state: the start time of the current cycle and the cycle's latched parameters). It outputs a boolean square wave with a given period and duty cycle. With a small period it is a PWM source. With a longer period it is an edge generator: for example, `ms = 1000`, `duty-cycle = 50` gives a rising edge every second and a falling edge half a second later.
 
 | Port | Direction | Type | Default | Description |
 |---|---|---|---|---|
-| `milliseconds` | input | number | `0` | Period of one full cycle, in milliseconds (`<= 0`: idle, `out` false). |
+| `ms` | input | number | `0` | Period of one full cycle, in milliseconds (`<= 0`: idle, `out` false). |
 | `duty-cycle` | input | number | `0` | Percentage of each period during which `out` is `true`, `0`–`100` (clamped to that range). |
 
 Resting values (§1, 2026-10-14; the defaults were 1000 ms and 50 % until then): a new Interval is idle until its period is set, and then false until its duty cycle is set.
 | `out` | output | bool | `false` | The generated pulse train. |
 
 **Algorithm**:
-- At the start of a cycle, latch `period = milliseconds` and `on_time = period × clamp(duty-cycle, 0, 100) / 100`. The latched values are used for the whole cycle.
+- At the start of a cycle, latch `period = ms` and `on_time = period × clamp(duty-cycle, 0, 100) / 100`. The latched values are used for the whole cycle.
 - **Cycle start**: if `on_time > 0`, set `out = true` and arm the timer for `on_time`. If `on_time == 0`, `out` stays `false` and the timer is armed for `period`.
 - **On-time elapsed**: if `on_time < period`, set `out = false` and arm the timer for the rest of the period (`period − on_time`). If `on_time == period` (100 %), `out` stays `true` and a new cycle starts.
 - **Period elapsed**: start a new cycle (re-latching the current inputs).
 - Each change of `out` is propagated (§2). A bool output always propagates on change, regardless of the change threshold.
 - **Input changes** (`reason = INPUT`) take effect at the start of the next cycle and never glitch the current one. The one exception is an inert block: if the latched `period <= 0`, the block is idle (`out = false`, no timer armed), and a change to a valid period starts a fresh cycle immediately.
-- `milliseconds <= 0` (or a non-number) makes the block idle: `out = false`, no timer.
+- `ms <= 0` (or a non-number) makes the block idle: `out = false`, no timer.
 - `start()` begins a fresh cycle at once. `stop()` cancels the timer. Per the general rules, `out` is not propagated while stopped.
 - Timer resolution is the engine clock's, 1 ms. The block computes each transition from the cycle start time rather than from the time the previous timer actually fired, so timer latency doesn't accumulate into drift.
 
 Decisions (plan task 8, `src/blocktypes/timing.c`):
-- **Whole milliseconds**: the latched `period` is `to_f64(milliseconds)` rounded to the nearest ms, at least 1 ms (a positive period below 0.5 ms runs at 1 ms) and at most 2^53 ms; `on_time` is `period × clamp(duty-cycle) / 100` rounded to the nearest ms.
-- **"Non-number"** is defined through the converters (`01-architecture-overview.md` §2.1): `milliseconds` whose `to_f64` is NaN or ±Infinity makes the block idle, like a value `<= 0`. Text that is not a number and an unset value convert to `0` and are idle by the `<= 0` rule; numeric text such as `"300"` is a valid period. A NaN `duty-cycle` clamps to `0`.
+- **Whole milliseconds**: the latched `period` is `to_f64(ms)` rounded to the nearest ms, at least 1 ms (a positive period below 0.5 ms runs at 1 ms) and at most 2^53 ms; `on_time` is `period × clamp(duty-cycle) / 100` rounded to the nearest ms.
+- **"Non-number"** is defined through the converters (`01-architecture-overview.md` §2.1): `ms` whose `to_f64` is NaN or ±Infinity makes the block idle, like a value `<= 0`. Text that is not a number and an unset value convert to `0` and are idle by the `<= 0` rule; numeric text such as `"300"` is a valid period. A NaN `duty-cycle` clamps to `0`.
 - **Late timers**: when the timer fires late, `out` takes the waveform's value at the current time. Whole cycles that ended meanwhile are skipped, not replayed (their edges are not emitted), and the next cycle starts on the original grid (cycle start + k × period), latching the inputs current then.
 - **Input changes while running** don't touch the cycle; the compute only applies a transition that is already due and re-arms the timer for the next one (every compute re-arms a scheduled timer, §2). While idle, any input change re-latches, and a valid period starts a fresh cycle at once.
 - **100 % ↔ 0 %**: no special case — the change is latched at the next cycle start like any other, so a 100 % cycle runs to its end and the next cycle is all `false` (or the reverse).
@@ -189,27 +191,27 @@ Decided with the user 2026-10-15; implemented in plan task 49 (`src/blocktypes/p
 
 `output = to_bool(override) ? to_f64(manual) : to_f64(input)`. Every input rests at its type's resting value (§1): not overridden, so a new block passes `input` through. `override` is a bool: it is a switch.
 
-### 3.4 `process/Delay` — on/off delay
+### 3.4 `timing/Delay` — on/off delay
 
-Decided with the user 2026-10-15; implemented in plan task 51 (`src/blocktypes/process_more.c`); `mode` decided with the user 2026-10-28. Passes a boolean `input` to `output` only once it has been **stable** for `milliseconds`: every change of `input` starts the wait over, and `output` changes only when the wait ends. By default it delays both edges (on and off) and filters out pulses shorter than `milliseconds`; `mode` makes it delay only the rising edge (an on-delay, IEC 61131-3 `TON`) or only the falling one (an off-delay, `TOF`). A scheduled block (`compute_on_input`, `TIMER_SCHEDULED`; state: the engine time of the last change of `input`). Registered after `process/Alarm`.
+Decided with the user 2026-10-15; implemented in plan task 51 (now `src/blocktypes/delay.c`); in the `timing/` family since 2026-12-24 (`process/Delay` before, "Former names" above); `mode` decided with the user 2026-10-28. Passes a boolean `input` to `output` only once it has been **stable** for `ms` milliseconds: every change of `input` starts the wait over, and `output` changes only when the wait ends. By default it delays both edges (on and off) and filters out pulses shorter than `ms`; `mode` makes it delay only the rising edge (an on-delay, IEC 61131-3 `TON`) or only the falling one (an off-delay, `TOF`). A scheduled block (`compute_on_input`, `TIMER_SCHEDULED`; state: the engine time of the last change of `input`). Registered after `timing/Seconds`.
 
 | Port | Direction | Type | Description |
 |---|---|---|---|
 | `input` | input | bool | The signal to delay |
-| `milliseconds` | input | number | How long `input` must be stable before `output` takes it (`<= 0`: no delay) |
+| `ms` | input | number | How long `input` must be stable before `output` takes it (`<= 0`: no delay) |
 | `mode` | input | number | The edges delayed: `0` both, `1` rising, `2` falling; the other edge passes at once |
-| `output` | output | bool | `input`, once it has been stable for `milliseconds` |
+| `output` | output | bool | `input`, once it has been stable for `ms` milliseconds |
 
-- **A change of `input`** (`to_bool`) records the time and arms the timer for `milliseconds`; when it expires with `input` unchanged since, `output = input`. If `input` returns to `output`'s value before then, nothing is pending (the timer is cancelled), which is what the restarted wait would give.
-- **`milliseconds`** is rounded to whole milliseconds, at most `2^53`; `<= 0`, NaN or infinite means **no delay** (its resting value `0`, §1). A change of `milliseconds` while a change of `input` is pending applies to that wait, counted from the change of `input`.
-- **A delayed change always takes effect at a timer expiry** (decided 2026-10-28): a wait that is already over when the block computes — no delay, or a `milliseconds` changed to less than the wait has lasted — makes the compute return `0`, and `output` takes `input` at that expiry, in the same engine millisecond. The expiry is queued behind the changes already queued (§2), so a `milliseconds` computed by other blocks and delivered with the change, such as `10 → timing/Seconds` (§3.12) at the start, is in place before the wait can end, whatever the order of the blocks. Without that, a `Delay` would see `milliseconds` still `0` and pass the change at once.
+- **A change of `input`** (`to_bool`) records the time and arms the timer for `ms`; when it expires with `input` unchanged since, `output = input`. If `input` returns to `output`'s value before then, nothing is pending (the timer is cancelled), which is what the restarted wait would give.
+- **`ms`** is rounded to whole milliseconds, at most `2^53`; `<= 0`, NaN or infinite means **no delay** (its resting value `0`, §1). A change of `ms` while a change of `input` is pending applies to that wait, counted from the change of `input`.
+- **A delayed change always takes effect at a timer expiry** (decided 2026-10-28): a wait that is already over when the block computes — no delay, or a `ms` changed to less than the wait has lasted — makes the compute return `0`, and `output` takes `input` at that expiry, in the same engine millisecond. The expiry is queued behind the changes already queued (§2), so a `ms` computed by other blocks and delivered with the change, such as `10 → timing/Seconds` (§3.12) at the start, is in place before the wait can end, whatever the order of the blocks. Without that, a `Delay` would see `ms` still `0` and pass the change at once.
 - **`mode`** is rounded to the nearest whole number (C `round`); `1` delays only the rising edge (false → true), `2` only the falling edge, and any other value — the resting `0`, NaN, ±Infinity — both. An edge the mode does not delay makes `output = input` at once, which also ends a wait for the other edge (`input` is back at `output`'s value). A change of `mode` while a change of `input` is pending applies to it: if the new mode does not delay that edge, `output` takes `input` at once; otherwise the wait goes on, counted from the change of `input`.
-- **Start**: in mode `0`, `output = input` at once, with nothing pending (decided with the user 2026-10-15); only changes after the start are delayed. In modes `1` and `2` (decided 2026-10-28), `output` starts `false` and `input` counts as a change from `false` at the start: in mode `1` a `true` input waits the full `milliseconds` — an alarm condition true at the start from resting values is not raised at once —, in mode `2` it passes at once. By the rule above, `10 → Seconds → milliseconds` with a fixed `true` on `input` waits 10 s, although `milliseconds` is still `0` in the `START` compute. `mode` itself should be a fixed value: one computed by other blocks arrives after the `START` compute, which then runs in mode `0`. `STOP` changes nothing; nothing pending survives a stop.
+- **Start**: in mode `0`, `output = input` at once, with nothing pending (decided with the user 2026-10-15); only changes after the start are delayed. In modes `1` and `2` (decided 2026-10-28), `output` starts `false` and `input` counts as a change from `false` at the start: in mode `1` a `true` input waits the full `ms` — an alarm condition true at the start from resting values is not raised at once —, in mode `2` it passes at once. By the rule above, `10 → Seconds → milliseconds` with a fixed `true` on `input` waits 10 s, although `ms` is still `0` in the `START` compute. `mode` itself should be a fixed value: one computed by other blocks arrives after the `START` compute, which then runs in mode `0`. `STOP` changes nothing; nothing pending survives a stop.
 - **Late timers**: a timer that fires late applies the change then; it is never applied early.
 
 ### 3.5 `process/Trigger` — arm and fire
 
-Decided with the user 2026-10-15; implemented in plan task 52 (`src/blocktypes/process_more.c`). `output` changes state **only on two edges**, each regardless of the other input: a **rising edge of `arm`** (false → true) sets `output` to false, and a **rising edge of `fire`** sets it to true. Nothing else changes it: not the levels of the inputs, not falling edges. So a `fire` that is already true when `arm` rises leaves `output` false until `fire` goes false and then true again. Stateful (the last values of `arm` and `fire`), `compute_on_input`, `TIMER_NONE`. Registered after `process/Delay`.
+Decided with the user 2026-10-15; implemented in plan task 52 (`src/blocktypes/process_more.c`). `output` changes state **only on two edges**, each regardless of the other input: a **rising edge of `arm`** (false → true) sets `output` to false, and a **rising edge of `fire`** sets it to true. Nothing else changes it: not the levels of the inputs, not falling edges. So a `fire` that is already true when `arm` rises leaves `output` false until `fire` goes false and then true again. Stateful (the last values of `arm` and `fire`), `compute_on_input`, `TIMER_NONE`. Registered after `process/Alarm`.
 
 | Port | Direction | Type | Description |
 |---|---|---|---|
@@ -303,14 +305,14 @@ Decided with the user 2026-10-27 (plan task 81, for the Air Handling Unit exampl
 
 ### 3.12 `timing/Days`, `timing/Hours`, `timing/Minutes`, `timing/Seconds` — times in units
 
-Decided with the user 2026-10-28 (`src/blocktypes/timing.c`). Each converts a time in its unit to the milliseconds that `process/Delay` and `timing/Interval` take, so a graph reads `3 → Hours → Delay`. Stateless, `compute_on_input`, `TIMER_NONE`; `STOP` changes nothing. Registered after `timing/Interval`, in this order.
+Decided with the user 2026-10-28 (`src/blocktypes/timing.c`). Each converts a time in its unit to the milliseconds that `timing/Delay` and `timing/Interval` take, so a graph reads `3 → Hours → Delay`. Stateless, `compute_on_input`, `TIMER_NONE`; `STOP` changes nothing. Registered after `timing/Interval`, in this order.
 
 | Port | Direction | Type | Description |
 |---|---|---|---|
 | `in` | input | number | The time in the unit (`"Days"`, `"Hours"`, `"Minutes"`, `"Seconds"`) |
 | `out` | output | number | `"Milliseconds"`: `to_f64(in)` × 86 400 000, 3 600 000, 60 000 or 1000 |
 
-- Any number converts, fractions and negatives included (`1.5` hours is 5 400 000); NaN and ±Infinity stay so. Rounding is the receiving block's (whole milliseconds in `process/Delay`).
+- Any number converts, fractions and negatives included (`1.5` hours is 5 400 000); NaN and ±Infinity stay so. Rounding is the receiving block's (whole milliseconds in `timing/Delay`).
 - The type default change threshold is `0`: a converter passes every change, so the receiving block alone decides what a change of its time does.
 
 ### 3.13 `process/Counter` — up/down counter
@@ -341,7 +343,7 @@ Decided with the user 2026-12-24; implemented in plan task 82 (`src/blocktypes/c
 
 ### 3.14 `process/Latch` — set and reset by levels
 
-Decided with the user 2026-12-24; **not implemented yet** (plan task 83; it joins the table above then). IEC 61131-3's `SR` and `RS`: holds `output` between `set` and `reset`. It acts on levels, where `process/Trigger` (§3.5) acts on edges only. Stateful (the held value), `compute_on_input`, `TIMER_NONE`. Registered after `process/Counter`.
+Decided with the user 2026-12-24; implemented in plan task 83 (`src/blocktypes/counter.c`). IEC 61131-3's `SR` and `RS`: holds `output` between `set` and `reset`. It acts on levels, where `process/Trigger` (§3.5) acts on edges only. Stateful, though without a state of its own (the held value is its output), `compute_on_input`, `TIMER_NONE`. Registered after `process/Counter`.
 
 | Port | Direction | Type | Description |
 |---|---|---|---|
@@ -356,7 +358,7 @@ Decided with the user 2026-12-24; **not implemented yet** (plan task 83; it join
 
 ### 3.15 `timing/Pulse` — pulse of a fixed length
 
-Decided with the user 2026-12-24; **not implemented yet** (plan task 84; it joins the table above then). IEC 61131-3's `TP`: a rising edge of `input` makes `output` true for `ms` milliseconds, however long `input` stays true. Stateful (the last `input`, the engine time of the edge, whether a pulse is pending or running), `compute_on_input`, `TIMER_SCHEDULED`. Registered after `timing/Seconds`.
+Decided with the user 2026-12-24; implemented in plan task 84 (`src/blocktypes/delay.c`). IEC 61131-3's `TP`: a rising edge of `input` makes `output` true for `ms` milliseconds, however long `input` stays true. Stateful (the last `input`, the engine time of the edge, whether a pulse is pending or running), `compute_on_input`, `TIMER_SCHEDULED`. Registered after `timing/Delay`.
 
 | Port | Direction | Type | Description |
 |---|---|---|---|
@@ -364,8 +366,8 @@ Decided with the user 2026-12-24; **not implemented yet** (plan task 84; it join
 | `ms` | input | number | The length of the pulse in milliseconds (`<= 0`: no pulse) |
 | `output` | output | bool | true during the pulse |
 
-- **Not retriggerable**, as in IEC: edges during a pulse are ignored, and the next pulse needs a new rising edge after the end. For a time that starts over with each press, `process/Delay` in `mode` 2 already serves.
-- **`ms`** is rounded and limited as `process/Delay`'s `milliseconds` (§3.4). A change during a pulse applies to it, counted from the edge. A pulse that is then already over, or a length changed to `<= 0`, ends at a timer expiry in the same engine millisecond.
+- **Not retriggerable**, as in IEC: edges during a pulse are ignored, and the next pulse needs a new rising edge after the end. For a time that starts over with each press, `timing/Delay` in `mode` 2 already serves.
+- **`ms`** is rounded and limited as `timing/Delay`'s `ms` (§3.4). A change during a pulse applies to it, counted from the edge. A pulse that is then already over, or a length changed to `<= 0`, ends at a timer expiry in the same engine millisecond.
 - **An edge while `ms <= 0`** leaves `output` false and stays pending until a timer expiry in the same engine millisecond. A positive length that arrives before it starts the pulse, so `10 → Seconds → ms` works also at the start, for the reason given in §3.4. Otherwise the edge is dropped.
 - **Start**: `output` is false, and the value of `input` at the start does not count as an edge. A true value arriving after the `START` compute does. `STOP` changes nothing, and nothing survives a stop.
 - **Late timers**: a pulse may end late, never early.

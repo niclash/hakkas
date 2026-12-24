@@ -212,7 +212,7 @@ static void drain(void)
 /* A periodic pulse inside a composite (03 §3.1). */
 #define BLINK                                                                                      \
 	"{'name':'t/Blink','blocks':[{'name':'I','type':'timing/Interval'}],'inports':[{'name':"  \
-	"'ms','tgt':'I.milliseconds'},{'name':'duty','tgt':'I.duty-cycle'}],'outports':[{'name':" \
+	"'ms','tgt':'I.ms'},{'name':'duty','tgt':'I.duty-cycle'}],'outports':[{'name':" \
 	"'out','src':'I.out'}]}"
 
 /* k*in+m with inner initials k = "5" (parsed for a number port) and m = 0.1. */
@@ -903,6 +903,16 @@ static void test_aliases(void)
 	CHECK(strstr(source("t/Lt"), "math/Less") == NULL);
 	refused("{'name':'t/B','blocks':[{'name':'x','type':'math/And2'}]}",
 		COMPOSITE_ERR_UNKNOWN_TYPE, "Unknown component: math/And2");
+	/* process/Delay, and milliseconds of it and of timing/Interval. */
+	CHECK(reg("{'name':'t/D','blocks':[{'name':'D','type':'process/Delay'},{'name':'I','type':"
+		  "'timing/Interval'},{'name':'S','type':'timing/Seconds'}],'connections':[{'src':"
+		  "'S.out','tgt':'D.milliseconds'}],'inports':[{'name':'p','tgt':"
+		  "'I.milliseconds'}]}",
+		  &m) == COMPOSITE_OK);
+	CHECK(strstr(source("t/D"), "\"type\":\"timing/Delay\"") != NULL);
+	CHECK(strstr(source("t/D"), "\"D.ms\"") != NULL);
+	CHECK(strstr(source("t/D"), "\"I.ms\"") != NULL);
+	CHECK(strstr(source("t/D"), "milliseconds") == NULL);
 	composite_types_reset();
 
 	GraphFiles other;

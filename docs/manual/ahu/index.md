@@ -74,7 +74,7 @@ schedule. It takes three blocks:
 
 - `extended` (`process/Trigger`) turns on at the rising edge of `fire`, the button. It turns off
   at the rising edge of `arm`.
-- `extended_timer` (`process/Delay`) passes `extended`'s output on after `milliseconds`. When it
+- `extended_timer` (`timing/Delay`) passes `extended`'s output on after `ms` milliseconds. When it
   turns true, two hours after the press, it arms `extended`, which turns off.
 - `extended_wait` (`process/SelectIn`) is the timer's duration: two hours (`2 → extended_time`,
   a `timing/Hours`) while the timer's output is false, and 0 once it is true. The timer then follows `extended` back to false
@@ -176,7 +176,7 @@ The blocks:
 - **Detecting frost.** `frost` is a `process/Hysteresis` on the negated temperature
   (`frost_negated`, −1 × T). It is on below 5 °C and off again only above 20 °C: threshold −12.5,
   hysteresis 7.5, on above −5 and off below −20. One block thus gives both limits of the rule.
-- **Confirming it.** `frost_confirmed` (`process/Delay`, its time `5 → frost_time`, a
+- **Confirming it.** `frost_confirmed` (`timing/Delay`, its time `5 → frost_time`, a
   `timing/Seconds`) passes frost on only when it lasts 5 seconds. A sensor reads 0 °C until its first value arrives, and that alone must not stop
   the unit.
 - **The alarm.** `frost_alarm` (`process/Alarm`, class B: attend to during working hours) follows
@@ -211,7 +211,7 @@ emulator, its regulators started far off and took minutes to recover. The cause:
    bumpless, so it presets its integral from an error computed against 0 °C supply air.
 3. When the real temperatures arrive, that integral is far off.
 
-The cure is `power_up`, a `process/Delay` with a fixed `true` on its input, `mode` 1 (an
+The cure is `power_up`, a `timing/Delay` with a fixed `true` on its input, `mode` 1 (an
 on-delay) and `10 → Seconds` (`power_up_time`) as its time. It turns true 10 seconds after the
 start, by which time every sensor has delivered. Section 12.5 explains the mode, and Section
 14.7 collects start-up patterns.
@@ -297,5 +297,5 @@ The idea is to raise alarms on what the unit is **for**, rather than on each com
   signals say;
 - **Both seasons at once**, a configuration error (13.4).
 
-Each is a `process/Alarm` on a condition, with a `process/Delay` so that a passing deviation does
+Each is a `process/Alarm` on a condition, with a `timing/Delay` so that a passing deviation does
 not raise it.

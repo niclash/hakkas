@@ -141,7 +141,7 @@ static void test_interval(void)
 	cmd("graph", "addnode", "{'id':'t','graph':'flow','component':'timing/Interval'}");
 	cmd("graph", "addnode", "{'id':'s','graph':'flow','component':'math/Add2'}");
 	cmd("graph", "addinitial",
-	    "{'tgt':{'node':'t','port':'milliseconds'},'src':{'data':20},'graph':'flow'}");
+	    "{'tgt':{'node':'t','port':'ms'},'src':{'data':20},'graph':'flow'}");
 	cmd("graph", "addinitial",
 	    "{'tgt':{'node':'t','port':'duty-cycle'},'src':{'data':50},'graph':'flow'}");
 	cmd("graph", "addedge",

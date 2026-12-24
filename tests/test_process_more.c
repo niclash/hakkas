@@ -1,5 +1,6 @@
 /*
- * The process/ types of 03 §3.2-§3.9 and §7.1 (blocktypes/process_more.c):
+ * The process/ types of 03 §3.2-§3.9 and §7.1 (blocktypes/process_more.c),
+ * process/Latch (03 §3.14), timing/Delay (03 §3.4) and timing/Pulse (03 §3.15):
  * their ports, and their behavior in a graph driven with explicit engine
  * time like tests/test_pid.c — inputs are set as initials, the tests play the
  * engine loop (runtime_fire_timers, then drain).
@@ -459,7 +460,7 @@ static void test_alarm_presentation_and_restart(void)
 	teardown();
 }
 
-/* ---- process/Delay (03 §3.4) ------------------------------------------------ */
+/* ---- timing/Delay (03 §3.4) ------------------------------------------------ */
 
 static void set_bool_at(uint64_t now, const char *port, bool v)
 {
@@ -468,15 +469,15 @@ static void set_bool_at(uint64_t now, const char *port, bool v)
 
 static void test_delay(void)
 {
-	static const char *const ins[] = {"input:bool", "milliseconds:number", "mode:number"};
+	static const char *const ins[] = {"input:bool", "ms:number", "mode:number"};
 	static const char *const outs[] = {"output:bool"};
-	CHECK_PORTS("process/Delay", ins, outs);
-	const BlockTypeDef *t = block_types_get("process/Delay");
+	CHECK_PORTS("timing/Delay", ins, outs);
+	const BlockTypeDef *t = block_types_get("timing/Delay");
 	CHECK(t->compute_on_input && t->timer == TIMER_SCHEDULED && t->state_size > 0);
 
 	/* START: output = input at once. */
-	setup("process/Delay");
-	set("milliseconds", 1000);
+	setup("timing/Delay");
+	set("ms", 1000);
 	set_bool("input", true);
 	start_at(0);
 	CHECK(flag("output"));
@@ -504,40 +505,40 @@ static void test_delay(void)
 	/* A late timer applies the change then. */
 	CHECK(fire(4250) == 1 && flag("output"));
 
-	/* milliseconds changed during a wait counts from the change of input. */
+	/* ms changed during a wait counts from the change of input. */
 	set_bool_at(5000, "input", false);
-	set_at(5100, "milliseconds", linkable_from_f64(300));
+	set_at(5100, "ms", linkable_from_f64(300));
 	CHECK(next_due() == 5300);
 	/* Already lasted that long: at an expiry due at once, not in the compute. */
-	set_at(5200, "milliseconds", linkable_from_f64(150));
+	set_at(5200, "ms", linkable_from_f64(150));
 	CHECK(flag("output") && next_due() == 5200);
 	CHECK(fire(5200) == 1 && !flag("output") && next_due() == UINT64_MAX);
 	teardown();
 }
 
-/* milliseconds <= 0, NaN or infinite: no delay (its resting value 0), the
+/* ms <= 0, NaN or infinite: no delay (its resting value 0), the
  * change taking effect at an expiry due at once, after the changes queued. */
 static void test_delay_none(void)
 {
-	setup("process/Delay");
+	setup("timing/Delay");
 	start_at(0);
 	CHECK(!flag("output"));
 	set_bool_at(10, "input", true);
 	CHECK(!flag("output") && next_due() == 10);
 	CHECK(fire(10) == 1 && flag("output") && next_due() == UINT64_MAX);
-	set_at(20, "milliseconds", linkable_from_f64(-5));
+	set_at(20, "ms", linkable_from_f64(-5));
 	set_bool_at(30, "input", false);
 	CHECK(fire(30) == 1 && !flag("output"));
-	set_at(40, "milliseconds", linkable_from_f64(NAN));
+	set_at(40, "ms", linkable_from_f64(NAN));
 	set_bool_at(50, "input", true);
 	CHECK(fire(50) == 1 && flag("output"));
-	/* A milliseconds delivered before that expiry applies to the change. */
+	/* An ms delivered before that expiry applies to the change. */
 	set_bool_at(55, "input", false);
-	set_at(55, "milliseconds", linkable_from_f64(20));
+	set_at(55, "ms", linkable_from_f64(20));
 	CHECK(flag("output") && next_due() == 75);
 	CHECK(fire(75) == 1 && !flag("output"));
 	/* Rounded to whole milliseconds. */
-	set_at(80, "milliseconds", linkable_from_f64(99.6));
+	set_at(80, "ms", linkable_from_f64(99.6));
 	set_bool_at(90, "input", true);
 	CHECK(next_due() == 190);
 	/* A stop cancels the wait; the start (mode 0) takes input at once. */
@@ -552,8 +553,8 @@ static void test_delay_none(void)
 static void test_delay_rising(void)
 {
 	/* START: output false, and a true input waits the full time. */
-	setup("process/Delay");
-	set("milliseconds", 1000);
+	setup("timing/Delay");
+	set("ms", 1000);
 	set("mode", 1);
 	set_bool("input", true);
 	start_at(0);
@@ -582,18 +583,18 @@ static void test_delay_rising(void)
 	start_at(4100);
 	CHECK(!flag("output") && next_due() == UINT64_MAX);
 
-	/* Started true with milliseconds 0: not in the START compute, but at the
+	/* Started true with ms 0: not in the START compute, but at the
 	 * first expiry, after the values sent at the start. */
 	stop_at(5000);
-	set("milliseconds", 0);
+	set("ms", 0);
 	set_bool("input", true);
 	start_at(5100);
 	CHECK(!flag("output") && next_due() == 5100);
-	set_at(5100, "milliseconds", linkable_from_f64(2000)); /* delivered after the start */
+	set_at(5100, "ms", linkable_from_f64(2000)); /* delivered after the start */
 	CHECK(!flag("output") && next_due() == 7100);
 	CHECK(fire(7100) == 1 && flag("output"));
 	stop_at(8000);
-	set("milliseconds", 0);
+	set("ms", 0);
 	start_at(8100);
 	CHECK(fire(8100) == 1 && flag("output"));
 	teardown();
@@ -603,8 +604,8 @@ static void test_delay_rising(void)
 static void test_delay_falling(void)
 {
 	/* START: a true input passes at once. */
-	setup("process/Delay");
-	set("milliseconds", 1000);
+	setup("timing/Delay");
+	set("ms", 1000);
 	set("mode", 2);
 	set_bool("input", true);
 	start_at(0);
@@ -677,6 +678,130 @@ static void test_trigger(void)
 	CHECK(flag("output")); /* STOP changes nothing */
 	start_at(20);
 	CHECK(!flag("output")); /* fire still true: no edge at the restart */
+	teardown();
+}
+
+/* ---- process/Latch (03 §3.14) ----------------------------------------------- */
+
+static void test_latch(void)
+{
+	static const char *const ins[] = {"set:bool", "reset:bool", "set_wins:bool"};
+	static const char *const outs[] = {"output:bool"};
+	CHECK_PORTS("process/Latch", ins, outs);
+
+	setup("process/Latch");
+	start_at(0);
+	CHECK(!flag("output"));
+	set_bool("set", true);
+	CHECK(flag("output"));
+	set_bool("set", false); /* held */
+	CHECK(flag("output"));
+	set_bool("reset", true);
+	CHECK(!flag("output"));
+	set_bool("reset", false);
+	CHECK(!flag("output"));
+	/* Both true: reset wins, or set with set_wins, re-evaluated at once. */
+	set_bool("reset", true);
+	set_bool("set", true);
+	CHECK(!flag("output"));
+	set_bool("set_wins", true);
+	CHECK(flag("output"));
+	set_bool("set", false);
+	CHECK(!flag("output"));
+	set_bool("set", true);
+	set_bool("set_wins", false);
+	CHECK(!flag("output"));
+	/* It acts on levels: set still true when reset ends sets it. */
+	set_bool("reset", false);
+	CHECK(flag("output"));
+	/* STOP changes nothing; a start forgets the held value. */
+	set_bool("set", false);
+	stop_at(10);
+	CHECK(flag("output"));
+	start_at(20);
+	CHECK(!flag("output"));
+	stop_at(30);
+	set_bool("set", true);
+	start_at(40); /* a set true at the start counts */
+	CHECK(flag("output"));
+	teardown();
+}
+
+/* ---- timing/Pulse (03 §3.15) ------------------------------------------------ */
+
+static void test_pulse(void)
+{
+	static const char *const ins[] = {"input:bool", "ms:number"};
+	static const char *const outs[] = {"output:bool"};
+	CHECK_PORTS("timing/Pulse", ins, outs);
+
+	setup("timing/Pulse");
+	set("ms", 1000);
+	set_bool("input", true);
+	start_at(0); /* true at the start: no edge */
+	CHECK(!flag("output") && next_due() == UINT64_MAX);
+	set_bool_at(100, "input", false);
+	set_bool_at(200, "input", true);
+	CHECK(flag("output") && next_due() == 1200);
+	/* Edges during the pulse are ignored, also one still true at its end. */
+	set_bool_at(300, "input", false);
+	CHECK(flag("output") && next_due() == 1200);
+	set_bool_at(400, "input", true);
+	CHECK(next_due() == 1200);
+	CHECK(fire(1199) == 0 && flag("output"));
+	CHECK(fire(1200) == 1 && !flag("output") && next_due() == UINT64_MAX);
+	set_at(1300, "input", linkable_from_f64(5)); /* still true */
+	CHECK(!flag("output"));
+	/* A new edge starts the next; a late timer ends it late. */
+	set_bool_at(1400, "input", false);
+	set_bool_at(1500, "input", true);
+	CHECK(flag("output") && next_due() == 2500);
+	CHECK(fire(2700) == 1 && !flag("output"));
+
+	/* A change of ms applies to the pulse, counted from its edge; one that is
+	 * then over ends at an expiry due at once. */
+	set_bool_at(3000, "input", false);
+	set_bool_at(3000, "input", true);
+	set_at(3100, "ms", linkable_from_f64(299.6));
+	CHECK(flag("output") && next_due() == 3300);
+	set_at(3200, "ms", linkable_from_f64(50));
+	CHECK(flag("output") && next_due() == 3200);
+	CHECK(fire(3200) == 1 && !flag("output"));
+
+	/* Nothing survives a stop. */
+	set_at(4000, "ms", linkable_from_f64(1000));
+	set_bool_at(4000, "input", false);
+	set_bool_at(4000, "input", true);
+	stop_at(4100);
+	CHECK(next_due() == UINT64_MAX);
+	start_at(4200);
+	CHECK(!flag("output") && next_due() == UINT64_MAX);
+	teardown();
+}
+
+/* No length: no pulse, unless one arrives in the edge's engine millisecond. */
+static void test_pulse_none(void)
+{
+	static const double none[] = {0, -5, NAN, INFINITY};
+	setup("timing/Pulse");
+	start_at(0);
+	for (size_t i = 0; i < 4; i++) {
+		uint64_t t = 100 * (i + 1);
+		set_at(t, "ms", linkable_from_f64(none[i]));
+		set_bool_at(t, "input", true);
+		CHECK(!flag("output") && next_due() == t);
+		CHECK(fire(t) == 1 && !flag("output") && next_due() == UINT64_MAX);
+		set_at(t + 10, "ms", linkable_from_f64(20)); /* too late */
+		CHECK(!flag("output") && next_due() == UINT64_MAX);
+		set_bool_at(t + 20, "input", false);
+	}
+	set("ms", 0);
+	set_bool_at(900, "input", true);
+	set_at(900, "ms", linkable_from_f64(50));
+	CHECK(flag("output") && next_due() == 950);
+	set_at(920, "ms", linkable_from_f64(0)); /* ends it */
+	CHECK(next_due() == 920);
+	CHECK(fire(920) == 1 && !flag("output"));
 	teardown();
 }
 
@@ -946,6 +1071,9 @@ int main(void)
 	RUN(test_delay_rising);
 	RUN(test_delay_falling);
 	RUN(test_trigger);
+	RUN(test_latch);
+	RUN(test_pulse);
+	RUN(test_pulse_none);
 	RUN(test_limit);
 	RUN(test_hysteresis);
 	RUN(test_exponential);

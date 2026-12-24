@@ -234,7 +234,7 @@ out = NOT in (boolean)
 
 ## Process
 
-The control engineer's blocks: filters, curves, limits, delays, regulators, alarms, selectors and a counter.
+The control engineer's blocks: filters, curves, limits, regulators, alarms, selectors, latches and a counter.
 
 ### `process/Linear`
 
@@ -346,19 +346,6 @@ alarm states of a condition
 | `state` | out | string | The name of the current state |
 
 States Normal, Activated, Deactivated (the condition gone, not acknowledged), Reactivated, Acknowledged, Disabled and Blocked; exactly one output is true, and `state` names it. `acknowledge` acts on its rising edge. Classes: A attend to at once, day and night; B during working hours; C soon; D of interest only. `block` puts a fluttering alarm aside, `disable` switches it off; Disabled wins. See Section 13.7.
-
-### `process/Delay`
-
-output takes input once it has been stable for milliseconds (03 §3.4)
-
-| Port | | Type | Description |
-|---|---|---|---|
-| `input` | in | bool | The signal to delay |
-| `milliseconds` | in | number | How long input must be stable before output takes it (<= 0: no delay) |
-| `mode` | in | number | The edges delayed: 0 both, 1 rising, 2 falling; the other passes at once |
-| `output` | out | bool | input, once it has been stable for milliseconds |
-
-`output` takes `input` once it has been stable for `milliseconds`; a shorter pulse never comes through. `mode` 0 delays both edges, 1 only the rising edge (an on-delay) and 2 only the falling edge (an off-delay); the other edge passes at once. At the start, mode 0 takes `input` at once; in modes 1 and 2 `output` starts false, so in mode 1 a true input waits the full time (Section 14.7), also when the time comes from other blocks. Set `mode` as a fixed value. `timing/Hours` and its siblings give the time in units.
 
 ### `process/Trigger`
 
@@ -523,9 +510,22 @@ count goes up 1 when up rises, down 1 when down rises (03 §3.13)
 
 Counts rising edges of `up` and `down`. `count` starts from `preset`; after the start, `preset` acts only while `load` is true. `reset` wins over `load`, and nothing is counted while either is true. Without a `target`, `reached` stays false. To count down from a number, set it as `preset` and use `empty`. The count is not kept over a stop or a power cut. An input that turns true just after the start, as a closed contact does when its first value arrives, is counted. IEC 61131-3's `CTU`, `CTD` and `CTUD`, with `PV` split into `preset` and `target`.
 
+### `process/Latch`
+
+output true when set, false when reset, held in between (03 §3.14)
+
+| Port | | Type | Description |
+|---|---|---|---|
+| `set` | in | bool | While true, sets output to true |
+| `reset` | in | bool | While true, sets output to false |
+| `set_wins` | in | bool | Which input wins while both are true: set when true, else reset |
+| `output` | out | bool | true once set, until reset; kept while both inputs are false |
+
+A latch on levels: `set` true turns `output` on, `reset` true turns it off, and in between it holds. While both are true `reset` wins, or `set` if `set_wins` is true. A `set` already true at the start counts. `process/Trigger` is the latch that acts on edges only. IEC 61131-3's `RS`, or `SR` with `set_wins`.
+
 ## Timing
 
-Pulses, times in units, and the calendar. The calendar blocks use the controller's local time (Section 16.2, `time_zone`) and wake exactly when their output may change.
+Delays, pulses, times in units, and the calendar. The calendar blocks use the controller's local time (Section 16.2, `time_zone`) and wake exactly when their output may change.
 
 ### `timing/Interval`
 
@@ -533,11 +533,11 @@ periodic pulse generator: PWM or edge generator (03 §3.1)
 
 | Port | | Type | Description |
 |---|---|---|---|
-| `milliseconds` | in | number | Period of one full cycle, in milliseconds (<= 0: idle, out false). |
+| `ms` | in | number | Period of one full cycle, in milliseconds (<= 0: idle, out false). |
 | `duty-cycle` | in | number | Percentage of each period during which out is true, 0-100 (clamped to that range). |
 | `out` | out | bool | The generated pulse train. |
 
-A square wave: `milliseconds` the period, `duty-cycle` the percentage of it that `out` is true. Idle until the period is set. Changes take effect at the next period, never cutting the current one.
+A square wave: `ms` the period, `duty-cycle` the percentage of it that `out` is true. Idle until the period is set. Changes take effect at the next period, never cutting the current one.
 
 ### `timing/Days`
 
@@ -548,7 +548,7 @@ out = in*86400000: days to milliseconds (03 §3.12)
 | `in` | in | number | Days |
 | `out` | out | number | Milliseconds |
 
-Converts days to the milliseconds that `process/Delay` and `timing/Interval` take: `2 → Days → Delay`. Fractions work.
+Converts days to the milliseconds that `timing/Delay` and `timing/Interval` take: `2 → Days → Delay`. Fractions work.
 
 ### `timing/Hours`
 
@@ -582,6 +582,31 @@ out = in*1000: seconds to milliseconds (03 §3.12)
 | `out` | out | number | Milliseconds |
 
 Converts seconds to milliseconds: `5 → Seconds → Delay`. Fractions work: 0.25 is 250 ms.
+
+### `timing/Delay`
+
+output takes input once it has been stable for ms milliseconds (03 §3.4)
+
+| Port | | Type | Description |
+|---|---|---|---|
+| `input` | in | bool | The signal to delay |
+| `ms` | in | number | How long input must be stable before output takes it, in milliseconds (<= 0: no delay) |
+| `mode` | in | number | The edges delayed: 0 both, 1 rising, 2 falling; the other passes at once |
+| `output` | out | bool | input, once it has been stable for ms milliseconds |
+
+`output` takes `input` once it has been stable for `ms`; a shorter pulse never comes through. `mode` 0 delays both edges, 1 only the rising edge (an on-delay) and 2 only the falling edge (an off-delay); the other edge passes at once. At the start, mode 0 takes `input` at once; in modes 1 and 2 `output` starts false, so in mode 1 a true input waits the full time (Section 14.7), also when the time comes from other blocks. Set `mode` as a fixed value. `timing/Hours` and its siblings give the time in units.
+
+### `timing/Pulse`
+
+output is true for ms milliseconds when input rises (03 §3.15)
+
+| Port | | Type | Description |
+|---|---|---|---|
+| `input` | in | bool | Starts a pulse each time it goes from false to true; ignored during a pulse |
+| `ms` | in | number | The length of the pulse, in milliseconds (<= 0: no pulse). A change during a pulse applies to it |
+| `output` | out | bool | true during the pulse, however long input stays true |
+
+One pulse of `ms` milliseconds per rising edge of `input`, however long `input` stays true. Edges during a pulse are ignored. For a time that starts over with each press, use `timing/Delay` with `mode` 2. An `input` already true at the start does not start a pulse; one that turns true just after the start does. IEC 61131-3's `TP`.
 
 ### `timing/MinuteRange`
 

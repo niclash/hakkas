@@ -73,7 +73,7 @@
             }
           },
           "start_delay": {
-            "component": "process/Delay",
+            "component": "timing/Delay",
             "metadata": {
               "x": 420,
               "y": 1400
@@ -324,7 +324,7 @@
             },
             "tgt": {
               "block": "start_delay",
-              "port": "milliseconds"
+              "port": "ms"
             }
           },
           {

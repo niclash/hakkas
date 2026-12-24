@@ -1,7 +1,12 @@
 /*
- * process/Counter (03 §3.13; plan task 82), registered after
- * process/MultiplexOut (blocktypes/select.c): an up/down counter of rising
- * edges, IEC 61131-3's CTU, CTD and CTUD.
+ * process/Counter (03 §3.13) and process/Latch (03 §3.14), registered after
+ * process/MultiplexOut (blocktypes/select.c).
+ *
+ * process/Counter: an up/down counter of rising edges, IEC 61131-3's CTU, CTD
+ * and CTUD.
+ *
+ * process/Latch: output held between set and reset, which act on their levels,
+ * IEC 61131-3's RS and (set_wins) SR.
  *
  * As in blocktypes/process_more.c, inputs are read with the 01 §2.1
  * converters and every compute but STOP's sets the outputs.
@@ -67,7 +72,7 @@ static double whole(const Linkable *v)
  * START: count = preset, and up and down are recorded without counting as
  * edges. A preset sent by another block at the start arrives only after that
  * compute, so the start lasts until a timer expiry due at once, queued after
- * the values already queued (as process/Delay's, 03 §3.4). Until then a change
+ * the values already queued (as timing/Delay's, 03 §3.4). Until then a change
  * of preset moves count by the difference: edges counted before it arrived are
  * kept. reset or load ends the start, since they say what count is.
  */
@@ -113,6 +118,36 @@ static int64_t counter(BlockCtx *ctx)
 	return d->starting ? 0 : -1;
 }
 
+/* ---- process/Latch (03 §3.14) ----------------------------------------------- */
+
+enum { LATCH_SET, LATCH_RESET, LATCH_SET_WINS };
+
+static const PortDescriptor latch_inputs[] = {
+	BOOL("set", "While true, sets output to true"),
+	BOOL("reset", "While true, sets output to false"),
+	BOOL("set_wins", "Which input wins while both are true: set when true, else reset"),
+};
+
+static const PortDescriptor latch_outputs[] = {
+	BOOL("output", "true once set, until reset; kept while both inputs are false"),
+};
+
+/* The held value is the output itself; it starts false. */
+static int64_t latch(BlockCtx *ctx)
+{
+	if (ctx->reason == REASON_STOP)
+		return 0;
+	bool set = linkable_to_bool(&ctx->inputs[LATCH_SET]);
+	bool reset = linkable_to_bool(&ctx->inputs[LATCH_RESET]);
+	bool held = ctx->reason != REASON_START && linkable_to_bool(&ctx->outputs[0]);
+	bool out = linkable_to_bool(&ctx->inputs[LATCH_SET_WINS]) ? set || (held && !reset)
+								  : !reset && (set || held);
+	block_ctx_set_output(ctx, 0, linkable_from_bool(out));
+	return 0;
+}
+
+/* ---- Definitions, in the order of the 03 §3 table ------------------------------ */
+
 const BlockTypeDef counter_block_types[] = {
 	{.name = "process/Counter",
 	 .icon = "pin",
@@ -126,6 +161,18 @@ const BlockTypeDef counter_block_types[] = {
 	 .compute = counter,
 	 .state_size = sizeof(CounterState),
 	 .change_threshold = 0}, /* every count, whatever the engine-wide threshold */
+	{.name = "process/Latch",
+	 .icon = "toggle_on",
+	 .description = "output true when set, false when reset, held in between",
+	 .inputs = latch_inputs,
+	 .input_count = ARRAY_LEN(latch_inputs),
+	 .outputs = latch_outputs,
+	 .output_count = ARRAY_LEN(latch_outputs),
+	 .compute_on_input = true,
+	 .timer = TIMER_NONE,
+	 .compute = latch,
+	 .state_size = 0,
+	 .change_threshold = NAN},
 };
 
 const size_t counter_block_types_count = ARRAY_LEN(counter_block_types);

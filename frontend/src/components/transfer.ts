@@ -126,6 +126,17 @@ function ref(v: unknown): BlockRef | undefined {
     return names.length === 1 && isString(v[names[0]]) ? {block: v[names[0]], port: v.port} : undefined;
 }
 
+// Former names a file may use (03 §3), as the engine's file loaders take them: of built-in types,
+// and of inputs of a type. An upload is made with commands, which know the current names only.
+const FORMER_TYPES: Record<string, string> = {
+    "math/Greater": "compare/Greater", "math/Less": "compare/Less", "math/Equal": "compare/Equal",
+    "math/NotEqual": "compare/NotEqual", "math/LessEqual": "compare/LessEqual",
+    "math/GreaterEqual": "compare/GreaterEqual", "process/Delay": "timing/Delay",
+};
+const currentType = (type: string): string => FORMER_TYPES[type] ?? type;
+const currentInput = (type: string | undefined, port: string): string =>
+    port === "milliseconds" && (type === "timing/Delay" || type === "timing/Interval") ? "ms" : port;
+
 // A graph file, or what is wrong with it (`at` names it in the message).
 function parseGraph(v: unknown, at: string): GraphFile | string {
     if (!isObject(v))
@@ -150,12 +161,14 @@ function parseGraph(v: unknown, at: string): GraphFile | string {
     for (const [id, b] of Object.entries(v.blocks ?? {})) {
         if (!isObject(b) || !isString(b.component) || (b.metadata !== undefined && !isObject(b.metadata)))
             return `${at}: blocks.${id}: expected {component, metadata}`;
-        g.blocks[id] = {component: b.component, metadata: {...(b.metadata ?? {})}};
+        g.blocks[id] = {component: currentType(b.component), metadata: {...(b.metadata ?? {})}};
     }
+    const input = (r: BlockRef): BlockRef => ({block: r.block, port: currentInput(g.blocks[r.block]?.component, r.port)});
     for (const [i, c] of (v.connections ?? []).entries()) {
-        const tgt = isObject(c) ? ref(c.tgt) : undefined;
-        if (!isObject(c) || tgt === undefined || !isObject(c.src))
+        const target = isObject(c) ? ref(c.tgt) : undefined;
+        if (!isObject(c) || target === undefined || !isObject(c.src))
             return `${at}: connections[${i}]: expected {src, tgt}`;
+        const tgt = input(target);
         if (c.src.data !== undefined) {
             if (!["string", "number", "boolean"].includes(typeof c.src.data))
                 return `${at}: connections[${i}]: src.data: expected a string, number or boolean`;
@@ -172,7 +185,7 @@ function parseGraph(v: unknown, at: string): GraphFile | string {
             const r = isObject(p) ? ref(p) : undefined;
             if (!isObject(p) || !isString(p.name) || r === undefined)
                 return `${at}: ${key}[${i}]: expected {name, block, port}`;
-            g[key].push({name: p.name, ...r});
+            g[key].push({name: p.name, ...(key === "inports" ? input(r) : r)});
         }
     }
     return g;
@@ -253,7 +266,27 @@ export function isTypeSource(v: unknown): v is Record<string, any> {
     return isObject(v) && v.format === undefined && v.id === undefined && isString(v.name) && Array.isArray(v.blocks);
 }
 
-export function sourceType(v: Record<string, any>): SourceType {
+// The type file with the current names (the engine takes the former ones too, but the upload's
+// checks compare with what the device has).
+function currentSource(v: Record<string, any>): Record<string, any> {
+    const blocks = (v.blocks as unknown[]).map(b => isObject(b) && isString(b.type) ? {...b, type: currentType(b.type)} : b);
+    const types = new Map(blocks.filter(isObject).map(b => [b.name, b.type]));
+    const targets = (list: unknown) => !Array.isArray(list) ? list : list.map(e => {
+        const dot = isObject(e) && isString(e.tgt) ? e.tgt.indexOf(".") : -1;
+        if (dot < 0)
+            return e;
+        const block = e.tgt.substring(0, dot);
+        return {...e, tgt: block + "." + currentInput(types.get(block), e.tgt.substring(dot + 1))};
+    });
+    const out: Record<string, any> = {...v, blocks};
+    for (const key of ["connections", "edges", "initials", "inports"])
+        if (v[key] !== undefined)
+            out[key] = targets(v[key]);
+    return out;
+}
+
+export function sourceType(file: Record<string, any>): SourceType {
+    const v = currentSource(file);
     const uses = (v.blocks as unknown[]).map(b => isObject(b) && isString(b.type) ? b.type : "").filter(t => t !== "");
     return {name: v.name, code: JSON.stringify(v), uses: [...new Set(uses)], doc: v};
 }

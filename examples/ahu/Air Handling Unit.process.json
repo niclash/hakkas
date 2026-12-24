@@ -101,7 +101,7 @@
             }
           },
           "extended_timer": {
-            "component": "process/Delay",
+            "component": "timing/Delay",
             "metadata": {
               "x": 1180,
               "y": 400
@@ -220,7 +220,7 @@
             }
           },
           "frost_confirmed": {
-            "component": "process/Delay",
+            "component": "timing/Delay",
             "metadata": {
               "x": 1180,
               "y": 1540
@@ -269,7 +269,7 @@
             }
           },
           "power_up": {
-            "component": "process/Delay",
+            "component": "timing/Delay",
             "metadata": {
               "x": 1560,
               "y": 2154
@@ -606,7 +606,7 @@
             },
             "tgt": {
               "block": "extended_timer",
-              "port": "milliseconds"
+              "port": "ms"
             }
           },
           {
@@ -876,7 +876,7 @@
             },
             "tgt": {
               "block": "frost_confirmed",
-              "port": "milliseconds"
+              "port": "ms"
             }
           },
           {
@@ -1046,7 +1046,7 @@
             },
             "tgt": {
               "block": "power_up",
-              "port": "milliseconds"
+              "port": "ms"
             }
           },
           {

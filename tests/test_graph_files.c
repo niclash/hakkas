@@ -695,6 +695,29 @@ static void test_aliases(void)
 	teardown();
 }
 
+/* Former names of a type and of inputs (03 §3): a fixed value, a connection
+ * and a process port keep their input, and a save writes the current names. */
+#define RENAMED_FILE(delay, ms)                                                                    \
+	"{'id':'a','name':'A','description':'','icon':'','started':false,"                         \
+	"'blocks':{'D':{'component':'" delay "','metadata':{'x':50,'y':50}},"                      \
+	"'E':{'component':'" delay "','metadata':{'x':60,'y':50}},"                                \
+	"'I':{'component':'timing/Interval','metadata':{'x':70,'y':50}},"                          \
+	"'S':{'component':'timing/Seconds','metadata':{'x':80,'y':50}}},"                          \
+	"'connections':[{'src':{'block':'S','port':'out'},'tgt':{'block':'D','port':'" ms "'}},"   \
+	"{'src':{'data':250},'tgt':{'block':'I','port':'" ms "'}}],"                               \
+	"'inports':[{'name':'wait','block':'E','port':'" ms "'}],'outports':[]}"
+
+static void test_renamed_ports(void)
+{
+	setup("renamed");
+	Graph *g = load(RENAMED_FILE("process/Delay", "milliseconds"), GRAPH_FILES_OK);
+	CHECK_STREQ(logs, "");
+	CHECK_STREQ(block_component(graph_find_block(g, "D")), "timing/Delay");
+	CHECK_STREQ(input_value(g, "I", "ms"), "250");
+	check_saved(g, jq(RENAMED_FILE("timing/Delay", "ms")));
+	teardown();
+}
+
 static void test_invalid_entries(void)
 {
 	setup("invalid");
@@ -1146,6 +1169,7 @@ int main(void)
 	RUN(test_started);
 	RUN(test_placeholders);
 	RUN(test_aliases);
+	RUN(test_renamed_ports);
 	RUN(test_invalid_entries);
 	RUN(test_block_keys);
 	RUN(test_examples);

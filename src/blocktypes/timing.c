@@ -6,10 +6,10 @@
  *
  * Decisions (plan task 8, recorded in 03 §3.1):
  *  - Times are whole engine milliseconds. The latched period is
- *    to_f64(milliseconds) rounded to the nearest ms, at least 1 ms and at most
+ *    to_f64(ms) rounded to the nearest ms, at least 1 ms and at most
  *    INTERVAL_MAX_MS; on_time is period × duty / 100 rounded to the nearest
  *    ms.
- *  - "Non-number": milliseconds whose to_f64 is NaN or ±Infinity makes the
+ *  - "Non-number": an ms whose to_f64 is NaN or ±Infinity makes the
  *    block idle, like a value <= 0. Text that is not a number, and unset,
  *    convert to 0 (01 §2.1) and are idle by the <= 0 rule. A NaN duty-cycle
  *    clamps to 0.
@@ -41,10 +41,10 @@
  * on-time is exact as a double. */
 #define INTERVAL_MAX_MS 9007199254740992.0
 
-enum { IN_MILLISECONDS, IN_DUTY_CYCLE };
+enum { IN_MS, IN_DUTY_CYCLE };
 
 static const PortDescriptor interval_inputs[] = {
-	{.name = "milliseconds",
+	{.name = "ms",
 	 .description = "Period of one full cycle, in milliseconds (<= 0: idle, out false).",
 	 .type = "number",
 	 .default_value = LINKABLE_F64_INIT(0.0)},
@@ -72,7 +72,7 @@ typedef struct {
  * the period is not a positive number. */
 static bool latch(IntervalState *s, const Linkable *inputs)
 {
-	double ms = linkable_to_f64(&inputs[IN_MILLISECONDS]);
+	double ms = linkable_to_f64(&inputs[IN_MS]);
 	if (!isfinite(ms) || ms <= 0) {
 		s->running = false;
 		return false;

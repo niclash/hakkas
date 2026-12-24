@@ -491,7 +491,7 @@ static void test_stopped_graph(void)
 	add("T", "test/Tick");
 	add("S", "test/Sched");
 	add("I", "timing/Interval");
-	set_num("I", "milliseconds", 1000);
+	set_num("I", "ms", 1000);
 	set_num("S", "delay", 7);
 	CHECK(deadline_heap_len(&rt.timers) == 0);
 	CHECK(rt.timer_blocks == 3);
@@ -582,7 +582,7 @@ static Block *interval_bare(void)
 static Block *interval(void)
 {
 	Block *i = interval_bare();
-	set_num("I", "milliseconds", 1000);
+	set_num("I", "ms", 1000);
 	set_num("I", "duty-cycle", 50);
 	trace[0] = '\0';
 	return i;
@@ -664,7 +664,7 @@ static void test_interval_duty_extremes(void)
 	run_until(6500);
 	CHECK_STREQ(trace, "1@0;0@3000;");
 	set_num("I", "duty-cycle", 25);
-	set_num("I", "milliseconds", 200);
+	set_num("I", "ms", 200);
 	run_until(7500);
 	CHECK_STREQ(trace, "1@0;0@3000;1@7000;0@7050;1@7200;0@7250;1@7400;0@7450;");
 	teardown();
@@ -678,7 +678,7 @@ static void test_interval_latching(void)
 	/* Mid-cycle changes do not glitch the current cycle. */
 	runtime_set_now(&rt, 200);
 	set_num("I", "duty-cycle", 20);
-	set_num("I", "milliseconds", 400);
+	set_num("I", "ms", 400);
 	CHECK(out(i));
 	CHECK(next_due() == 500);
 	run_until(1500);
@@ -700,7 +700,7 @@ static void test_interval_idle(void)
 {
 	setup();
 	Block *i = interval();
-	set_num("I", "milliseconds", 0);
+	set_num("I", "ms", 0);
 	start_at(0);
 	CHECK(!out(i));
 	CHECK(next_due() == UINT64_MAX); /* idle: no timer */
@@ -708,14 +708,14 @@ static void test_interval_idle(void)
 
 	/* A valid period starts a fresh cycle at once. */
 	runtime_set_now(&rt, 50);
-	set_num("I", "milliseconds", 100);
+	set_num("I", "ms", 100);
 	CHECK(out(i));
 	CHECK(next_due() == 100);
 	drain();
 
 	/* An invalid period mid-cycle takes effect at the next cycle. */
 	runtime_set_now(&rt, 70);
-	set_num("I", "milliseconds", -5);
+	set_num("I", "ms", -5);
 	CHECK(out(i));
 	run_until(1000);
 	CHECK_STREQ(trace, "0@0;1@50;0@100;");
@@ -732,27 +732,27 @@ static void test_interval_non_number(void)
 {
 	setup();
 	Block *i = interval();
-	set_num("I", "milliseconds", NAN);
+	set_num("I", "ms", NAN);
 	start_at(0);
 	CHECK(!out(i) && next_due() == UINT64_MAX);
-	set_num("I", "milliseconds", INFINITY);
+	set_num("I", "ms", INFINITY);
 	CHECK(!out(i) && next_due() == UINT64_MAX);
-	set_num("I", "milliseconds", -INFINITY);
+	set_num("I", "ms", -INFINITY);
 	CHECK(!out(i) && next_due() == UINT64_MAX);
 	Linkable text = {0};
 	CHECK(linkable_from_string(&text, "abc", 3));
-	set_value("I", "milliseconds", text);
+	set_value("I", "ms", text);
 	CHECK(!out(i) && next_due() == UINT64_MAX);
 	/* Numeric text converts (01 §2.1). */
 	CHECK(linkable_from_string(&text, "300", 3));
-	set_value("I", "milliseconds", text);
+	set_value("I", "ms", text);
 	CHECK(out(i) && next_due() == 150);
 	teardown();
 
 	/* A period is rounded to whole ms. */
 	setup();
 	i = interval();
-	set_num("I", "milliseconds", 2.4);
+	set_num("I", "ms", 2.4);
 	start_at(0);
 	CHECK(out(i) && next_due() == 1);
 	run_until(4);

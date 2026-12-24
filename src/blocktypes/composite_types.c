@@ -334,6 +334,7 @@ static enum composite_status resolve(Build *bd, const char *ref, bool input, boo
 		return fail(bd->msg, COMPOSITE_ERR_UNKNOWN_PORT, "Unknown node: %.*s", (int)len,
 			    ref);
 	const BlockTypeDef *type = bd->t->blocks[j].type;
+	port = block_types_port_alias(type->name, port); /* a former name (03 §3) */
 	int32_t in = port_index(type->inputs, type->input_count, port);
 	int32_t outp = port_index(type->outputs, type->output_count, port);
 	int32_t i = input ? in : outp;

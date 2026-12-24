@@ -3,8 +3,8 @@
  * const array of definitions in the order of the 03 §3 table, registered by
  * block_types_register_builtins in that order, family by family: math/,
  * compare/, logic/, process/ (Linear, Deadband, PID, then the types of
- * blocktypes/process_more.c), timing/ (Interval, Days ... Seconds, then the
- * calendar primitives).
+ * blocktypes/process_more.c), timing/ (Interval, Days ... Seconds, Delay,
+ * Pulse, then the calendar primitives).
  */
 #ifndef HAKKAS_BLOCKTYPES_BUILTINS_H
 #define HAKKAS_BLOCKTYPES_BUILTINS_H
@@ -39,13 +39,18 @@ extern const size_t process_more_block_types_count;
 extern const BlockTypeDef select_block_types[];
 extern const size_t select_block_types_count;
 
-/* process/Counter, after process/MultiplexOut (blocktypes/counter.c). */
+/* process/Counter and process/Latch, after process/MultiplexOut
+ * (blocktypes/counter.c). */
 extern const BlockTypeDef counter_block_types[];
 extern const size_t counter_block_types_count;
 
 /* timing/Interval, then timing/Days ... timing/Seconds (blocktypes/timing.c). */
 extern const BlockTypeDef timing_block_types[];
 extern const size_t timing_block_types_count;
+
+/* timing/Delay and timing/Pulse, after timing/Seconds (blocktypes/delay.c). */
+extern const BlockTypeDef delay_block_types[];
+extern const size_t delay_block_types_count;
 
 /* The calendar primitives timing/MinuteRange ... timing/WeekOfYear
  * (blocktypes/calendar.c). */

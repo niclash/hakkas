@@ -177,10 +177,22 @@ static const struct {
 
 #define TO_MS_COUNT (sizeof(to_ms) / sizeof(to_ms[0]))
 
-/* Every built-in type. */
-#define BUILTIN_COUNT (EXPECTED_COUNT + 2 + PROCESS_MORE_COUNT + TO_MS_COUNT + CALENDAR_COUNT)
+/* After the converters (blocktypes/delay.c; behavior: tests/test_process_more.c). */
+static const struct {
+	const char *name, *icon, *description;
+} delays[] = {
+	{"timing/Delay", "hourglass_empty",
+	 "output takes input once it has been stable for ms milliseconds"},
+	{"timing/Pulse", "timelapse", "output is true for ms milliseconds when input rises"},
+};
 
-/* The calendar primitives (03 §6.2), after timing/Seconds: their one
+#define DELAY_COUNT (sizeof(delays) / sizeof(delays[0]))
+
+/* Every built-in type. */
+#define BUILTIN_COUNT \
+	(EXPECTED_COUNT + 2 + PROCESS_MORE_COUNT + TO_MS_COUNT + DELAY_COUNT + CALENDAR_COUNT)
+
+/* The calendar primitives (03 §6.2), after timing/Pulse: their one
  * setting input (DayOfWeek also has sunday_first), a string defaulting to "". */
 static const struct {
 	const char *name, *icon, *description, *setting;
@@ -203,8 +215,6 @@ static const struct {
 	{"process/Curve", "show_chart", "output follows a curve of up to 7 points"},
 	{"process/AutoMan", "pan_tool", "output = override ? manual : input"},
 	{"process/Alarm", "notifications", "alarm states of a condition"},
-	{"process/Delay", "hourglass_empty",
-	 "output takes input once it has been stable for milliseconds"},
 	{"process/Trigger", "bolt", "output false when arm rises, true when fire rises"},
 	{"process/Limit", "compress", "output = input capped to [min, max]"},
 	{"process/Hysteresis", "swap_vert",
@@ -222,6 +232,7 @@ static const struct {
 	 "input goes to the output select chooses, 1-8; the others are 0"},
 	/* blocktypes/counter.c; behavior: tests/test_counter.c. */
 	{"process/Counter", "pin", "count goes up 1 when up rises, down 1 when down rises"},
+	{"process/Latch", "toggle_on", "output true when set, false when reset, held in between"},
 };
 
 #define PROCESS_MORE_COUNT (sizeof(process_more) / sizeof(process_more[0]))
@@ -400,7 +411,7 @@ static void test_builtins(void)
 		CHECK(!t->subgraph && t->composite == NULL);
 		CHECK(t->input_count == 2 && t->output_count == 1);
 		if (t->input_count == 2 && t->output_count == 1) {
-			CHECK_STREQ(t->inputs[0].name, "milliseconds");
+			CHECK_STREQ(t->inputs[0].name, "ms");
 			CHECK_STREQ(t->inputs[0].type, "number");
 			CHECK(t->inputs[0].default_value.type == LINKABLE_F64 &&
 			      t->inputs[0].default_value.as.f64 == 0.0); /* idle */
@@ -435,10 +446,22 @@ static void test_builtins(void)
 		}
 	}
 
-	/* The calendar primitives, after timing/Seconds. */
+	/* timing/Delay and timing/Pulse, after the converters. */
+	for (size_t k = 0; k < DELAY_COUNT; k++) {
+		t = block_types_get(delays[k].name);
+		size_t at = EXPECTED_COUNT + 2 + PROCESS_MORE_COUNT + TO_MS_COUNT + k;
+		CHECK(t != NULL && block_types_at(at) == t);
+		if (t == NULL)
+			continue;
+		CHECK_STREQ(t->icon, delays[k].icon);
+		CHECK_STREQ(t->description, delays[k].description);
+		CHECK(!t->wall_clock && !t->subgraph && t->composite == NULL);
+	}
+
+	/* The calendar primitives, after timing/Pulse. */
 	for (size_t k = 0; k < CALENDAR_COUNT; k++) {
 		t = block_types_get(calendar[k].name);
-		size_t at = EXPECTED_COUNT + 2 + PROCESS_MORE_COUNT + TO_MS_COUNT + k;
+		size_t at = EXPECTED_COUNT + 2 + PROCESS_MORE_COUNT + TO_MS_COUNT + DELAY_COUNT + k;
 		CHECK(t != NULL && block_types_at(at) == t);
 		if (t == NULL)
 			continue;
@@ -690,6 +713,17 @@ static void test_aliases(void)
 	CHECK_STREQ(block_types_alias("math/Add2"), "math/Add2");
 	CHECK_STREQ(block_types_alias("compare/Less"), "compare/Less");
 	CHECK(block_types_alias(NULL) == NULL);
+
+	/* process/Delay is timing/Delay, and its and timing/Interval's
+	 * milliseconds is ms (03 §3). */
+	CHECK_STREQ(block_types_alias("process/Delay"), "timing/Delay");
+	CHECK(block_types_get("process/Delay") == NULL && block_types_get("timing/Delay") != NULL);
+	CHECK_STREQ(block_types_port_alias("timing/Delay", "milliseconds"), "ms");
+	CHECK_STREQ(block_types_port_alias("timing/Interval", "milliseconds"), "ms");
+	CHECK_STREQ(block_types_port_alias("timing/Interval", "duty-cycle"), "duty-cycle");
+	CHECK_STREQ(block_types_port_alias("t/Mine", "milliseconds"), "milliseconds");
+	CHECK_STREQ(block_types_port_alias(NULL, "milliseconds"), "milliseconds");
+	CHECK(block_types_port_alias("timing/Delay", NULL) == NULL);
 }
 
 static void test_comparisons(void)

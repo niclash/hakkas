@@ -51,6 +51,15 @@ static const struct {
 	{"math/Greater", "compare/Greater"},	   {"math/Less", "compare/Less"},
 	{"math/Equal", "compare/Equal"},	   {"math/NotEqual", "compare/NotEqual"},
 	{"math/LessEqual", "compare/LessEqual"}, {"math/GreaterEqual", "compare/GreaterEqual"},
+	{"process/Delay", "timing/Delay"},
+};
+
+/* Former names of built-in types' inputs, each with its current name. */
+static const struct {
+	const char *type, *old_name, *name;
+} port_aliases[] = {
+	{"timing/Delay", "milliseconds", "ms"},
+	{"timing/Interval", "milliseconds", "ms"},
 };
 
 const char *block_types_alias(const char *name)
@@ -60,6 +69,18 @@ const char *block_types_alias(const char *name)
 			return aliases[i].name;
 	}
 	return name;
+}
+
+const char *block_types_port_alias(const char *type, const char *port)
+{
+	if (type == NULL || port == NULL)
+		return port;
+	for (size_t i = 0; i < sizeof(port_aliases) / sizeof(port_aliases[0]); i++) {
+		if (strcmp(type, port_aliases[i].type) == 0 &&
+		    strcmp(port, port_aliases[i].old_name) == 0)
+			return port_aliases[i].name;
+	}
+	return port;
 }
 
 const BlockTypeDef *block_types_get(const char *name)
@@ -113,6 +134,8 @@ enum block_types_err block_types_register_builtins(void)
 		err = register_all(counter_block_types, counter_block_types_count);
 	if (err == BLOCK_TYPES_OK)
 		err = register_all(timing_block_types, timing_block_types_count);
+	if (err == BLOCK_TYPES_OK)
+		err = register_all(delay_block_types, delay_block_types_count);
 	if (err == BLOCK_TYPES_OK)
 		err = register_all(calendar_block_types, calendar_block_types_count);
 	return err;

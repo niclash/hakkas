@@ -540,7 +540,7 @@ static const char add2_component[] =
 	"'outPorts':[{'id':'out','description':'Result','type':'number','addressable':false}]}";
 static const char interval_component[] =
 	"{'name':'timing/Interval','description':'*','subgraph':false,'icon':'timer',"
-	"'inPorts':[{'id':'milliseconds','description':'*','type':'number','addressable':false},"
+	"'inPorts':[{'id':'ms','description':'*','type':'number','addressable':false},"
 	"{'id':'duty-cycle','description':'*','type':'number','addressable':false}],"
 	"'outPorts':[{'id':'out','description':'*','type':'bool','addressable':false}]}";
 

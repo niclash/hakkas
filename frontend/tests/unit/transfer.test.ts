@@ -96,6 +96,24 @@ describe("the file", () => {
             .toBe("processes[0].bindings: environment: expected a non-empty string");
     });
 
+    it("takes the former names of types and inputs as the current ones (03 §3)", () => {
+        const file = (delay: string, less: string, ms: string) => JSON.stringify({
+            id: "p", name: "p", blocks: {d: {component: delay}, i: {component: "timing/Interval"}, l: {component: less},
+                m: {component: "user/Mine"}},
+            connections: [{src: {data: 5}, tgt: {block: "i", port: ms}}, {src: {block: "l", port: "out"}, tgt: {block: "d", port: "input"}},
+                {src: {data: 5}, tgt: {block: "m", port: "milliseconds"}}],
+            inports: [{name: "wait", block: "d", port: ms}],
+        });
+        const old = parseTransferFile(file("process/Delay", "math/Less", "milliseconds"));
+        expect(old).toMatchObject({processes: [{graph: {blocks: {d: {component: "timing/Delay"}}}}]});
+        expect(old).toEqual(parseTransferFile(file("timing/Delay", "compare/Less", "ms")));
+
+        const type = (delay: string, ms: string) => sourceType({name: "t/D", blocks: [{name: "d", type: delay}],
+            initials: [{src: 5, tgt: "d." + ms}], inports: [{name: "in", tgt: "d.input"}]});
+        expect(type("process/Delay", "milliseconds")).toEqual(type("timing/Delay", "ms"));
+        expect(type("process/Delay", "milliseconds").uses).toEqual(["timing/Delay"]);
+    });
+
     it("names files safely", () => {
         expect(fileName("Pump / tank 2", ".process.json")).toBe("Pump _ tank 2.process.json");
         expect(fileName("***", ".backup.json")).toBe("_.backup.json");
