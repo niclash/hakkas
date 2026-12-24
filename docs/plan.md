@@ -1172,7 +1172,7 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
 
 - [x] **82. `process/Counter`** (done 2026-12-24, 03 §3.13, `src/blocktypes/counter.c`, tested in
   `tests/test_counter.c`). Decided: `target` 0 is no target; the count's start value comes on
-  `preset`, to be fed by a retaining block's `powerup`. Found while building it: `preset` could
+  `preset`, to be fed by a retaining block's `powerup` (replaced by `retain`, task 86). Found while building it: `preset` could
   then not also be the value `reached` compares with, as IEC's `PV` is, so `target` was added.
 - [x] **83. `process/Latch`** (done 2026-12-24, 03 §3.14, `src/blocktypes/counter.c`, tested in
   `tests/test_process_more.c`).
@@ -1181,8 +1181,14 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
 - [ ] **85. Port descriptions in a popup** (06 §4.5; to wait, the user 2026-12-24): hovering over a port in the editor shows its
   name, type and full description. Includes going through every built-in type's port
   descriptions and completing the short ones (03 §1).
-- [ ] **86. A retaining block** (`00-README.md` open question 17): keeps a value over a stop or a
-  power cut and gives it on `powerup`. To be designed with the user.
+- [ ] **86. Retained values** (05 §2.4, decided with the user 2026-12-25; no retaining block, but
+  a `retain` input on the block types that have a state to keep). In steps:
+  - [ ] 86a. The core: rings, throttled writer, `retained.json`, the compute context's kept value
+    and `block_ctx_retain`, `retain.max_write_interval_s`; the POSIX store; tests incl. a write
+    cut short.
+  - [ ] 86b. `retain` on `process/Counter` and `process/Latch` (03 §3.13, §3.14), the manual.
+  - [ ] 86c. The Colibri store in colibri-runtime (the carrier's EEPROM, `0x18000`–`0x1FFFF`),
+    tested on a device with real power cuts.
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

@@ -327,19 +327,20 @@ Decided with the user 2026-12-24; implemented in plan task 82 (`src/blocktypes/c
 | `load` | input | bool | While true, `count` is `preset` and nothing is counted |
 | `preset` | input | number | The value `count` starts from, and the one `load` sets |
 | `target` | input | number | The count at which `reached` becomes true (`<= 0`: no target) |
+| `retain` | input | bool | While true, `count` is kept over a stop and a power cut (planned, task 86) |
 | `count` | output | number | The count |
 | `reached` | output | bool | true while `target > 0` and `count >= target` (IEC `Q`, `QU`) |
 | `empty` | output | bool | true while `count <= 0` (IEC `QD`) |
 
-- **`preset` and `target` are two inputs**, where IEC has one (`PV`): `preset` carries the value kept over a power cut (below), which says nothing about where `reached` should switch.
+- **`preset` and `target` are two inputs**, where IEC has one (`PV`): `preset` is the value to start from, which says nothing about where `reached` should switch.
 - **Order**: `reset` wins over `load`, which wins over counting. Both act on their level, as in IEC. Edges that arrive while either is true are recorded but not counted, so an `up` still true when `reset` goes false does not count.
 - **Whole numbers**: `preset` and `target` are rounded (C `round`) and held within ±2^53; NaN and ±Infinity count as `0`. `count` may go below zero, and stops at ±2^53.
 - **No target**: a `target` of `0`, its resting value (§1), leaves `reached` false, where IEC's `Q` would be true (`0 >= 0`). Decided.
 - **Start**: `count` starts from `preset` (or `0` while `reset` is true). A `preset` sent by another block at the start arrives after the `START` compute, so the start lasts until a timer expiry due at once, queued behind the values already queued (as in §3.4). Until then a change of `preset` moves `count` by the difference, which keeps any edges counted before it arrived. This covers a block connected directly to `preset`. `reset` or `load` ends the start. After it, a change of `preset` acts only through `load`.
 - **Edges at the start**: the values of `up` and `down` in the `START` compute do not count as edges. A true value that arrives after it, from another block or a sensor, does.
-- **Keeping the count over a power cut** is not the counter's own business: a retaining block (plan task 86, not designed yet) is to take `count` and give the value it kept on its `powerup` output, connected to `preset`. Until it exists, a count starts from the fixed value on `preset`. The counter sends its count before `powerup` has reached it, so the retaining block must not let that first value replace the one it kept.
+- **Keeping the count** (decided 2026-12-25, plan task 86, not implemented yet; it replaces the retaining block and its `powerup` output assumed before): with `retain` true in the `START` compute and a kept value (`05-app-lifecycle-persistence.md` §2.4), `count` starts from the kept value, `preset` is not used and there is no start phase, so the first count sent is already right. `reset` and `load`, if true, win over the kept value. Without a kept value the start is as above. Every change of `count` while `retain` is true is kept.
 - **Fast pulses**: the counter sees only the changes the environment delivers. A pulse shorter than the input's sampling is lost before it reaches the graph.
-- `STOP` changes nothing, and the block itself keeps nothing over a stop.
+- `STOP` changes nothing. Without `retain`, nothing is kept over a stop.
 
 ### 3.14 `process/Latch` — set and reset by levels
 
@@ -350,10 +351,11 @@ Decided with the user 2026-12-24; implemented in plan task 83 (`src/blocktypes/c
 | `set` | input | bool | While true, sets `output` to true |
 | `reset` | input | bool | While true, sets `output` to false |
 | `set_wins` | input | bool | Which input wins while both are true: `set` if true, else `reset` |
+| `retain` | input | bool | While true, `output` is kept over a stop and a power cut (planned, task 86) |
 | `output` | output | bool | The held value |
 
 - With `set_wins` false, `output = !reset && (set || output)`: IEC's `RS`. With it true, `output = set || (!reset && output)`: IEC's `SR`. At rest `reset` wins, the safe side. A change of `set_wins` re-evaluates at once.
-- **Start**: evaluated from the levels with a held value of false, so a `set` already true at the start sets `output`. `STOP` changes nothing.
+- **Start**: evaluated from the levels with a held value of false, so a `set` already true at the start sets `output`. With `retain` true and a kept value (`05-app-lifecycle-persistence.md` §2.4), that value is the held value instead of false; the levels then act on it as always. `STOP` changes nothing.
 - **Both inputs falling at once**: changes arrive one at a time (§2). If one change upstream makes `set` and `reset` both false, the one that arrives last decides: with `reset` winning, `output` ends true if `reset` falls first. A PLC, reading both in one scan, would leave it false.
 
 ### 3.15 `timing/Pulse` — pulse of a fixed length

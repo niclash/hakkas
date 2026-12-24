@@ -25,6 +25,7 @@ Every key is optional; a missing key takes the default below, and a missing file
 | `time_zone` | `"UTC0"` | Local time for the calendar blocks, as a POSIX TZ string — e.g. `"CET-1CEST,M3.5.0,M10.5.0/3"` for Sweden — which encodes the daylight-saving rules without a time-zone database (`01-architecture-overview.md` §3.4, `03-block-types.md` §6.2). Everything else stays UTC. |
 | `environment.socket` | *(unset → no environment)* | POSIX: path of the Unix socket of the external environment program (a simulator) that hakkas connects to (`04-drivers.md` §0.1). Startup waits until the environment has described itself; it never waits for sensor values (`04-drivers.md` §0 rule 2). |
 | `environment.pictures` | *(unset → none)*; Zephyr: `/carrier/pictures` | Directory of the environment's own copies of its board pictures (`04-drivers.md` §1 "Pictures", plan task 77), served at `/environment/pictures/<name>` (§3). On Colibri the firmware fills it from the modules' EEPROMs at boot; on POSIX the environment program writes its copies there (the Colibri emulator's `--pictures`). |
+| `retain.max_write_interval_s` | `30` | The shortest time between two writes of the same retained value, 1–86400 (§2.4, planned, task 86). |
 | `log.level` | `"warn"` | `fine`, `info`, `warn`, or `error` (§4). |
 | `log.mirror` | `false` | Mirror log output to authenticated clients as `network:output`/`network:error` (§4). |
 | `auth.users_file` | POSIX: `<confdir>/users.json`; Zephyr: `/carrier/config/users.json` | Credential store (`02-wire-protocol.md` §2.2). |
@@ -193,6 +194,39 @@ This procedure is the PAL operation `pal_storage_write` (`01-architecture-overvi
 **Type files** (decided, plan task 21; `src/app/type_files.h`; installed by copying them into `types/` before startup, or from the frontend's *Upload…*, which sends each with `component:source`, `02-wire-protocol.md` §3.5, plan task 58): `types/<encoded name>.json` holds the type's authoring JSON in its canonical form (`03-block-types.md` §5.1), written atomically like every file; saving creates `types/` on demand. Registering a saved file again yields the same text. Loading is startup step 6 (§1.4). The model operations of the group commands (`02-wire-protocol.md` §3.4.2) pair with the files thus: a new type is saved under its name; a removed type's file is deleted (a missing file is fine, another failure is logged); a renamed type is saved under the new name and the old file deleted. Decided (plan task 21b): a save that fails refuses the group command as a whole and leaves the model as it was (`02-wire-protocol.md` §3.4.2); a failed deletion is logged and the command stands.
 
 **Deleting**: `runtime:delete_graph` removes the graph's file and its bindings file (a graph that was never persisted has none; any other failure to remove it is logged as an error, and the deletion stands — the file would load again at the next boot); removing a group removes its type file (`02-wire-protocol.md` §3.2, §3.4.2). Renaming a graph changes only its `name`, never its `id`, so the file name stays the same.
+
+### 2.4 Retained values
+
+Decided with the user 2026-12-25 (`00-README.md` question 17); plan task 86, not implemented yet.
+
+**For the block type.** A type whose state is worth keeping has a bool input `retain` (resting value false, so nothing is kept unless asked for): an ordinary input, since what affects behaviour is an input (`01-architecture-overview.md` §2.2), with no wire protocol change. One value per block, a number or a bool; strings are not kept.
+- In the `START` compute the context gives the kept value, or none. The block's first output is therefore already right, and no other block's start value can overwrite it.
+- While `retain` is true, compute hands each new value to the engine (`block_ctx_retain`). This only notes it in RAM; compute never waits for storage. When `retain` is false it drops the value.
+- `retain` is meant to be a fixed value. If another block feeds it, it is still false in the `START` compute, and the kept value is not used.
+
+**When it is written.** A value that changed is written at once if its last write is at least `retain.max_write_interval_s` ago, else when that time has passed, with its latest value; an unchanged value is not written. Values due together are written in one batch. Stopping a process, and shutting the engine down, writes its changed values without waiting for the interval. A power cut thus loses at most the changes of the last interval.
+
+**The area.** 32 KB = 512 rings of 64 bytes, each of 5 records of 12 bytes (the last 4 bytes unused):
+
+| Bytes | Content |
+|---|---|
+| 0–7 | the value: an f64, or 0/1 for a bool, little-endian |
+| 8 | sequence number, modulo 256 |
+| 9 | kind: 1 number, 2 bool |
+| 10–11 | CRC-16 of bytes 0–9 and the ring's number, little-endian |
+
+- A write replaces the ring's oldest record. Reading takes the newest record with a valid CRC (sequence numbers compared modulo 256), so a write cut short by a power cut leaves the previous value.
+- A record never crosses an EEPROM page (256 bytes), and its size is a multiple of 4 bytes, the group ST's EEPROMs are believed to wear in (to check, below).
+- **Wear**: a value that never stops changing rewrites each record every 5 × 30 s = 2.5 min. At ST's 4 million cycles at 25 °C that is 19 years, at 1.2 million (given for 85 °C for the automotive M24M01-A125) 5.7 years. To check against the datasheet of the part fitted.
+- **When all 512 are taken**, a further block is not kept, with a warning naming it.
+
+**Which block a ring belongs to** is in `<datadir>/retained.json`: per entry the process id, the block's name (for a block inside a composite instance, the path of names) and the ring. It is written with the process (`network:persist`), like bindings: a ring is assigned in RAM when a block first retains a value, and the file follows the saved process. A renamed block keeps its ring; the ring of a block that was deleted or no longer retains is freed at the save, and that of a deleted process at once. A ring is cleared before it is assigned, so a block never gets another's value.
+
+**The store** is handed to the runtime by the host, like the environment: the size of the area, a read (used at startup), a write that returns at once, and a wait for outstanding writes (used at shutdown). Without one, or if reading fails, processes run and nothing is kept, with a warning.
+- **Colibri** (the firmware, colibri-runtime): the last 32 KB (`0x18000`–`0x1FFFF`) of the carrier board's M24M01 EEPROM, whose module layout uses only the first 24 KB (`colibri-io-eeprom.h`). It is on the I/O slots' shared I2C bus, so a worker thread writes it. The values and `retained.json` are both on the carrier board, so they stay together when the MCU board is replaced.
+- **POSIX**: a 32 KB file `<datadir>/retained.bin`, written in place.
+
+**Not included**: a process's download and a backup do not contain kept values.
 
 ## 3. Web server
 
