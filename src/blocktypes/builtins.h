@@ -39,6 +39,10 @@ extern const size_t process_more_block_types_count;
 extern const BlockTypeDef select_block_types[];
 extern const size_t select_block_types_count;
 
+/* process/Counter, after process/MultiplexOut (blocktypes/counter.c). */
+extern const BlockTypeDef counter_block_types[];
+extern const size_t counter_block_types_count;
+
 /* timing/Interval, then timing/Days ... timing/Seconds (blocktypes/timing.c). */
 extern const BlockTypeDef timing_block_types[];
 extern const size_t timing_block_types_count;

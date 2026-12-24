@@ -220,6 +220,8 @@ static const struct {
 	{"process/MultiplexIn", "merge", "output = the input select chooses, 1-8"},
 	{"process/MultiplexOut", "alt_route",
 	 "input goes to the output select chooses, 1-8; the others are 0"},
+	/* blocktypes/counter.c; behavior: tests/test_counter.c. */
+	{"process/Counter", "pin", "count goes up 1 when up rises, down 1 when down rises"},
 };
 
 #define PROCESS_MORE_COUNT (sizeof(process_more) / sizeof(process_more[0]))

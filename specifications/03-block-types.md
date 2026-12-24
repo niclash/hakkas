@@ -6,6 +6,8 @@ Every port holds exactly one `Linkable` value: a string, a signed 64-bit integer
 
 Port descriptors carry `name`, `description`, `type` (`"bool"`/`"number"`/`"string"`), `default` (the value an input holds when nothing is wired to it — always `default_value(type)`), and `addressable` (reserved metadata).
 
+**Every port has a full description** (decided with the user 2026-12-24): what the port does, its unit, and what its special values mean, in text a user can act on without this specification. The editor shows it in a popup when the pointer is over the port (`06-frontend.md` §4.5). It is the `description` the engine already sends (`02-wire-protocol.md` §3.5), so the protocol does not change. The port tables below give the short form; the block type's descriptor has the full text.
+
 **Resting values** (decided with the user 2026-10-14): there are no per-port default values. An input fed by nothing holds its type's resting value — `0` for a number, `false` for a bool, `""` for a string (`default_value`, `01-architecture-overview.md` §2.1) — as an absent signal or voltage in electronics has a physical resting point, 0 V. Every built-in type is designed so that the resting value of each input is meaningful (e.g. "off", "no limit", "no sampling"); a test checks that every built-in input rests at it. The engine therefore sends no `default` in `component:component`, and the frontend shows the resting value (`06-frontend.md` §4.2). `timing/Interval` and `process/PID`, which had other defaults, were changed accordingly (§3.1, §6.1). Composite block types (§5) additionally carry a `target`/`source` reference into their inner block graph.
 
 ## 2. Execution model
@@ -83,6 +85,7 @@ Unless noted, the following are stateless, event-driven blocks (`compute_on_inpu
 | `process/SelectOut` | call_split | `input` goes to `out_true` or `out_false`; the other is `0` | stateless; see §3.11 |
 | `process/MultiplexIn` | merge | `output` = the input `select` chooses, 1–8 | stateless; see §3.11 |
 | `process/MultiplexOut` | alt_route | `input` goes to the output `select` chooses, 1–8; the others are `0` | stateless; see §3.11 |
+| `process/Counter` | pin | count goes up 1 when `up` rises, down 1 when `down` rises | scheduled, stateful; `reset`, `load`, `preset`, `target`; see §3.13 |
 | `timing/Interval` | timer | periodic pulse generator: PWM or edge generator | see §3.1 |
 | `timing/Days` | more_time | `out = in*86400000: days to milliseconds` | stateless; see §3.12 |
 | `timing/Hours` | more_time | `out = in*3600000: hours to milliseconds` | stateless; see §3.12 |
@@ -106,7 +109,7 @@ Unless noted, the following are stateless, event-driven blocks (`compute_on_inpu
 
 Values are plain numbers; there are no unit rules (`Metric` was dropped, `00-README.md` open question 9).
 
-The `timing/` family is expected to grow: `timing/Interval` covers periodic pulses, and other timing behaviors (one-shot/monostable, …) will be separate block types. The on-delay, the off-delay and the debounce are `process/Delay`'s modes (§3.4, decided with the user 2026-10-28), and `timing/Days` … `timing/Seconds` (§3.12) give its time, and `timing/Interval`'s, in units.
+The `timing/` family is expected to grow: `timing/Interval` covers periodic pulses, and other timing behaviors (one-shot/monostable, …) will be separate block types. The one-shot is `timing/Pulse` (§3.15). The on-delay, the off-delay and the debounce are `process/Delay`'s modes (§3.4, decided with the user 2026-10-28), and `timing/Days` … `timing/Seconds` (§3.12) give its time, and `timing/Interval`'s, in units.
 
 **`process/Deadband`** (decided, `00-README.md` open question 7): inputs `in` (number) and `threshold` (number, default `0`), output `out` (number). On every input change, `out` is set to `in` only if `|in − out| >= threshold` (or on a NaN transition, or the first value after `start`); otherwise `out` keeps its value. It is the graph-visible way to filter a signal more (or less) than the engine-wide change threshold; its type default change threshold is `0`, so the engine adds no filtering of its own on its output. A `relative` (bool) input for percentage deadbands may be added later if needed.
 
@@ -309,6 +312,63 @@ Decided with the user 2026-10-28 (`src/blocktypes/timing.c`). Each converts a ti
 
 - Any number converts, fractions and negatives included (`1.5` hours is 5 400 000); NaN and ±Infinity stay so. Rounding is the receiving block's (whole milliseconds in `process/Delay`).
 - The type default change threshold is `0`: a converter passes every change, so the receiving block alone decides what a change of its time does.
+
+### 3.13 `process/Counter` — up/down counter
+
+Decided with the user 2026-12-24; implemented in plan task 82 (`src/blocktypes/counter.c`). Counts rising edges: IEC 61131-3's `CTU`, `CTD` and `CTUD` in one type. Stateful (the count, the last `up`, `down` and `preset`, whether the start is over), `compute_on_input`, `TIMER_SCHEDULED` (for the start only, below), type default change threshold `0`, so that every count propagates whatever the engine-wide threshold is. Registered after `process/MultiplexOut`.
+
+| Port | Direction | Type | Description |
+|---|---|---|---|
+| `up` | input | bool | Its rising edge adds 1 |
+| `down` | input | bool | Its rising edge subtracts 1 |
+| `reset` | input | bool | While true, `count` is 0 and nothing is counted |
+| `load` | input | bool | While true, `count` is `preset` and nothing is counted |
+| `preset` | input | number | The value `count` starts from, and the one `load` sets |
+| `target` | input | number | The count at which `reached` becomes true (`<= 0`: no target) |
+| `count` | output | number | The count |
+| `reached` | output | bool | true while `target > 0` and `count >= target` (IEC `Q`, `QU`) |
+| `empty` | output | bool | true while `count <= 0` (IEC `QD`) |
+
+- **`preset` and `target` are two inputs**, where IEC has one (`PV`): `preset` carries the value kept over a power cut (below), which says nothing about where `reached` should switch.
+- **Order**: `reset` wins over `load`, which wins over counting. Both act on their level, as in IEC. Edges that arrive while either is true are recorded but not counted, so an `up` still true when `reset` goes false does not count.
+- **Whole numbers**: `preset` and `target` are rounded (C `round`) and held within ±2^53; NaN and ±Infinity count as `0`. `count` may go below zero, and stops at ±2^53.
+- **No target**: a `target` of `0`, its resting value (§1), leaves `reached` false, where IEC's `Q` would be true (`0 >= 0`). Decided.
+- **Start**: `count` starts from `preset` (or `0` while `reset` is true). A `preset` sent by another block at the start arrives after the `START` compute, so the start lasts until a timer expiry due at once, queued behind the values already queued (as in §3.4). Until then a change of `preset` moves `count` by the difference, which keeps any edges counted before it arrived. This covers a block connected directly to `preset`. `reset` or `load` ends the start. After it, a change of `preset` acts only through `load`.
+- **Edges at the start**: the values of `up` and `down` in the `START` compute do not count as edges. A true value that arrives after it, from another block or a sensor, does.
+- **Keeping the count over a power cut** is not the counter's own business: a retaining block (plan task 86, not designed yet) is to take `count` and give the value it kept on its `powerup` output, connected to `preset`. Until it exists, a count starts from the fixed value on `preset`. The counter sends its count before `powerup` has reached it, so the retaining block must not let that first value replace the one it kept.
+- **Fast pulses**: the counter sees only the changes the environment delivers. A pulse shorter than the input's sampling is lost before it reaches the graph.
+- `STOP` changes nothing, and the block itself keeps nothing over a stop.
+
+### 3.14 `process/Latch` — set and reset by levels
+
+Decided with the user 2026-12-24; **not implemented yet** (plan task 83; it joins the table above then). IEC 61131-3's `SR` and `RS`: holds `output` between `set` and `reset`. It acts on levels, where `process/Trigger` (§3.5) acts on edges only. Stateful (the held value), `compute_on_input`, `TIMER_NONE`. Registered after `process/Counter`.
+
+| Port | Direction | Type | Description |
+|---|---|---|---|
+| `set` | input | bool | While true, sets `output` to true |
+| `reset` | input | bool | While true, sets `output` to false |
+| `set_wins` | input | bool | Which input wins while both are true: `set` if true, else `reset` |
+| `output` | output | bool | The held value |
+
+- With `set_wins` false, `output = !reset && (set || output)`: IEC's `RS`. With it true, `output = set || (!reset && output)`: IEC's `SR`. At rest `reset` wins, the safe side. A change of `set_wins` re-evaluates at once.
+- **Start**: evaluated from the levels with a held value of false, so a `set` already true at the start sets `output`. `STOP` changes nothing.
+- **Both inputs falling at once**: changes arrive one at a time (§2). If one change upstream makes `set` and `reset` both false, the one that arrives last decides: with `reset` winning, `output` ends true if `reset` falls first. A PLC, reading both in one scan, would leave it false.
+
+### 3.15 `timing/Pulse` — pulse of a fixed length
+
+Decided with the user 2026-12-24; **not implemented yet** (plan task 84; it joins the table above then). IEC 61131-3's `TP`: a rising edge of `input` makes `output` true for `ms` milliseconds, however long `input` stays true. Stateful (the last `input`, the engine time of the edge, whether a pulse is pending or running), `compute_on_input`, `TIMER_SCHEDULED`. Registered after `timing/Seconds`.
+
+| Port | Direction | Type | Description |
+|---|---|---|---|
+| `input` | input | bool | Its rising edge starts a pulse |
+| `ms` | input | number | The length of the pulse in milliseconds (`<= 0`: no pulse) |
+| `output` | output | bool | true during the pulse |
+
+- **Not retriggerable**, as in IEC: edges during a pulse are ignored, and the next pulse needs a new rising edge after the end. For a time that starts over with each press, `process/Delay` in `mode` 2 already serves.
+- **`ms`** is rounded and limited as `process/Delay`'s `milliseconds` (§3.4). A change during a pulse applies to it, counted from the edge. A pulse that is then already over, or a length changed to `<= 0`, ends at a timer expiry in the same engine millisecond.
+- **An edge while `ms <= 0`** leaves `output` false and stays pending until a timer expiry in the same engine millisecond. A positive length that arrives before it starts the pulse, so `10 → Seconds → ms` works also at the start, for the reason given in §3.4. Otherwise the edge is dropped.
+- **Start**: `output` is false, and the value of `input` at the start does not count as an edge. A true value arriving after the `START` compute does. `STOP` changes nothing, and nothing survives a stop.
+- **Late timers**: a pulse may end late, never early.
 
 ## 4. The environment's inputs and outputs — no IO block types
 

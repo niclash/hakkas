@@ -20,7 +20,7 @@ const FAMILIES = {
     math: ["Math", "Arithmetic on numbers. Every input and output is a number."],
     compare: ["Compare", "Comparisons of two numbers, giving a bool."],
     logic: ["Logic", "Boolean logic. Every input and output is a bool; a number input is true when it is not 0."],
-    process: ["Process", "The control engineer's blocks: filters, curves, limits, delays, regulators, alarms and selectors."],
+    process: ["Process", "The control engineer's blocks: filters, curves, limits, delays, regulators, alarms, selectors and a counter."],
     timing: ["Timing", "Pulses, times in units, and the calendar. The calendar blocks use the controller's local time (Section 16.2, `time_zone`) and wake exactly when their output may change."],
 };
 
@@ -50,6 +50,7 @@ const NOTES = {
     "process/SelectOut": "`input` goes to `out_true` or `out_false`; the other output is 0, so nothing downstream keeps a stale value.",
     "process/MultiplexIn": "`select` is rounded; 1–8 chooses that input, anything else (0 when unfed) none, giving 0. IEC 61131-3's `MUX`, counting from 1.",
     "process/MultiplexOut": "`select` 1–8 sends `input` to that output; every other output is 0.",
+    "process/Counter": "Counts rising edges of `up` and `down`. `count` starts from `preset`; after the start, `preset` acts only while `load` is true. `reset` wins over `load`, and nothing is counted while either is true. Without a `target`, `reached` stays false. To count down from a number, set it as `preset` and use `empty`. The count is not kept over a stop or a power cut. An input that turns true just after the start, as a closed contact does when its first value arrives, is counted. IEC 61131-3's `CTU`, `CTD` and `CTUD`, with `PV` split into `preset` and `target`.",
     "timing/Days": "Converts days to the milliseconds that `process/Delay` and `timing/Interval` take: `2 → Days → Delay`. Fractions work.",
     "timing/Hours": "Converts hours to milliseconds: `3 → Hours → Delay`. Fractions work: 1.5 is an hour and a half.",
     "timing/Minutes": "Converts minutes to milliseconds: `10 → Minutes → Delay`. Fractions work.",

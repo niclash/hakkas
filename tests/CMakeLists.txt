@@ -30,6 +30,7 @@ hakkas_add_test(test_pid)
 hakkas_add_test(test_process_more)
 # The selecting types of plan Phase 13 (math/Min and math/Max, 03 §3.10).
 hakkas_add_test(test_selecting)
+hakkas_add_test(test_counter)
 # Compares with glibc's localtime_r under TZ (setenv, tzset, tm_gmtoff).
 hakkas_add_test(test_tz)
 target_compile_definitions(test_tz PRIVATE _GNU_SOURCE)

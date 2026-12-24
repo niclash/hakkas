@@ -234,7 +234,7 @@ out = NOT in (boolean)
 
 ## Process
 
-The control engineer's blocks: filters, curves, limits, delays, regulators, alarms and selectors.
+The control engineer's blocks: filters, curves, limits, delays, regulators, alarms, selectors and a counter.
 
 ### `process/Linear`
 
@@ -504,6 +504,24 @@ input goes to the output select chooses, 1-8; the others are 0 (03 §3.11)
 | `out8` | out | number | input while select is 8, else 0 |
 
 `select` 1–8 sends `input` to that output; every other output is 0.
+
+### `process/Counter`
+
+count goes up 1 when up rises, down 1 when down rises (03 §3.13)
+
+| Port | | Type | Description |
+|---|---|---|---|
+| `up` | in | bool | Adds 1 to count each time it goes from false to true |
+| `down` | in | bool | Subtracts 1 from count each time it goes from false to true |
+| `reset` | in | bool | While true, count is held at 0 and nothing is counted; wins over load |
+| `load` | in | bool | While true, count is held at preset and nothing is counted |
+| `preset` | in | number | The value count starts from when the process starts, e.g. one retained over a power cut, and the value load sets. Rounded to a whole number. Later changes act only through load |
+| `target` | in | number | The count at which reached becomes true. Rounded to a whole number; 0 or less: no target, reached stays false |
+| `count` | out | number | The current count, a whole number; it may go below 0 |
+| `reached` | out | bool | true while there is a target and count is at or above it |
+| `empty` | out | bool | true while count is 0 or less |
+
+Counts rising edges of `up` and `down`. `count` starts from `preset`; after the start, `preset` acts only while `load` is true. `reset` wins over `load`, and nothing is counted while either is true. Without a `target`, `reached` stays false. To count down from a number, set it as `preset` and use `empty`. The count is not kept over a stop or a power cut. An input that turns true just after the start, as a closed contact does when its first value arrives, is counted. IEC 61131-3's `CTU`, `CTD` and `CTUD`, with `PV` split into `preset` and `target`.
 
 ## Timing
 

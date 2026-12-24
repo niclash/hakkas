@@ -1166,6 +1166,22 @@ to the user first, one at a time.
   the outputs not chosen are 0; a number selector outside 1–8 chooses none (0), a fractional
   one is rounded to the nearest whole number; the choices are numbered 1–8.
 
+## Phase 14 — Blocks known from IEC 61131-3 (decided with the user 2026-12-24)
+
+What the IEC 61131-3 library has and hakkas lacked, most needed first.
+
+- [x] **82. `process/Counter`** (done 2026-12-24, 03 §3.13, `src/blocktypes/counter.c`, tested in
+  `tests/test_counter.c`). Decided: `target` 0 is no target; the count's start value comes on
+  `preset`, to be fed by a retaining block's `powerup`. Found while building it: `preset` could
+  then not also be the value `reached` compares with, as IEC's `PV` is, so `target` was added.
+- [ ] **83. `process/Latch`** (03 §3.14).
+- [ ] **84. `timing/Pulse`** (03 §3.15); its length is on `ms`.
+- [ ] **85. Port descriptions in a popup** (06 §4.5): hovering over a port in the editor shows its
+  name, type and full description. Includes going through every built-in type's port
+  descriptions and completing the short ones (03 §1).
+- [ ] **86. A retaining block** (`00-README.md` open question 17): keeps a value over a stop or a
+  power cut and gives it on `powerup`. To be designed with the user.
+
 ## Section X — Examples (requested 2026-10-27, being designed)
 
 Worked examples in `examples/`, each a set of process files (06 §4.16) with its bindings for the
