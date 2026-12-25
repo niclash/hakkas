@@ -8,6 +8,9 @@
  * process/Latch: output held between set and reset, which act on their levels,
  * IEC 61131-3's RS and (set_wins) SR.
  *
+ * Both keep their value over a stop and a power cut while retain is true
+ * (05 §2.4).
+ *
  * As in blocktypes/process_more.c, inputs are read with the 01 §2.1
  * converters and every compute but STOP's sets the outputs.
  */
@@ -27,7 +30,8 @@
 /* The largest count either way: 2^53, up to which a double counts exactly. */
 #define COUNT_MAX 9007199254740992.0
 
-enum { COUNTER_UP, COUNTER_DOWN, COUNTER_RESET, COUNTER_LOAD, COUNTER_PRESET, COUNTER_TARGET };
+enum { COUNTER_UP, COUNTER_DOWN, COUNTER_RESET, COUNTER_LOAD, COUNTER_PRESET, COUNTER_TARGET,
+       COUNTER_RETAIN };
 enum { COUNTER_COUNT, COUNTER_REACHED, COUNTER_EMPTY };
 
 static const PortDescriptor counter_inputs[] = {
@@ -35,11 +39,13 @@ static const PortDescriptor counter_inputs[] = {
 	BOOL("down", "Subtracts 1 from count each time it goes from false to true"),
 	BOOL("reset", "While true, count is held at 0 and nothing is counted; wins over load"),
 	BOOL("load", "While true, count is held at preset and nothing is counted"),
-	NUMBER("preset", "The value count starts from when the process starts, e.g. one retained "
-			 "over a power cut, and the value load sets. Rounded to a whole number. "
-			 "Later changes act only through load"),
+	NUMBER("preset", "The value count starts from when the process starts, unless retain kept "
+			 "one, and the value load sets. Rounded to a whole number. Later changes "
+			 "act only through load"),
 	NUMBER("target", "The count at which reached becomes true. Rounded to a whole number; "
 			 "0 or less: no target, reached stays false"),
+	BOOL("retain", "While true, count is kept over a stop and a power cut, and the next start "
+		       "goes on from it. Give it a fixed value"),
 };
 
 static const PortDescriptor counter_outputs[] = {
@@ -75,6 +81,8 @@ static double whole(const Linkable *v)
  * the values already queued (as timing/Delay's, 03 §3.4). Until then a change
  * of preset moves count by the difference: edges counted before it arrived are
  * kept. reset or load ends the start, since they say what count is.
+ *
+ * With a kept count there is no such start: count goes on from it.
  */
 static int64_t counter(BlockCtx *ctx)
 {
@@ -86,9 +94,12 @@ static int64_t counter(BlockCtx *ctx)
 	double preset = whole(&ctx->inputs[COUNTER_PRESET]);
 	double target = whole(&ctx->inputs[COUNTER_TARGET]);
 
+	bool retain = linkable_to_bool(&ctx->inputs[COUNTER_RETAIN]);
+
 	if (ctx->reason == REASON_START) {
-		d->count = preset;
-		d->starting = true;
+		bool kept = retain && ctx->kept != NULL && ctx->kept->type == LINKABLE_F64;
+		d->count = kept ? whole(ctx->kept) : preset;
+		d->starting = !kept;
 	} else {
 		if (ctx->reason == REASON_TIMER)
 			d->starting = false;
@@ -110,6 +121,10 @@ static int64_t counter(BlockCtx *ctx)
 	d->up = up;
 	d->down = down;
 	d->preset = preset;
+	if (retain)
+		block_ctx_retain(ctx, linkable_from_f64(d->count));
+	else
+		block_ctx_retain_none(ctx);
 
 	block_ctx_set_output(ctx, COUNTER_COUNT, linkable_from_f64(d->count));
 	block_ctx_set_output(ctx, COUNTER_REACHED,
@@ -120,28 +135,39 @@ static int64_t counter(BlockCtx *ctx)
 
 /* ---- process/Latch (03 §3.14) ----------------------------------------------- */
 
-enum { LATCH_SET, LATCH_RESET, LATCH_SET_WINS };
+enum { LATCH_SET, LATCH_RESET, LATCH_SET_WINS, LATCH_RETAIN };
 
 static const PortDescriptor latch_inputs[] = {
 	BOOL("set", "While true, sets output to true"),
 	BOOL("reset", "While true, sets output to false"),
 	BOOL("set_wins", "Which input wins while both are true: set when true, else reset"),
+	BOOL("retain", "While true, output is kept over a stop and a power cut, and the next start "
+		       "goes on from it. Give it a fixed value"),
 };
 
 static const PortDescriptor latch_outputs[] = {
 	BOOL("output", "true once set, until reset; kept while both inputs are false"),
 };
 
-/* The held value is the output itself; it starts false. */
+/* The held value is the output itself; it starts as the kept one, else false. */
 static int64_t latch(BlockCtx *ctx)
 {
 	if (ctx->reason == REASON_STOP)
 		return 0;
 	bool set = linkable_to_bool(&ctx->inputs[LATCH_SET]);
 	bool reset = linkable_to_bool(&ctx->inputs[LATCH_RESET]);
-	bool held = ctx->reason != REASON_START && linkable_to_bool(&ctx->outputs[0]);
+	bool retain = linkable_to_bool(&ctx->inputs[LATCH_RETAIN]);
+	bool held;
+	if (ctx->reason == REASON_START)
+		held = retain && ctx->kept != NULL && linkable_to_bool(ctx->kept);
+	else
+		held = linkable_to_bool(&ctx->outputs[0]);
 	bool out = linkable_to_bool(&ctx->inputs[LATCH_SET_WINS]) ? set || (held && !reset)
 								  : !reset && (set || held);
+	if (retain)
+		block_ctx_retain(ctx, linkable_from_bool(out));
+	else
+		block_ctx_retain_none(ctx);
 	block_ctx_set_output(ctx, 0, linkable_from_bool(out));
 	return 0;
 }

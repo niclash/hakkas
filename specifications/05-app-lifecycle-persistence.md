@@ -199,7 +199,7 @@ This procedure is the PAL operation `pal_storage_write` (`01-architecture-overvi
 
 ### 2.4 Retained values
 
-Decided with the user 2026-12-25 (`00-README.md` question 17); plan task 86. The core and the POSIX store are implemented (86a); no built-in block type uses them yet (86b), and the Colibri store is to be written (86c).
+Decided with the user 2026-12-25 (`00-README.md` question 17); plan task 86. Implemented: the core and the POSIX store (86a), `retain` on `process/Counter` and `process/Latch` (86b), and the Colibri store (86c), which is not tested on a device yet.
 
 **For the block type.** A type whose state is worth keeping has a bool input `retain` (resting value false, so nothing is kept unless asked for): an ordinary input, since what affects behaviour is an input (`01-architecture-overview.md` §2.2), with no wire protocol change. One value per block, a number or a bool; strings are not kept.
 - In the `START` compute the context gives the kept value, or none. The block's first output is therefore already right, and no other block's start value can overwrite it.
@@ -239,6 +239,7 @@ Implementation decisions (plan task 86a; `src/graphs/retain.h`, `src/app/retaine
 - **A failed write** is logged as an error and tried again after the interval. A block that gets no ring is warned about once per start of the block.
 - **The writer** runs in the engine loop after the queue is drained, and the time of the next due write bounds the loop's wait (`01-architecture-overview.md` §3.2.1).
 - **POSIX**: a write goes to the page cache and is started towards the disk at once (`sync_file_range`); only a flush waits for it (`fdatasync`). If the file cannot be opened, hakkas runs without it, with a warning.
+- **Colibri** (colibri-runtime, `src/hakkas/retain-store.c`): the engine puts its writes in a queue that holds one record of all 512 values, and a thread with a priority below the engine's writes them in order; 512 records take about 2.5 s at 5 ms each. The engine waits only if the queue is full, which only a save of many newly retaining blocks can cause. A write that fails three times is lost, with a message on the console, and makes the next flush fail; the value is written again when it changes.
 - **Startup and shutdown** (§1.4): the values are read in step 2, once the runtime exists and before any process is loaded; the changed ones are written after the loop has ended and before the graphs are destroyed.
 
 ## 3. Web server

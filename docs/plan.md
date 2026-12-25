@@ -1185,10 +1185,12 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   a `retain` input on the block types that have a state to keep). In steps:
   - [x] 86a. (done 2026-12-25) The core: rings, throttled writer, `retained.json`, the compute context's kept value
     and `block_ctx_retain`, `retain.max_write_interval_s`; the POSIX store; tests incl. a write
-    cut short (`tests/test_retain.c`, `tests/test_engine.c`). No built-in type uses it yet.
-  - [ ] 86b. `retain` on `process/Counter` and `process/Latch` (03 §3.13, §3.14), the manual.
-  - [ ] 86c. The Colibri store in colibri-runtime (the carrier's EEPROM, `0x18000`–`0x1FFFF`),
-    tested on a device with real power cuts.
+    cut short (`tests/test_retain.c`, `tests/test_engine.c`).
+  - [x] 86b. (done 2026-12-25) `retain` on `process/Counter` and `process/Latch` (03 §3.13, §3.14), the manual.
+  - [ ] 86c. The Colibri store in colibri-runtime (the carrier's EEPROM, `0x18000`–`0x1FFFF`).
+    Written 2026-12-25 (`src/hakkas/retain-store.c`), builds for MCU2, MCU6 and MCU7, tested on
+    native_sim's simulated EEPROM (`tests/retain-store/`). **Left**: a test on a device with
+    real power cuts.
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

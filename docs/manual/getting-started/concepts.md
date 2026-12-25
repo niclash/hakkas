@@ -140,9 +140,10 @@ This has a few consequences worth knowing from the start:
   controller's storage.
 - **Several people can work at once.** Each sees the others' changes as they happen. Undo in your
   browser undoes your own changes, and skips one that someone else has changed since.
-- **No state survives a stop.** A process that is started — by you, or by the controller after a
+- **State survives a stop only where you ask for it.** A process that is started — by you, or by the controller after a
   power cut — starts its blocks afresh: a timer starts over, a regulator's integral starts from
-  its manual value. Design for that: Section 14.7 shows how.
+  its manual value. Only a counter or a latch with `retain` set goes on from where it was. Design for
+  that: Section 14.7 shows how.
 
 ## 2.8 Coming from IEC 61131-3
 
@@ -163,6 +164,6 @@ more detail.
 | Execution order of networks | The order in which changes arrive |
 | Online change | Every edit: the editor is always online |
 | Compile and download | No counterpart |
-| `RETAIN` variables | No counterpart: blocks start afresh |
+| `RETAIN` variables | The `retain` input of a counter or a latch; other blocks start afresh |
 | Global variables between programs | Links between processes' ports (Chapter 11) |
 | Structured Text, Ladder Diagram, Instruction List, SFC | Not available: hakkas programs are diagrams |

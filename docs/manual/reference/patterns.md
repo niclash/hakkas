@@ -173,8 +173,9 @@ after a power cut, starts **afresh**:
   values travel as usual.
 - **Sensors deliver a moment later.** Until then, a bound input holds its resting value: 0 °C for
   a temperature.
-- **Nothing is remembered**: timers start from zero, integrals from their manual values, latches
-  and alarms from off. There are no retained variables.
+- **Only what you ask for is remembered**: timers start from zero, integrals from their manual
+  values, latches and alarms from off. The exceptions are a `process/Counter` and a
+  `process/Latch` with `retain` set to true (below).
 
 Patterns for it:
 
@@ -196,13 +197,24 @@ Patterns for it:
 - **Stopping keeps the outputs.** A stopped process does not switch its actuators off. If an
   actuator must be off during maintenance, switch it off from within the process, for example
   with a maintenance switch on the operator's panel, and then stop.
-- **Remembering across restarts** is not possible yet. A value that must survive, such as a
-  counter or a setpoint changed by an operator, belongs in a fixed value that is saved with the
-  process.
+- **Remembering across restarts**: set `retain` to true on a `process/Counter` or a
+  `process/Latch`. The next start goes on from its last value, whether the process was stopped or
+  the power was cut.
+  - **Save the process** once `retain` is set. Until then the value survives a stop, but not a
+    power cut.
+  - **A power cut can lose the last changes**: each value is stored at most once every 30 seconds
+    (`retain.max_write_interval_s`, Section 16.2), to spare the memory. Stopping the process
+    stores it at once.
+  - **Give `retain` a fixed value**, not a connection: at the start, a value from another block
+    arrives too late.
+  - A controller keeps up to 512 values. A block beyond that starts afresh, and the log names it.
+  - A downloaded process and a backup do not contain the kept values.
+- **A setpoint changed by an operator** belongs in a fixed value that is saved with the process.
 
 ::: tip Coming from IEC 61131-3
-There is no warm start and no `RETAIN`: every start is a cold start. Design the process so that a
-cold start is safe, which the resting values make the natural case.
+`RETAIN` is an input of the block that has the state, not a property of a variable. All else starts
+cold at every start. Design the process so that a cold start is safe, which the resting values make
+the natural case.
 :::
 
 ## 14.8 Ordering in feedback loops

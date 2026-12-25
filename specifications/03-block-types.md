@@ -327,7 +327,7 @@ Decided with the user 2026-12-24; implemented in plan task 82 (`src/blocktypes/c
 | `load` | input | bool | While true, `count` is `preset` and nothing is counted |
 | `preset` | input | number | The value `count` starts from, and the one `load` sets |
 | `target` | input | number | The count at which `reached` becomes true (`<= 0`: no target) |
-| `retain` | input | bool | While true, `count` is kept over a stop and a power cut (planned, task 86) |
+| `retain` | input | bool | While true, `count` is kept over a stop and a power cut |
 | `count` | output | number | The count |
 | `reached` | output | bool | true while `target > 0` and `count >= target` (IEC `Q`, `QU`) |
 | `empty` | output | bool | true while `count <= 0` (IEC `QD`) |
@@ -338,7 +338,7 @@ Decided with the user 2026-12-24; implemented in plan task 82 (`src/blocktypes/c
 - **No target**: a `target` of `0`, its resting value (§1), leaves `reached` false, where IEC's `Q` would be true (`0 >= 0`). Decided.
 - **Start**: `count` starts from `preset` (or `0` while `reset` is true). A `preset` sent by another block at the start arrives after the `START` compute, so the start lasts until a timer expiry due at once, queued behind the values already queued (as in §3.4). Until then a change of `preset` moves `count` by the difference, which keeps any edges counted before it arrived. This covers a block connected directly to `preset`. `reset` or `load` ends the start. After it, a change of `preset` acts only through `load`.
 - **Edges at the start**: the values of `up` and `down` in the `START` compute do not count as edges. A true value that arrives after it, from another block or a sensor, does.
-- **Keeping the count** (decided 2026-12-25, plan task 86, not implemented yet; it replaces the retaining block and its `powerup` output assumed before): with `retain` true in the `START` compute and a kept value (`05-app-lifecycle-persistence.md` §2.4), `count` starts from the kept value, `preset` is not used and there is no start phase, so the first count sent is already right. `reset` and `load`, if true, win over the kept value. Without a kept value the start is as above. Every change of `count` while `retain` is true is kept.
+- **Keeping the count** (decided 2026-12-25, plan task 86; it replaces the retaining block and its `powerup` output assumed before): with `retain` true in the `START` compute and a kept value (`05-app-lifecycle-persistence.md` §2.4), `count` starts from the kept value, `preset` is not used and there is no start phase, so the first count sent is already right. `reset` and `load`, if true, win over the kept value. Without a kept value the start is as above. Every change of `count` while `retain` is true is kept.
 - **Fast pulses**: the counter sees only the changes the environment delivers. A pulse shorter than the input's sampling is lost before it reaches the graph.
 - `STOP` changes nothing. Without `retain`, nothing is kept over a stop.
 
@@ -351,7 +351,7 @@ Decided with the user 2026-12-24; implemented in plan task 83 (`src/blocktypes/c
 | `set` | input | bool | While true, sets `output` to true |
 | `reset` | input | bool | While true, sets `output` to false |
 | `set_wins` | input | bool | Which input wins while both are true: `set` if true, else `reset` |
-| `retain` | input | bool | While true, `output` is kept over a stop and a power cut (planned, task 86) |
+| `retain` | input | bool | While true, `output` is kept over a stop and a power cut |
 | `output` | output | bool | The held value |
 
 - With `set_wins` false, `output = !reset && (set || output)`: IEC's `RS`. With it true, `output = set || (!reset && output)`: IEC's `SR`. At rest `reset` wins, the safe side. A change of `set_wins` re-evaluates at once.

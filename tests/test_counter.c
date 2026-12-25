@@ -102,13 +102,14 @@ static bool flag(uint32_t i)
 
 static void test_ports(void)
 {
-	static const char *const ins[] = {"up", "down", "reset", "load", "preset", "target"};
+	static const char *const ins[] = {"up", "down", "reset", "load",
+					 "preset", "target", "retain"};
 	static const char *const outs[] = {"count", "reached", "empty"};
 	const BlockTypeDef *t = block_types_get("process/Counter");
-	CHECK(t != NULL && t->input_count == 6 && t->output_count == 3);
-	for (uint32_t i = 0; i < 6; i++) {
+	CHECK(t != NULL && t->input_count == 7 && t->output_count == 3);
+	for (uint32_t i = 0; i < 7; i++) {
 		CHECK_STREQ(t->inputs[i].name, ins[i]);
-		CHECK_STREQ(t->inputs[i].type, i < 4 ? "bool" : "number");
+		CHECK_STREQ(t->inputs[i].type, i == 4 || i == 5 ? "number" : "bool");
 	}
 	for (uint32_t i = 0; i < 3; i++) {
 		CHECK_STREQ(t->outputs[i].name, outs[i]);
@@ -242,7 +243,7 @@ static void test_start(void)
 	teardown();
 }
 
-/* A preset from another block, as a retaining block's, whichever of the two
+/* A preset from another block, whichever of the two
  * was created (so starts) first. */
 static void test_preset_from_block(void)
 {

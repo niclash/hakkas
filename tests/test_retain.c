@@ -683,6 +683,90 @@ static void test_failures_are_survived(void)
 	runtime_deinit(&rt);
 }
 
+static bool out_flag(const char *graph, const char *block, uint32_t i)
+{
+	return linkable_to_bool(block_output_value(graph_find_block(graphs_find(&gs, graph), block),
+						   i));
+}
+
+static void on(const char *block, const char *port, double v)
+{
+	initial("p", block, port, linkable_from_f64(v));
+}
+
+static void edge_up(void)
+{
+	on("c", "up", 1);
+	on("c", "up", 0);
+}
+
+/* The engine loop's timers and drain: the counter's start is over. */
+static void fire(void)
+{
+	runtime_fire_timers(&rt, rt.now_ms);
+	runtime_drain(&rt, 1000);
+}
+
+/* process/Counter (03 §3.13) and process/Latch (03 §3.14) with retain. */
+static void test_counter_and_latch(void)
+{
+	setup("types");
+	new_graph("p");
+	add("p", "c", "process/Counter");
+	add("p", "l", "process/Latch");
+	on("c", "preset", 100);
+	on("c", "target", 103);
+	on("c", "retain", 1);
+	on("l", "retain", 1);
+	start("p");
+	fire();
+	CHECK(out("p", "c") == 100 && !out_flag("p", "l", 0)); /* nothing kept yet */
+	for (int i = 0; i < 3; i++)
+		edge_up();
+	on("l", "set", 1);
+	on("l", "set", 0);
+	save("p");
+	power_cycle();
+	load("p");
+	start("p");
+	/* The first outputs are right, and preset plays no part, now or
+	 * when it changes just after the start. */
+	CHECK(out("p", "c") == 103 && out_flag("p", "c", 1) && out_flag("p", "l", 0));
+	on("c", "preset", 200);
+	CHECK(out("p", "c") == 103);
+	fire();
+	edge_up();
+	CHECK(out("p", "c") == 104);
+
+	/* Over a stop. The levels win over the kept values. */
+	stop("p");
+	start("p");
+	CHECK(out("p", "c") == 104 && out_flag("p", "l", 0));
+	stop("p");
+	on("c", "load", 1);
+	on("l", "reset", 1);
+	start("p");
+	CHECK(out("p", "c") == 200 && !out_flag("p", "l", 0));
+	on("c", "reset", 1);
+	on("c", "load", 0);
+	on("c", "reset", 0);
+	on("l", "reset", 0);
+	stop("p");
+	start("p");
+	CHECK(out("p", "c") == 0 && !out_flag("p", "l", 0)); /* a kept 0 is no missing one */
+
+	/* Without retain: preset, and false. */
+	edge_up();
+	on("l", "set", 1);
+	on("l", "set", 0);
+	on("c", "retain", 0);
+	on("l", "retain", 0);
+	stop("p");
+	start("p");
+	CHECK(out("p", "c") == 200 && !out_flag("p", "l", 0));
+	power_cut();
+}
+
 /* All 512, each its own place. */
 static void test_full(void)
 {
@@ -745,6 +829,7 @@ int main(void)
 	CHECK(log_add_sink(sink, NULL));
 	if (mkdtemp(root) == NULL)
 		return 1;
+	CHECK(block_types_register_builtins() == BLOCK_TYPES_OK);
 	CHECK(block_types_register(&keep_type) == BLOCK_TYPES_OK);
 	CHECK(block_types_register(&keep_bool_type) == BLOCK_TYPES_OK);
 	RUN(test_keeps);
@@ -754,6 +839,7 @@ int main(void)
 	RUN(test_map);
 	RUN(test_composites);
 	RUN(test_failures_are_survived);
+	RUN(test_counter_and_latch);
 	RUN(test_full);
 	RUN(test_posix_store);
 	nftw(root, remove_entry, 16, FTW_DEPTH | FTW_PHYS);

@@ -685,7 +685,8 @@ static void test_trigger(void)
 
 static void test_latch(void)
 {
-	static const char *const ins[] = {"set:bool", "reset:bool", "set_wins:bool"};
+	static const char *const ins[] = {"set:bool", "reset:bool", "set_wins:bool",
+					 "retain:bool"};
 	static const char *const outs[] = {"output:bool"};
 	CHECK_PORTS("process/Latch", ins, outs);
 
