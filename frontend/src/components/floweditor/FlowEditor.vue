@@ -8,7 +8,7 @@ import Inspector from "@/components/Inspector.vue";
 import EnvironmentPanel from "@/components/EnvironmentPanel.vue";
 import MapView from "@/components/map/MapView.vue";
 import {mapOpen} from "@/components/map/map";
-import {can, vueModel} from "@/components/model";
+import {can, openGraph, vueModel} from "@/components/model";
 import {editor as reteEditor} from "@/components/floweditor/viewmodel/default";
 import {RuntimeEvent} from "@/components/protocols/runtime";
 
@@ -26,7 +26,7 @@ const props = defineProps({
 const openProcess = (processId: string) => {
   console.log("openProcess(" + processId + ");");
   mapOpen.value = false;
-  vueModel.connection.value?.proto.graph.request_connect(processId);
+  openGraph(vueModel.connection.value, processId);
 }
 
 // A block picked in the palette goes in the middle of the view (06 §4.5).

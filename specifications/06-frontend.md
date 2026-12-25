@@ -29,6 +29,7 @@ The web server serves `webdir` (`05-app-lifecycle-persistence.md` §1.1). Its de
 - **Cryptography in JavaScript**: `crypto.subtle` exists only in secure contexts, and the device is normally reached as plain `http://<device-ip>` (`02-wire-protocol.md` §2.3, "Browser note"), so the frontend always uses `@noble/hashes` (PBKDF2-HMAC-SHA256, HMAC, SHA-256), audited pure JavaScript, one code path everywhere.
 - **Nothing secret in the console**: the frontend logs each message's protocol and command, and its payload except for the `auth` protocol, whose payloads carry the session secret, nonces, proofs and resume ids. (The group was `environment` until 2026-10-24, `02-wire-protocol.md` §3.1; changed in plan task 59.) The login code is `src/components/protocols/auth.ts` (`AuthProtocol`, `conn.proto.auth`). An outgoing message's `secret` is never logged.
 - After the login the frontend sends `runtime:getruntime`, which brings the block types (`component:component`) and the processes (`network:status`).
+- **Opening waits for the block types** (2026-12-25): a process or type — the address's, the one reopened after a reconnection, one picked in the list — is asked for (`graph:connect`) only when the login's `component:componentsready` has come; of several picked meanwhile, the last. Its blocks' ports are drawn from the block types, and an MCU sends those in parts with other replies in between (`02-wire-protocol.md` §0, "Bursts"): a snapshot that came first was drawn without ports and connections.
 
 ### 2.1 Addresses
 

@@ -265,12 +265,29 @@ export function showError(message: string) {
         vueModel.errors.value.shift();
 }
 
+// Opening a process or type waits for the login's block types: its blocks are drawn from them
+// (06 §3), and on an MCU they come in parts, with other replies in between (02 §0 "Bursts").
+// Asked for meanwhile, the last one is opened when they are all there.
+let typesFrom: WsConnection | undefined;    // the connection whose block types have come
+let toOpen: { conn: WsConnection, id: string } | undefined;
+
+export function openGraph(conn: WsConnection | undefined, id: string) {
+    if (conn === undefined)
+        return;
+    if (conn === typesFrom)
+        conn.proto.graph.request_connect(id);
+    else
+        toOpen = {conn, id};
+}
+
 // Feeds the model from a connection's events; the model is never changed by a request
 // (specifications/02-wire-protocol.md §1.1). Called once per connection, before login.
 export function attachModel(conn: WsConnection) {
     vueModel.graphs.value = new Map<string, Graph>();
     vueModel.components.value = [];
     componentTemplates = {};
+    typesFrom = undefined;
+    toOpen = undefined;
     vueModel.currentGraph = {id: "", name: "", icon: "", description: "", library: "", main: false};
     vueModel.currentGraphId.value = "";
     vueModel.selectedBlocks.value = [];
@@ -295,6 +312,13 @@ export function attachModel(conn: WsConnection) {
             list[i] = c;
         else
             list.push(c);
+    });
+    proto.component.addListener("onComponentsReady", () => {
+        typesFrom = conn;
+        const open = toOpen;
+        toOpen = undefined;
+        if (open?.conn === conn)
+            openGraph(conn, open.id);
     });
     proto.network.addListener("onNetworkStatus", (s: StatusEvent) => {
         Object.assign(graph(s.graph), {

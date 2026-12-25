@@ -1191,9 +1191,12 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   - [x] 86b. (done 2026-12-25) `retain` on `process/Counter` and `process/Latch` (03 §3.13, §3.14), the manual.
   - [ ] 86c. The Colibri store in colibri-runtime (the carrier's EEPROM, `0x18000`–`0x1FFFF`).
     Written 2026-12-25 (`src/hakkas/retain-store.c`), builds for MCU2, MCU6 and MCU7, tested on
-    native_sim's simulated EEPROM (`tests/retain-store/`). **Left**: a test on a device with
-    real power cuts, in the week of 2026-12-28, when the new hardware is there: the Colibri 8 on
-    the bench has no EEPROM on the carrier (the user, 2026-12-25).
+    native_sim's simulated EEPROM (`tests/retain-store/`).
+    A Counter kept its count over a real power cut and several MCU resets on the bench
+    Colibri 8 rev B (2026-12-25), but **in the wrong EEPROM**: rev B's carrier has none, and the
+    firmware's `eeprom0` (0x50/0x51) is there the Ethernet module's. **Left**: on rev C, make
+    `eeprom0` the carrier's own EEPROM (0x52/0x53, zephyr-cm's `colibri_carrier` shield), never
+    a comm module's, and repeat the power-cut test there (new hardware, week of 2026-12-28).
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

@@ -1,6 +1,7 @@
 import {expect, test} from "./fixtures";
 import {EXAMPLE_GRAPH} from "./paths";
-import {blockIds, blocks, loggedIn, openProcess, processItem} from "./ui";
+import {type Page} from "@playwright/test";
+import {blockIds, blocks, connections, inputLabels, loggedIn, openProcess, processItem} from "./ui";
 
 // 06 §2.1: the open process or type in the address.
 
@@ -60,4 +61,49 @@ test("an address naming no process goes back to the start", async ({page, engine
     await expect(page.getByTestId("error")).toContainText("Unknown graph: nowhere");
     await expect(page).toHaveURL(engine.url);
     await openProcess(page, "Simple Example");
+});
+
+// An MCU's outgoing buffer holds only a part of the block types, so other replies come between
+// them (02 §0 "Bursts"). Here every page's block types come half a second late.
+async function delayBlockTypes(page: Page) {
+    await page.addInitScript(() => {
+        const own = Object.getOwnPropertyDescriptor(WebSocket.prototype, "onmessage")!;
+        Object.defineProperty(WebSocket.prototype, "onmessage", {
+            ...own,
+            set(handler: (e: MessageEvent) => void) {
+                own.set!.call(this, (e: MessageEvent) => {
+                    if (JSON.parse(e.data).protocol === "component")
+                        setTimeout(() => handler(e), 500);
+                    else
+                        handler(e);
+                });
+            },
+        });
+    });
+}
+
+async function expectExampleDrawn(page: Page) {
+    await expect(blocks(page)).toHaveCount(8);
+    await expect(connections(page)).toHaveCount(6);
+    expect(await inputLabels(page, "block8")).toEqual(["in1 = 12", "in2 = 23"]);
+}
+
+test("the address's process is drawn whole when the block types come late", async ({page, engine}) => {
+    await delayBlockTypes(page);
+    await page.goto(engine.url + "?process=" + G);
+    await page.fill("#user", "alice");
+    await page.fill("#password", "alice-password");
+    await page.click("button[type=submit]");
+    await expectExampleDrawn(page);
+    await page.reload();
+    await expectExampleDrawn(page);
+});
+
+test("a process picked before the block types are there is drawn whole, the last one picked", async ({page, engine}) => {
+    await delayBlockTypes(page);
+    await loggedIn(page, engine.url);
+    await processItem(page, "Second").click();
+    await processItem(page, "Simple Example").click();
+    await expectExampleDrawn(page);
+    await expect(page).toHaveURL(new RegExp(`/\\?process=${G}$`));
 });

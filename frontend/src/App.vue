@@ -39,7 +39,7 @@ import ThemeSelector from "@/components/ThemeSelector.vue";
 import MessagesPanel from "@/components/MessagesPanel.vue";
 import AboutDialog from "@/components/AboutDialog.vue";
 import {Connection} from "@/components/protocols/websocket";
-import {attachModel, can, errorClaims, messageLog, vueModel} from "@/components/model";
+import {attachModel, can, errorClaims, messageLog, openGraph, vueModel} from "@/components/model";
 import {attachEnvironment, describeEnvironment} from "@/components/environment";
 import {attachMap, mapOpen, openMap} from "@/components/map/map";
 import {addressFor, Opened, parseAddress, titleFor} from "@/address";
@@ -208,7 +208,7 @@ const onLogin = (conn: Connection, payload: OnLogin) => {
   if (mapOpen.value)
     openMap(conn);
   else if (reopen !== "")
-    conn.proto.graph.request_connect(reopen);
+    openGraph(conn, reopen);
   else
     openAddress(conn);
 };
@@ -284,7 +284,7 @@ const openAddress = (conn: Connection) => {
     return;
   }
   asked = wanted.id;
-  conn.proto.graph.request_connect(wanted.id);
+  openGraph(conn, wanted.id);
 };
 errorClaims.push((message: string) => {
   if (asked !== "" && message === "Unknown graph: " + asked) {

@@ -5,7 +5,7 @@
 import {reactive, ref} from "vue";
 import {Connection} from "@/components/protocols/websocket";
 import type {ProcessLink, ProcessPorts} from "@/components/protocols/link";
-import {can, vueModel} from "@/components/model";
+import {can, openGraph, vueModel} from "@/components/model";
 import {refreshBindings} from "@/components/environment";
 import {
     addLink, addPort, addProcess, emptyMap, loadLinks, MapStep, removeLink, removePort, removeProcess, renamePort,
@@ -153,5 +153,5 @@ export function setMapNotice(fn: (text: string) => void) {
 // Opens a process from the map (a double-click, its menu): the map gives way to the editor.
 export function openProcess(graph: string) {
     mapOpen.value = false;
-    vueModel.connection.value?.proto.graph.request_connect(graph);
+    openGraph(vueModel.connection.value, graph);
 }
