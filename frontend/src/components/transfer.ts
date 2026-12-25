@@ -5,7 +5,8 @@
 // library's), sent as their source (02 §3.5 component:source). Kept free of Vue so that it can be
 // unit tested.
 
-import {BindingsFile, parseBindingsFile} from "@/components/bindings";
+import {BindingsFile, channelLabel, channelName, channelProblem, channelsOf, parseBindingsFile} from "@/components/bindings";
+import type {ChannelName, EnvDescription} from "@/components/protocols/environment";
 import type {ProcessLink} from "@/components/protocols/link";
 
 export const TRANSFER_FORMAT = "hakkas/processes";
@@ -50,6 +51,15 @@ export interface TransferFile {
     // The links between processes (02 §3.8, plan task 79): a backup's every link; none in a
     // single process's file.
     links?: ProcessLink[];
+    // The user's names of the environment's channels (02 §3.7, plan task 69): a backup's; none
+    // in a single process's file.
+    channelNames?: ChannelNames;
+}
+
+// Channel names, and the environment they were given in.
+export interface ChannelNames {
+    environment: string;
+    names: ChannelName[];
 }
 
 export function emptyGraph(id: string): GraphFile {
@@ -233,8 +243,55 @@ export function parseTransferFile(text: string): TransferFile | string {
             return `links[${i}]: expected {"src":{"graph","port"},"tgt":{"graph","port"}}`;
         links.push({src, tgt});
     }
+    let channelNames: ChannelNames | undefined;
+    if (v.channelNames !== undefined) {
+        const c = v.channelNames;
+        if (!isObject(c) || !isString(c.environment) || !Array.isArray(c.names))
+            return `channelNames: expected {"environment","names"}`;
+        channelNames = {environment: c.environment, names: []};
+        for (const [i, n] of c.names.entries()) {
+            if (!isObject(n) || !isString(n.env) || !isString(n.name) || n.name === ""
+                || (n.index !== undefined && !(Number.isInteger(n.index) && n.index >= 1)))
+                return `channelNames.names[${i}]: expected {"env","index"?,"name"}`;
+            channelNames.names.push({env: n.env, ...(n.index !== undefined ? {index: n.index} : {}), name: n.name});
+        }
+    }
     return {format: TRANSFER_FORMAT, version: 1, saved: isString(v.saved) ? v.saved : "",
-        runtime: isObject(v.runtime) ? v.runtime : undefined, processes, types, ...(links.length > 0 ? {links} : {})};
+        runtime: isObject(v.runtime) ? v.runtime : undefined, processes, types, ...(links.length > 0 ? {links} : {}),
+        ...(channelNames !== undefined ? {channelNames} : {})};
+}
+
+// ---- Channel names (plan task 69) ----------------------------------------------------------------
+
+// The names of the environment's channels, undefined when none has one.
+export function channelNamesOf(d: EnvDescription): ChannelNames | undefined {
+    const names = channelsOf(d).filter(c => c.name !== "")
+        .map(c => c.index !== undefined ? {env: c.env, index: c.index, name: c.name} : {env: c.env, name: c.name});
+    return names.length > 0 ? {environment: d.name, names} : undefined;
+}
+
+export interface NamesPlan {
+    environment: string;        // the file's
+    names: ChannelName[];       // to give: those the device does not have already
+    replaced: number;           // how many of them replace another name
+    missing: string[];          // the labels of the file's channels the device does not have
+    include: boolean;           // at first: whether the file is from an environment of this name
+}
+
+// What the file's names would do in the device's environment; undefined without names or without
+// an environment. A name the file does not have stays.
+export function namesPlan(file: ChannelNames | undefined, d: EnvDescription | undefined): NamesPlan | undefined {
+    if (file === undefined || file.names.length === 0 || d === undefined)
+        return undefined;
+    const there = file.names.filter(n => channelProblem(d, n.env, n.index) === undefined);
+    const names = there.filter(n => channelName(d, n.env, n.index) !== n.name);
+    return {
+        environment: file.environment,
+        names,
+        replaced: names.filter(n => channelName(d, n.env, n.index) !== "").length,
+        missing: file.names.filter(n => !there.includes(n)).map(n => channelLabel(n.env, n.index)),
+        include: names.length > 0 && file.environment === d.name,
+    };
 }
 
 // ---- Type files (03 §5.1) ------------------------------------------------------------------------
@@ -297,6 +354,7 @@ export function parseUpload(files: { name: string, text: string }[]): UploadSet 
     const types = new Map<string, TypeFile>();
     const sources = new Map<string, SourceType>();
     const links: ProcessLink[] = [];
+    let channelNames: ChannelNames | undefined;     // the last file's that has them
     let runtime: TransferFile["runtime"], saved = "";
     for (const f of files) {
         let v: unknown;
@@ -315,11 +373,13 @@ export function parseUpload(files: { name: string, text: string }[]): UploadSet 
         t.processes.forEach(p => processes.set(p.graph.id, p));
         t.types.forEach(x => types.has(x.id) || types.set(x.id, x));
         links.push(...(t.links ?? []));
+        channelNames = t.channelNames ?? channelNames;
         runtime = runtime ?? t.runtime;
         saved = saved || t.saved;
     }
     return {file: {format: TRANSFER_FORMAT, version: 1, saved, runtime, processes: [...processes.values()],
-        types: [...types.values()], ...(links.length > 0 ? {links} : {})}, sources: [...sources.values()]};
+        types: [...types.values()], ...(links.length > 0 ? {links} : {}),
+        ...(channelNames !== undefined ? {channelNames} : {})}, sources: [...sources.values()]};
 }
 
 // The type files in an order where each comes after those (of the list) it uses.
@@ -443,6 +503,7 @@ export interface DeviceState {
     sources?: Map<string, string>;
     environment?: string;   // the environment's name; undefined without one
     links?: ProcessLink[];  // the links between the device's processes
+    description?: EnvDescription;   // the environment with its channels' names
 }
 
 export type TypeAction = "add" | "same" | "different" | "builtin";
@@ -472,6 +533,7 @@ export interface UploadPlan {
     processes: ProcessPlan[];
     fileLinks: ProcessLink[];   // the file's links (a backup's)
     deviceLinks: ProcessLink[]; // the device's, of which a replaced process's are made again
+    names?: NamesPlan;          // the channel names a backup brings
 }
 
 export function uploadPlan(file: TransferFile, device: DeviceState, sourceFiles: SourceType[] = []): UploadPlan {
@@ -496,7 +558,8 @@ export function uploadPlan(file: TransferFile, device: DeviceState, sourceFiles:
             : device.environment === undefined ? "no-environment" : "apply";
         return {entry, include: true, missing, bindings, ...(there !== undefined ? {replaces: there} : {})};
     });
-    return {sources, types, processes, fileLinks: file.links ?? [], deviceLinks: device.links ?? []};
+    return {sources, types, processes, fileLinks: file.links ?? [], deviceLinks: device.links ?? [],
+        names: namesPlan(file.channelNames, device.description)};
 }
 
 // The links an upload makes once its processes are made (06 §4.16, plan task 79): the file's,

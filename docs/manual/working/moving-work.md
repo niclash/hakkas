@@ -83,11 +83,16 @@ first, if you might want it back.
 ## 9.3 Backup and restore
 
 **Back up** (above the process list) saves `<controller> <date>.backup.json`. It holds every
-process with its bindings, every composite type and every link between processes (Chapter 11), in
-the same form as a process file. Every role may make a backup.
+process with its bindings, every composite type, every link between processes (Chapter 11) and the
+names given to the I/O channels (Section 8.1), in the same form as a process file. Every role may
+make a backup.
 
 **Restoring** is uploading a backup with *Upload…*: every process in it is added, or replaces the
 controller's process of the same id. The processes are saved and stay stopped.
+
+**Channel names** in the backup replace the controller's names for the same channels. The dialog
+says how many, and has a checkbox to leave them out. When the backup comes from an environment
+with another name, the box is not checked at first, since other things may be connected there.
 
 A restore does not remove anything: processes on the controller that are not in the backup stay
 as they are. Restored onto another controller, a backup copies the first one's processes; where
@@ -108,6 +113,8 @@ carry:
   threshold (Chapter 16).
 - **The environment itself.** The modules are hardware; the file only names the environment it
   was bound on, so that the upload can tell when it meets another.
+- **Kept values**, such as a Counter's with `retain`. Restoring an old backup would bring back old
+  counts.
 - **Live state.** A process starts afresh wherever it is started (Section 2.7): timers from zero,
   regulators from their manual values.
 - **What you watch, select or have undone.** They belong to your browser, not to the process.

@@ -1085,7 +1085,8 @@ project), 02 §3.1/§3.7, 04 §1/§4, 06 §7.
   the user 2026-12-25: the names are kept on the controller (`channel_names.json`), not with a
   process; they stay with the place, since what is named is the connected unit, which stays
   where it is when an I/O module is moved; and the wire gets `environment:setname` and the
-  ports' `names` in `environment:description` (02 §3.7, 04 §1, 05 §2.3, 06 §4.14).
+  ports' `names` in `environment:description` (02 §3.7, 04 §1, 05 §2.3, 06 §4.14). A backup contains
+  the names, but not the values blocks keep (06 §4.16).
 
 ## Phase 11 — The device view (requested 2026-10-25/26, not started)
 

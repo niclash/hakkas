@@ -38,8 +38,8 @@ everywhere: at the markers, in the inspector, in the dialogs and in the device w
 - It is kept on the controller, without saving any process.
 - It belongs to the place, not to the module: replace the module in slot 1 by another of the same
   kind, and `io1-ai[2]` is still *Boiler temperature*.
-- It changes nothing else. Bindings and files still say `io1-ai[2]`, and a downloaded process or a
-  backup does not contain the names.
+- It changes nothing else. Bindings and files still say `io1-ai[2]`.
+- A backup contains the names, a downloaded process does not (Section 9.3).
 
 The panel's buttons are *Device* (8.2), *Load bindings file…* and *Save bindings file…* (8.4).
 

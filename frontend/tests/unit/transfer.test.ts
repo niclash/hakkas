@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
-    DeviceState, fileName, GraphFile, graphFromSnapshot, insideCommands, linksToMake, parseTransferFile, parseUpload, portsOf,
+    channelNamesOf, DeviceState, fileName, GraphFile, graphFromSnapshot, insideCommands, linksToMake, namesPlan, parseTransferFile, parseUpload, portsOf,
     sameInside, sameSource, sourceType, transferFile, transferText, TypeFile, typeOrder, typesUsed, uploadPlan
 } from "@/components/transfer";
 
@@ -186,6 +186,38 @@ describe("links between processes (06 §4.16, plan task 79)", () => {
         expect(linksToMake(plan)).toEqual([l("p1", "o", "p2", "i"), l("x", "o", "p1", "level")]);
         plan.processes[0].include = false;    // p1 left out: not replaced
         expect(linksToMake(plan)).toEqual([l("p1", "o", "p2", "i")]);
+    });
+});
+
+describe("channel names (06 §4.16, plan task 69)", () => {
+    const env = (name: string, ai?: string[], temp?: string[]) => ({name, modules: [], inPorts: [], outPorts: [
+        {id: "ai", type: "number" as const, addressable: true, count: 3, names: ai}, {id: "temp", type: "number" as const, names: temp}]});
+    const names = {environment: "lab", names: [{env: "ai", index: 2, name: "Boiler"}, {env: "temp", name: "Room"}]};
+
+    it("travel in a backup's file, and malformed ones are refused", () => {
+        expect(channelNamesOf(env("lab", ["", "Boiler"], ["Room"]))).toEqual(names);
+        expect(channelNamesOf(env("lab"))).toBeUndefined();
+        const file = {...transferFile([], [], undefined), channelNames: names};
+        expect(parseTransferFile(transferText(file))).toEqual(file);
+        expect(parseTransferFile(JSON.stringify({...file, channelNames: []}))).toBe('channelNames: expected {"environment","names"}');
+        for (const bad of [{env: "ai"}, {env: "ai", index: 0, name: "x"}, {env: "ai", index: 1, name: ""}])
+            expect(parseTransferFile(JSON.stringify({...file, channelNames: {environment: "lab", names: [bad]}})))
+                .toBe('channelNames.names[0]: expected {"env","index"?,"name"}');
+        const set = parseUpload([{name: "a.json", text: transferText(file)},
+            {name: "b.json", text: transferText(transferFile([{graph: pump}], [], undefined))}]);
+        expect(typeof set !== "string" && set.file.channelNames).toEqual(names);
+    });
+
+    it("are given where they differ and the channel exists; at first only in the same environment", () => {
+        expect(namesPlan(names, env("lab", ["Other", "Old"])))
+            .toEqual({environment: "lab", names: names.names, replaced: 1, missing: [], include: true});
+        expect(namesPlan(names, env("lab", ["", "Boiler"]))).toMatchObject({names: [names.names[1]], replaced: 0, include: true});
+        expect(namesPlan(names, env("lab", ["", "Boiler"], ["Room"]))).toMatchObject({names: [], missing: [], include: false});
+        expect(namesPlan(names, env("field"))).toMatchObject({names: names.names, include: false});
+        expect(namesPlan({environment: "lab", names: [{env: "ai", index: 9, name: "x"}]}, env("lab")))
+            .toMatchObject({names: [], missing: ["ai[9]"], include: false});
+        expect(namesPlan(names, undefined)).toBeUndefined();
+        expect(namesPlan(undefined, env("lab"))).toBeUndefined();
     });
 });
 

@@ -29,6 +29,23 @@
         </ul>
         <p v-if="links > 0" class="hk-dialog-note" data-testid="transfer-links">
           {{ links === 1 ? "1 link between processes" : links + " links between processes" }} made afterwards</p>
+        <template v-if="plan.names">
+          <h5>Channel names</h5>
+          <ul class="hk-transfer-list">
+            <li data-testid="transfer-names">
+              <label v-if="plan.names.names.length > 0">
+                <input type="checkbox" v-model="plan.names.include" data-testid="transfer-names-include"/>
+                <span>{{ plan.names.names.length === 1 ? "1 name" : plan.names.names.length + " names" }}
+                  from “{{ plan.names.environment }}”</span>
+                <span v-if="plan.names.replaced > 0" class="hk-transfer-warn">{{ plan.names.replaced === 1
+                    ? "1 replaces another name" : plan.names.replaced + " replace other names" }}</span>
+              </label>
+              <span v-else-if="plan.names.missing.length === 0">already on this engine</span>
+              <span v-if="plan.names.missing.length > 0" class="hk-transfer-warn">
+                Not on this engine: {{ plan.names.missing.join(", ") }}</span>
+            </li>
+          </ul>
+        </template>
         <h5 v-if="plan.sources.length + plan.types.length > 0">Composite types</h5>
         <ul class="hk-transfer-list">
           <li v-for="t in plan.sources" :key="t.source.name" data-testid="transfer-type" :data-id="t.source.name">
@@ -62,7 +79,7 @@
         <button v-if="phase !== 'done'" type="button" class="hk-button" data-testid="transfer-cancel"
                 :disabled="phase === 'running'" @click="close">Cancel</button>
         <button v-if="phase === 'plan'" type="button" class="hk-button primary" :class="{danger: replacing}"
-                data-testid="transfer-upload" :disabled="!plan || !plan.processes.some(p => p.include) && ![...plan.sources, ...plan.types].some(t => t.action === 'add')"
+                data-testid="transfer-upload" :disabled="!anything"
                 @click="upload">{{ replacing ? "Replace and upload" : "Upload" }}</button>
         <button v-if="phase === 'done'" type="button" class="hk-button primary" data-testid="transfer-close"
                 @click="close">Close</button>
@@ -102,6 +119,9 @@ const typeText: Record<TypeAction, string> = {
 };
 
 const replacing = computed(() => plan.value?.processes.some(p => p.include && p.replaces) ?? false);
+// Whether the upload would do anything.
+const anything = computed(() => plan.value !== undefined && (plan.value.processes.some(p => p.include)
+    || [...plan.value.sources, ...plan.value.types].some(t => t.action === "add") || plan.value.names?.include === true));
 // The links made after the processes: the file's, and those of the processes it replaces.
 const links = computed(() => plan.value !== undefined ? linksToMake(plan.value).length : 0);
 

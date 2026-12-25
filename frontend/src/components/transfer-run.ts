@@ -4,11 +4,11 @@
 import {vueModel} from "@/components/model";
 import {environment} from "@/components/environment";
 import type {Binding, EnvDescription} from "@/components/protocols/environment";
-import {CheckContext, checkEntries, Entry, initialRows, MappingRow} from "@/components/bindings";
+import {channelLabel, CheckContext, checkEntries, Entry, initialRows, MappingRow} from "@/components/bindings";
 import {TransferConnection, TransferError} from "@/components/transfer-connection";
 import {
-    componentsOf, DeviceState, GraphFile, insideCommands, linksToMake, portsOf, ProcessEntry, ProcessPlan, SourcePlan, SourceType,
-    TransferFile, transferFile, TypeFile, TypePlan, uploadPlan, UploadPlan
+    channelNamesOf, componentsOf, DeviceState, GraphFile, insideCommands, linksToMake, NamesPlan, portsOf, ProcessEntry, ProcessPlan, SourcePlan,
+    SourceType, TransferFile, transferFile, TypeFile, TypePlan, uploadPlan, UploadPlan
 } from "@/components/transfer";
 
 const composites = () => new Set(vueModel.components.value.filter(c => c.subgraph).map(c => c.name));
@@ -62,6 +62,10 @@ export async function readFile(ids: string[] | "all"): Promise<TransferFile> {
             const links = await t.links();
             if (links.length > 0)
                 file.links = links;
+            // And the names of the environment's channels.
+            const names = environment.description !== undefined ? channelNamesOf(environment.description) : undefined;
+            if (names !== undefined)
+                file.channelNames = names;
         }
         return file;
     } finally {
@@ -91,6 +95,7 @@ export async function planUpload(t: TransferConnection, file: TransferFile, sour
         sources,
         environment: environment.description?.name,
         links: await t.links(),
+        description: environment.description,
     };
     return uploadPlan(file, device, sourceFiles);
 }
@@ -101,7 +106,7 @@ function emptyType(id: string): TypeFile {
 }
 
 export interface ReportLine {
-    kind: "type" | "process" | "link";
+    kind: "type" | "process" | "link" | "names";
     id: string;
     name: string;
     ok: boolean;
@@ -222,6 +227,24 @@ async function makeProcess(t: TransferConnection, p: ProcessPlan, description: E
     return line;
 }
 
+// The channels' names, one line for them all.
+async function giveNames(t: TransferConnection, p: NamesPlan): Promise<ReportLine> {
+    const notes: string[] = [];
+    let given = 0;
+    for (const n of p.names) {
+        const refused = await t.nameChannel(n);
+        if (refused === "")
+            given++;
+        else
+            notes.push(channelLabel(n.env, n.index) + ": " + refused);
+    }
+    const ok = notes.length === 0;
+    notes.push(`${given} ${given === 1 ? "name" : "names"} given`);
+    if (p.missing.length > 0)
+        notes.push("not on this engine: " + p.missing.join(", "));
+    return {kind: "names", id: "Channel names", name: "Channel names", ok, notes};
+}
+
 // Makes the plan's type files, its types and its included processes; each process stays
 // stopped. A lost connection ends it, what was made staying.
 export async function runUpload(t: TransferConnection, plan: UploadPlan, hooks: UploadHooks): Promise<ReportLine[]> {
@@ -242,6 +265,10 @@ export async function runUpload(t: TransferConnection, plan: UploadPlan, hooks: 
             hooks.progress(`Link ${name}…`);
             const refused = await t.addLink(l);
             report.push({kind: "link", id: name, name, ok: refused === "", notes: refused === "" ? [] : [refused]});
+        }
+        if (plan.names?.include) {
+            hooks.progress("Channel names…");
+            report.push(await giveNames(t, plan.names));
         }
     } catch (e) {
         report.push({kind: "process", id: "", name: "", ok: false,

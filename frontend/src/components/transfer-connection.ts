@@ -5,7 +5,7 @@
 
 import {Connection} from "@/components/protocols/websocket";
 import {OnLogin} from "@/components/protocols/auth";
-import type {Binding} from "@/components/protocols/environment";
+import type {Binding, ChannelName} from "@/components/protocols/environment";
 import {keepSession, keptSession} from "@/session";
 import {GraphFile, graphFromSnapshot, SnapshotMessage, TypeFile} from "@/components/transfer";
 import type {ProcessLink} from "@/components/protocols/link";
@@ -233,6 +233,20 @@ export class TransferConnection {
         const refused = await got;
         this.refusals(l.src.graph);
         return refused;
+    }
+
+    // Names a channel (02 §3.7 setname): "" when its event came, else the refusal.
+    nameChannel(n: ChannelName): Promise<string> {
+        const got = this.waitFor((protocol, command, payload) => {
+            if (protocol === "environment" && command === "setname" && payload?.env === n.env
+                && payload?.index === n.index && payload?.name === n.name)
+                return "";
+            if (protocol === "network" && command === "error" && payload?.graph === undefined)
+                return String(payload.message);
+            return undefined;
+        });
+        this.send("environment", "setname", {...n});
+        return got;
     }
 
     // Every process's bindings, or undefined for an engine without an environment.

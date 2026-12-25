@@ -109,6 +109,46 @@ test.describe("with an environment", () => {
         await page.getByTestId("transfer-close").click();
         await expect(page.locator('[data-testid=port-node][data-name="level"]')).toHaveAttribute("data-bound", "io1-ai[1]");
     });
+
+    // Plan task 69.
+    test("a backup brings the channels' names back; a process's file has none", async ({page, engine}) => {
+        const other = await engine.client();
+        const name = async (index: number, text: string) => {
+            other.send("environment", "setname", {env: "io1-ai", index, name: text});
+            await other.next(m => m.command === "setname" && m.payload.name === text);
+        };
+        const shown = (index: number) => page.locator(`[data-testid=env-channel][data-channel="io1-ai[${index}]"]`)
+            .getByTestId("env-channel-name");
+        await name(1, "Boiler");
+        await name(2, "Room");
+        await loggedIn(page, engine.url);
+        await expect(shown(2)).toHaveText("Room");
+        const {file} = await downloaded(page, () => page.getByTestId("process-backup").click());
+        expect(file.channelNames).toEqual({environment: "sim",
+            names: [{env: "io1-ai", index: 1, name: "Boiler"}, {env: "io1-ai", index: 2, name: "Room"}]});
+        const one = await downloaded(page, () => processItem(page, "Simple Example").getByTestId("process-download").click());
+        expect(one.file.channelNames).toBeUndefined();
+
+        await name(1, "Changed");
+        await name(2, "");
+        await upload(page, {...file, processes: []});
+        await expect(page.getByTestId("transfer-names")).toContainText("2 names from “sim”");
+        await expect(page.getByTestId("transfer-names")).toContainText("1 replaces another name");
+        await page.getByTestId("transfer-upload").click();
+        await expect(report(page, "Channel names").getByTestId("transfer-note")).toHaveText(["2 names given"]);
+        await page.getByTestId("transfer-close").click();
+        await expect(shown(1)).toHaveText("Boiler");
+        await expect(shown(2)).toHaveText("Room");
+
+        // From another environment they are offered, not chosen.
+        await name(1, "Changed");
+        await page.getByTestId("process-upload-file").setInputFiles({name: "x.json", mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify({...file, processes: [], channelNames: {...file.channelNames, environment: "lab"}}))});
+        await expect(page.getByTestId("transfer-names-include")).not.toBeChecked();
+        await expect(page.getByTestId("transfer-upload")).toBeDisabled();
+        await page.getByTestId("transfer-cancel").click();
+        await expect(shown(1)).toHaveText("Changed");
+    });
 });
 
 test("back up, then restore a deleted process; a block type the engine lacks is refused, the rest made",
