@@ -143,3 +143,32 @@ test("an inport's line shows its input's live value", async ({page, engine}) => 
     await other.command("graph", "removeinport", {graph: G, public: "extra"});
     await expect(value).toHaveCount(1);
 });
+
+// 06 §4.7, 02 §4.2 (an edge without tgt): a process outport's line shows its block output's value.
+test("an outport's line shows its output's live value", async ({page, engine}) => {
+    await openExample(page, engine.url);
+    const other = await engine.client();
+    const value = page.getByTestId("port-connection").getByTestId("live-value");
+    await other.command("graph", "addoutport", {graph: G, node: "block7", port: "out", public: "total"});
+    await expect(marker(page, "out", "total")).toHaveCount(1);
+    await expect(value).toHaveCount(0);
+    const box = (await block(page, "block1").boundingBox())!;
+    await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
+    await item(page, "watch-all").click();
+    await expect(value).toHaveText("0");
+    await expect(value).toHaveAttribute("data-target", "block7.out");
+    other.send("network", "start", {graph: G});
+    await other.command("graph", "addinitial", {graph: G, tgt: {node: "block7", port: "in3"}, src: {data: 4.5}});
+    await expect(value).toHaveText("4.5");
+    // Followed through a rename; one added meanwhile; gone with its port.
+    await other.command("graph", "renamenode", {graph: G, from: "block7", to: "sum"});
+    await expect(value).toHaveAttribute("data-target", "sum.out");
+    await expect(value).toHaveText("4.5");
+    await other.command("graph", "addoutport", {graph: G, node: "block8", port: "out", public: "more"});
+    await expect(value).toHaveText(["4.5", "35"]);
+    await other.command("graph", "removeoutport", {graph: G, public: "total"});
+    await expect(value).toHaveText(["35"]);
+    await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
+    await item(page, "unwatch-all").click();
+    await expect(value).toHaveCount(0);
+});

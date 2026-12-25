@@ -21,7 +21,7 @@ export function checkContext(description: EnvDescription, graph: string, binding
         if (!(node instanceof PrimitiveNode))
             continue;
         for (const [port, source] of Object.entries(inputSources(editor, node)))
-            if (source.kind === "connected" || source.kind === "fixed")
+            if (source.kind === "connected" || source.kind === "fixed" || source.kind === "linked")
                 sourced.add(node.label + "." + port);
     }
     return {description, inports, outports, sourced, bindings, graph};

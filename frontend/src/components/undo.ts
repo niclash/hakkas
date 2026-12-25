@@ -3,6 +3,8 @@
 // truth — after checking that the process still is as the step left it; a step that someone
 // else has changed meanwhile is skipped. Kept free of Vue and Rete so that it can be unit tested.
 
+import type {ProcessLink} from "@/components/protocols/link";
+
 export interface Cmd {
     command: string;
     payload: Record<string, any>;
@@ -38,24 +40,34 @@ export interface StateReader {
     // that name is bound to a channel ("ain[2]"; the channel says the direction, 04 §4).
     portBindings(direction: "in" | "out", name: string): { env: string, index?: number }[];
     bound(port: string, channel: string): boolean;
+    // The links between processes of a process port (06 §4.18), and whether there is such a link.
+    portLinks(direction: "in" | "out", name: string): ProcessLink[];
+    linked(l: ProcessLink): boolean;
 }
 
 // The commands that can be undone; any other is not recorded. All are graph:*, but bind and
-// unbind, which are environment:* (02 §3.7).
+// unbind, which are environment:* (02 §3.7), and link and unlink, which are link:add and
+// link:remove (02 §3.8) with the process's id added as `graph`.
 export const UNDOABLE = new Set(["addnode", "removenode", "renamenode", "changenode", "addedge", "removeedge",
     "addinitial", "removeinitial", "addinport", "removeinport", "renameinport", "addoutport", "removeoutport",
-    "renameoutport", "bind", "unbind"]);
+    "renameoutport", "bind", "unbind", "link", "unlink"]);
 
 export const ENVIRONMENT_COMMANDS = new Set(["bind", "unbind"]);
+export const LINK_COMMANDS = new Set(["link", "unlink"]);
+
+export const linkCmd = (command: "link" | "unlink", graph: string, l: ProcessLink): Cmd =>
+    ({command, payload: {graph, src: {graph: l.src.graph, port: l.src.port}, tgt: {graph: l.tgt.graph, port: l.tgt.port}}});
+const linkFact = (l: ProcessLink) => "link:" + JSON.stringify([l.src.graph, l.src.port, l.tgt.graph, l.tgt.port]);
 
 const channel = (env: string, index?: number) => index !== undefined && index > 0 ? `${env}[${index}]` : env;
 const bindCmd = (command: string, graph: string, port: string, env: string, index?: number): Cmd =>
     ({command, payload: index !== undefined && index > 0 ? {graph, port, env, index} : {graph, port, env}});
 
-// A process port and its bindings, made again (its bindings went with it, 04 §4).
+// A process port, its bindings and its links, made again (they went with it, 04 §4, 01 §2.2).
 const portBack = (graph: string, direction: "in" | "out", node: string, port: string, name: string, s: StateReader): Cmd[] => [
     {command: direction === "in" ? "addinport" : "addoutport", payload: {graph, node, port, public: name}},
     ...s.portBindings(direction, name).map(b => bindCmd("bind", graph, name, b.env, b.index)),
+    ...s.portLinks(direction, name).map(l => linkCmd("link", graph, l)),
 ];
 
 export const HISTORY_SIZE = 500;
@@ -112,7 +124,13 @@ export function inverseOf(cmd: Cmd, s: StateReader): Cmd[] {
         }
         case "renameinport":
         case "renameoutport":
-            return [{command: cmd.command, payload: {graph, from: p.to, to: p.from}}];
+            // The engine ends the port's links when it is renamed (01 §2.2).
+            return [{command: cmd.command, payload: {graph, from: p.to, to: p.from}},
+                ...s.portLinks(dirOf(cmd.command), p.from).map(l => linkCmd("link", graph, l))];
+        case "link":
+            return [linkCmd("unlink", graph, p as unknown as ProcessLink)];
+        case "unlink":
+            return s.linked(p as unknown as ProcessLink) ? [linkCmd("link", graph, p as unknown as ProcessLink)] : [];
         case "bind":
             return [bindCmd("unbind", graph, p.port, p.env, p.index)];
         case "unbind":
@@ -126,8 +144,8 @@ export function inverseOf(cmd: Cmd, s: StateReader): Cmd[] {
 // and moves keep their place among themselves, first.
 const phase: Record<string, number> = {
     renamenode: 0, changenode: 0, renameinport: 0, renameoutport: 0,
-    removeinport: 1, removeoutport: 1, unbind: 1, removeinitial: 2, removeedge: 3, removenode: 4,
-    addnode: 5, addedge: 6, addinitial: 7, addinport: 8, addoutport: 8, bind: 9,
+    removeinport: 1, removeoutport: 1, unbind: 1, unlink: 1, removeinitial: 2, removeedge: 3, removenode: 4,
+    addnode: 5, addedge: 6, addinitial: 7, addinport: 8, addoutport: 8, bind: 9, link: 9,
 };
 
 export function orderCommands(cmds: Cmd[]): Cmd[] {
@@ -214,6 +232,12 @@ export function factsOf(cmds: Cmd[]): Map<string, string | null> {
             case "unbind":
                 f.set("binding:" + p.port + "|" + channel(p.env, p.index), null);
                 break;
+            case "link":
+                f.set(linkFact(p as unknown as ProcessLink), "yes");
+                break;
+            case "unlink":
+                f.set(linkFact(p as unknown as ProcessLink), null);
+                break;
         }
     }
     return f;
@@ -245,6 +269,9 @@ export function holds(facts: Map<string, string | null>, s: StateReader): boolea
             have = at === undefined ? null : at.node + "." + at.port;
         } else if (kind === "inrenamed" || kind === "outrenamed") {
             have = s.port(kind === "inrenamed" ? "in" : "out", what) !== undefined ? "yes" : null;
+        } else if (kind === "link") {
+            const [sg, sp, tg, tp] = JSON.parse(what);
+            have = s.linked({src: {graph: sg, port: sp}, tgt: {graph: tg, port: tp}}) ? "yes" : null;
         } else if (kind === "binding") {
             const bar = what.lastIndexOf("|");
             have = s.bound(what.substring(0, bar), what.substring(bar + 1)) ? "yes" : null;

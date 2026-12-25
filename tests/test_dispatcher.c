@@ -1966,7 +1966,7 @@ static void test_graph_refusals(void)
 	refused_cmd(&k, "network", "persist", "{'graph':1}", "Invalid field: graph", NULL);
 	refused_cmd(&k, "network", "edges", "{'graph':'g1'}", "Invalid field: edges", "g1");
 	refused_cmd(&k, "network", "edges",
-		    "{'graph':'g1','edges':[{'src':{'node':'n1','port':'out'}}]}",
+		    "{'graph':'g1','edges':[{'tgt':{'node':'n1','port':'in1'}}]}",
 		    "Invalid field: edges", "g1");
 
 	/* Nothing changed. */
@@ -2623,6 +2623,79 @@ static void test_network_edges(void)
 	conn_close(&h);
 	conn_close(&e);
 	teardown();
+}
+
+/* network:edges without tgt: an output's value (02 §4.2). */
+static void test_network_edges_output(void)
+{
+#define OUT_DATA(v)                                                                                \
+	"{'protocol':'network','command':'data','payload':{'id':'unknown','graph':'g1',"           \
+	"'src':{'node':'n1','port':'out'},'data':'" v "'}}"
+	setup();
+	CHECK(graphs_new_graph(&gs, "g1", NULL, NULL, NULL, NULL, NULL) == GRAPH_OK);
+	CHECK(graphs_add_node(&gs, "g1", "n1", "math/Add2", NULL, NULL) == GRAPH_OK);
+	FakeConn f;
+	conn_open(&f);
+	const char *s = login_as(&f, USER_ROLE_VIEWER);
+	CHECK(protocol_conn_scope(f.pc, "elsewhere"));
+	/* The output (nothing connected to it), also with a null tgt; an
+	 * input, an unknown port and an unknown node are ignored. */
+	command(&f, "network", "edges",
+		"{'graph':'g1','edges':[{'src':{'node':'n1','port':'out'}},"
+		"{'src':{'node':'n1','port':'in1'}},{'src':{'node':'n1','port':'x'}},"
+		"{'src':{'node':'zz','port':'out'}},"
+		"{'src':{'node':'n1','port':'out'},'tgt':null}]}",
+		s);
+	CHECK(f.count == 3);
+	CHECK(json_equal(msg(&f, 1), OUT_DATA("0")));
+	CHECK(json_equal(msg(&f, 2), OUT_DATA("0")));
+	clear(&f);
+	command(&f, "network", "edges",
+		"{'graph':'g1','edges':[{'src':{'node':'n1','port':'out'}}]}", s);
+	clear(&f);
+	/* Stopped: nothing propagates. Started: each value that does. */
+	set_initial("n1", "in1", 5);
+	runtime_drain(&rt, SIZE_MAX);
+	CHECK(f.count == 0);
+	CHECK(graphs_start(&gs, "g1", NULL) == GRAPH_OK);
+	runtime_drain(&rt, SIZE_MAX);
+	expect_one(&f, OUT_DATA("5"));
+	set_initial("n1", "in2", 2);
+	runtime_drain(&rt, SIZE_MAX);
+	expect_one(&f, OUT_DATA("7"));
+	set_initial("n1", "in2", 2);
+	runtime_drain(&rt, SIZE_MAX);
+	CHECK(f.count == 0);
+	/* Back-pressure: the current value at the drain. */
+	f.space = 50;
+	f.pending = 100;
+	set_initial("n1", "in2", 3);
+	set_initial("n1", "in2", 4);
+	runtime_drain(&rt, SIZE_MAX);
+	CHECK(f.count == 0 && !f.closed);
+	f.space = 1u << 20;
+	f.pending = 0;
+	protocol_conn_drained(f.pc);
+	expect_one(&f, OUT_DATA("9"));
+	/* A tgt that is there must be whole. */
+	command(&f, "network", "edges",
+		"{'graph':'g1','edges':[{'src':{'node':'n1','port':'out'},'tgt':1}]}", s);
+	expect_one(&f, graph_error_json("Invalid field: edges", "g1"));
+	/* Replaced; then its block removed. */
+	command(&f, "network", "edges", "{'graph':'g1','edges':[]}", s);
+	clear(&f);
+	set_initial("n1", "in2", 5);
+	runtime_drain(&rt, SIZE_MAX);
+	CHECK(f.count == 0);
+	command(&f, "network", "edges",
+		"{'graph':'g1','edges':[{'src':{'node':'n1','port':'out'}}]}", s);
+	clear(&f);
+	CHECK(graphs_remove_node(&gs, "g1", "n1", NULL) == GRAPH_OK);
+	runtime_drain(&rt, SIZE_MAX);
+	CHECK(f.count == 0);
+	conn_close(&f);
+	teardown();
+#undef OUT_DATA
 }
 
 /* The reserve of the outgoing buffer (02 §0, §4.2; plan task 20 fix): a
@@ -3771,6 +3844,7 @@ int main(void)
 	RUN(test_initial_encoding);
 	RUN(test_network_commands);
 	RUN(test_network_edges);
+	RUN(test_network_edges_output);
 	RUN(test_data_reserve);
 	RUN(test_env_watch);
 	RUN(test_env_describe_deferred);

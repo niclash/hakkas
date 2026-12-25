@@ -1,7 +1,8 @@
 /*
  * The saved links between processes (05 §2.3; decided with the user
  * 2026-10-25, plan task 62, replacing the process list's "links" — 00-README
- * open question 13): <datadir>/links.json, written whenever a process is
+ * open question 13): <datadir>/links.json, written at once when a wire command
+ * changed a link (02 §3.8) and whenever a process is
  * saved (graph_files_persist) and made by hakkas_process_load_saved once
  * every saved process is loaded and before any is started.
  *

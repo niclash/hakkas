@@ -182,7 +182,9 @@ typedef enum input_source {
 /* A live-value watch on one input (03 §2 update, 02 §4.2): the protocol layer
  * (plan task 18) embeds one per subscription. on_value is called with the
  * input's value right when the watch is attached and after every update of
- * the input; on_detach, if not NULL, when the block is removed or its graph
+ * the input. The same record watches an output (block_watch_output): then
+ * the index is the output's and the value the one it last propagated, given
+ * after every propagation. on_detach, if not NULL, when the block is removed or its graph
  * destroyed, after which the runtime no longer refers to the watch. The
  * callbacks only read; see "Reentrancy" above. */
 typedef struct InputWatch InputWatch;
@@ -227,6 +229,7 @@ typedef struct {
 	 * with out == this output): when > 0, every push is also written to the
 	 * environment. */
 	uint32_t actuators;
+	InputWatch *watches; /* on last_propagated */
 } Output;
 
 /* Node metadata (05 §2.1): the canvas position x, y. extra holds every other
@@ -894,5 +897,10 @@ void block_set_period(Block *b, uint32_t period_ms);
  * block_watch_input calls w->on_value once with the current value. */
 void block_watch_input(Block *b, uint32_t input, InputWatch *w);
 void block_unwatch_input(Block *b, uint32_t input, InputWatch *w);
+/* The same for output i: the value it last propagated (Output). */
+void block_watch_output(Block *b, uint32_t output, InputWatch *w);
+void block_unwatch_output(Block *b, uint32_t output, InputWatch *w);
+/* The value output i last propagated: what its links carry. */
+const Linkable *block_output_propagated(const Block *b, uint32_t output);
 
 #endif

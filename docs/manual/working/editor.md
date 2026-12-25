@@ -93,13 +93,15 @@ An input, by a right-click on its row in the block:
 
 | The input has | The menu offers |
 |---|---|
-| nothing | *Set fixed value…*; *Bind to environment…* (Chapter 8); *Watch value*; *Expose as process input…* |
+| nothing | *Set fixed value…*; *Bind to environment…* (Chapter 8); *Link to process…* (Chapter 11); *Watch value*; *Expose as process input…* |
 | a fixed value | *Change fixed value…*; *Use the default*; *Watch value*; *Expose as process input…* |
 | a connection | *Disconnect*; *Watch value*; *Expose as process input…* |
 | a binding | *Unbind from …*; *Watch value*; *Expose as process input…* |
+| a link from another process | *Unlink from …*; *Watch value*; *Expose as process input…* |
 
 There are menus for other parts too:
-- **an output:** *Bind to environment…*, *Unbind from …*, *Expose as process output…*;
+- **an output:** *Bind to environment…*, *Link to process…*, *Unbind from …*, *Unlink from …*,
+  *Expose as process output…*;
 - **a connection:** *Delete connection*, *Watch value*;
 - **a value node:** *Change value…*, *Remove value*, *Watch value*;
 - **a process port's marker:** see 5.12.
@@ -165,6 +167,7 @@ The panel on the right shows what is selected.
   - a fixed value in an editor that fits the type (a field for a number or a text, a box to tick
     for a bool);
   - *From the environment: io1-ai[1]* for a bound input;
+  - *From another process: Outdoor.temperature* for a linked input;
   - *Default: 0*, the resting value, with an empty field to set a value;
 - every output, with its type and description;
 - *Delete*.
@@ -258,7 +261,7 @@ look. To watch:
 | one input | the ◉ button in the inspector, or *Watch value* in its menu |
 | one connection | *Watch value* in its menu |
 | a block's inputs | *Watch inputs* in its menu |
-| everything | *Watch all connections* in the canvas's menu; it covers connections drawn later too |
+| everything | *Watch all connections* in the canvas's menu; it covers process ports too, and connections drawn later |
 
 A watched connection shows its value in the middle of its line, and the inspector shows a
 watched input's value as *Live: 19.6*. Values are shown by type:
@@ -283,21 +286,23 @@ You bind it to a channel (Chapter 8), or another process links to it (Chapter 11
 **To make one:**
 - *Expose as process input…* in an input's menu, or *Expose as process output…* in an output's.
   A dialog asks for the port's name and suggests the block port's own.
-- *Bind to environment…* also makes one, when the block port has none yet, and binds it in the
-  same step.
+- *Bind to environment…* and *Link to process…* also make one, when the block port has none yet,
+  and bind or link it in the same step.
 
 **The markers.** Each port is drawn as a marker at the process's edge:
 - inputs on the left of everything, outputs on the right;
 - each level with its block port, with a dotted line to it;
-- a bound marker shows its channel (`⇄ io1-ai[1]`), and its line is dashed.
+- a bound marker shows its channel (`⇄ io1-ai[1]`), a linked one the other process's port
+  (`⇄ Outdoor.temperature`), and its line is dashed.
 
 A marker follows its block: when the block moves, is renamed or is deleted, the marker moves, is
 renamed or goes with it. Markers cannot be selected or moved by hand.
 
 **A marker's menu:**
 - *Bind to environment…* and *Unbind from …*;
+- *Link to process…* and *Unlink from …*;
 - *Rename process port…*;
-- *Remove process port*. The block port stays, but the binding goes.
+- *Remove process port*. The block port stays, but the binding and the links go.
 
 Several process ports may expose the same block port. A port's name is unique among the
 process's inputs, and among its outputs.

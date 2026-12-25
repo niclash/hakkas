@@ -391,7 +391,8 @@ char *proto_msg_data(const char *graph, const char *src_node, const char *src_po
 	cJSON *p = object();
 	bool ok = p != NULL && add_str(p, "id", "unknown") && add_str(p, "graph", graph) &&
 		  add(p, "src", endpoint(src_node, src_port)) &&
-		  add(p, "tgt", endpoint(tgt_node, tgt_port)) && add_value(p, "data", v);
+		  (tgt_node == NULL || add(p, "tgt", endpoint(tgt_node, tgt_port))) &&
+		  add_value(p, "data", v);
 	return finish("network", "data", p, ok);
 }
 

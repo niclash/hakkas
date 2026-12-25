@@ -137,7 +137,7 @@ char *proto_msg_addinitial(const Graph *g, const Block *b, uint32_t input, const
 char *proto_msg_addport(const Graph *g, enum graph_port_dir dir, const GraphPort *port);
 
 /* network:data {"id":"unknown","graph","src","tgt","data":"<v stringified>"}
- * (02 §3.3, §4.2). */
+ * (02 §3.3, §4.2). Without "tgt" (an output's value) if tgt_node is NULL. */
 char *proto_msg_data(const char *graph, const char *src_node, const char *src_port,
 		     const char *tgt_node, const char *tgt_port, const Linkable *v);
 

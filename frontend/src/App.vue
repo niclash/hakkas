@@ -85,9 +85,9 @@ const connect = (start: (conn: Connection) => void) => {
   vueModel.connection.value = conn;
   // While reconnecting, the model keeps what it shows until the session is back (onLogin).
   if (reconnect.value === undefined) {
+    attachMap(conn);
     attachModel(conn);
     attachEnvironment(conn);
-    attachMap(conn);
   }
   conn.proto.auth.addListener("onLogin", onLogin);
   conn.proto.auth.addListener("onLoginFailed", (c: Connection, failure: OnLoginFailed) => loginFailed(c, failure.message));
@@ -188,9 +188,9 @@ const onLogin = (conn: Connection, payload: OnLogin) => {
     // Back: the model starts again from this connection's messages.
     clearTimeout(reconnectTimer);
     reconnect.value = undefined;
+    attachMap(conn);
     attachModel(conn);
     attachEnvironment(conn);
-    attachMap(conn);
   }
   conn.currentSecret = payload.secret;
   vueModel.capabilities.value = payload.capabilities ?? [];

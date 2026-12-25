@@ -71,6 +71,26 @@ describe("menuFor", () => {
         expect(actions({kind: "port", direction: "out", name: "y", environment: true, bindings: ["relay[1]"]}))
             .toEqual(["bind", "unbind", "rename-port", "remove-port"]);
     });
+
+    // 06 §4.18: linking a process port to another process's; one source per input.
+    it("linking: a free input, an output or a process port; a linked one unlinks", () => {
+        const links = [{key: "k", text: "Pump.level"}];
+        expect(actions({kind: "input", id: "a", port: "in", source: {kind: "default"}, environment: true, process: true}))
+            .toEqual(["set-value", "bind", "link", "watch", "expose-input"]);
+        const l = {src: {graph: "p", port: "level"}, tgt: {graph: "q", port: "x"}};
+        const input = menuFor({kind: "input", id: "a", port: "in", source: {kind: "linked", link: l, port: "x"}, process: true, links});
+        expect(input.map(i => i.action)).toEqual(["unlink", "watch", "expose-input"]);
+        expect(input[0]).toMatchObject({label: "Unlink from Pump.level", arg: "k"});
+        expect(actions({kind: "output", id: "a", port: "out", process: true, links})).toEqual(["link", "unlink", "expose-output"]);
+        expect(actions({kind: "port", direction: "in", name: "x", environment: true, process: true}))
+            .toEqual(["bind", "link", "rename-port", "remove-port"]);
+        expect(actions({kind: "port", direction: "in", name: "x", environment: true, process: true, links}))
+            .toEqual(["unlink", "rename-port", "remove-port"]);
+        expect(actions({kind: "port", direction: "in", name: "x", environment: true, process: true, bindings: ["ain[1]"]}))
+            .toEqual(["unbind", "rename-port", "remove-port"]);
+        expect(actions({kind: "port", direction: "out", name: "y", process: true, links}))
+            .toEqual(["link", "unlink", "rename-port", "remove-port"]);
+    });
 });
 
 describe("searchTypes", () => {

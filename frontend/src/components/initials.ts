@@ -1,12 +1,15 @@
 // Fixed values on inputs (initials, 02 §3.4) as the inspector edits them (06 §4.2). Kept free
 // of Vue and Rete so that it can be unit tested.
 
+import type {ProcessLink} from "@/components/protocols/link";
+
 // What feeds an input: a connection, a fixed value (as the event carries it, a string), or
 // nothing (its port's default).
 export type InputSource =
     | { kind: "connected", from: string }   // "<node>.<port>"
     | { kind: "fixed", value: string }
     | { kind: "bound", channel: string, port: string }   // a sensor, "ain[2]", through process inport `port` (06 §4.14)
+    | { kind: "linked", link: ProcessLink, port: string }   // another process's outport, through process inport `port` (06 §4.18)
     | { kind: "default" };
 
 // The editor that fits a port's type. A type other than "bool" or "string" is parsed by the

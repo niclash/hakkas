@@ -106,7 +106,7 @@ test("an input's menu: set, change and clear a fixed value, or disconnect", asyn
     await other.connectGraph(G);
 
     await inputRow(page, "block7", "in3").click({button: "right"});
-    expect(await actions(page)).toEqual(["set-value", "watch", "expose-input"]);
+    expect(await actions(page)).toEqual(["set-value", "link", "watch", "expose-input"]);
     await item(page, "set-value").click();
     await page.getByTestId("value-draft-field").fill("2");
     await page.getByTestId("value-draft-field").press("Enter");

@@ -30,16 +30,18 @@ enum {
 #define PENDING_BURSTS (PENDING_RUNTIME | PENDING_COMPONENTS | PENDING_CONNECT | PENDING_DESCRIBE)
 
 /* One network:edges subscription (02 §4.2): a live watch on the input
- * tgt_node.tgt_port of the connection's watch_graph. */
+ * tgt_node.tgt_port of the connection's watch_graph, or without a tgt
+ * (tgt_node NULL) on the output src_node.src_port. */
 typedef struct {
 	InputWatch w; /* first: the callbacks get &w */
 	ProtoConn *c;
 	Block *block; /* NULL once detached (the block was removed) */
-	uint32_t input;
-	/* A value did not fit the outgoing buffer: the input's value at the
+	uint32_t port; /* the input's, or the output's */
+	/* A value did not fit the outgoing buffer: the port's value at the
 	 * next on_drained is sent instead (PENDING_DATA). */
 	bool dirty;
-	/* The request's src and tgt, as given (one allocation, names). */
+	/* The request's src and tgt, as given (one allocation, names);
+	 * tgt_node and tgt_port NULL: an output's watch. */
 	const char *src_node, *src_port, *tgt_node, *tgt_port;
 	char *names;
 } EdgeWatch;
@@ -1836,8 +1838,10 @@ static void edges_clear(ProtoConn *c)
 {
 	for (size_t i = 0; i < c->watch_count; i++) {
 		EdgeWatch *ew = &c->watches[i];
-		if (ew->block != NULL)
-			block_unwatch_input(ew->block, ew->input, &ew->w);
+		if (ew->block != NULL && ew->tgt_node == NULL)
+			block_unwatch_output(ew->block, ew->port, &ew->w);
+		else if (ew->block != NULL)
+			block_unwatch_input(ew->block, ew->port, &ew->w);
 		free(ew->names);
 	}
 	free(c->watches);
@@ -1854,7 +1858,9 @@ static void send_dirty(ProtoConn *c)
 	for (size_t i = 0; i < c->watch_count && !c->closing; i++) {
 		EdgeWatch *ew = &c->watches[i];
 		if (ew->dirty && ew->block != NULL)
-			send_data(ew, block_input_value(ew->block, ew->input));
+			send_data(ew, ew->tgt_node == NULL
+					      ? block_output_propagated(ew->block, ew->port)
+					      : block_input_value(ew->block, ew->port));
 	}
 }
 
@@ -1867,19 +1873,22 @@ static char *dup_str(const char *s)
 	return d;
 }
 
-/* Fills ew's names from the pair (copied). False if memory runs out. */
+/* Fills ew's names from the pair (copied; tgt NULL: none). False if memory
+ * runs out. */
 static bool watch_names(EdgeWatch *ew, const Endpoint *src, const Endpoint *tgt)
 {
-	const char *parts[4] = {src->node, src->port, tgt->node, tgt->port};
+	const char *parts[4] = {src->node, src->port, tgt != NULL ? tgt->node : NULL,
+				tgt != NULL ? tgt->port : NULL};
+	int n = tgt != NULL ? 4 : 2;
 	size_t len[4], total = 0;
-	for (int i = 0; i < 4; i++)
+	for (int i = 0; i < n; i++)
 		total += len[i] = strlen(parts[i]) + 1;
 	ew->names = malloc(total);
 	if (ew->names == NULL)
 		return false;
 	const char **out[4] = {&ew->src_node, &ew->src_port, &ew->tgt_node, &ew->tgt_port};
 	char *p = ew->names;
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < n; i++) {
 		memcpy(p, parts[i], len[i]);
 		*out[i] = p;
 		p += len[i];
@@ -1889,9 +1898,9 @@ static bool watch_names(EdgeWatch *ew, const Endpoint *src, const Endpoint *tgt)
 
 /* network:edges (02 §4.2; decided, plan task 18): the request replaces the
  * connection's whole set. Every pair whose tgt is an input of the graph
- * becomes a watch; any other pair (no such graph, node or input) is
- * ignored. The payload is echoed first as network:edges, then each watch
- * sends the input's current value. */
+ * becomes a watch, and every one without a tgt (absent or null) whose src is
+ * an output; any other pair (no such graph, node or port) is ignored. The payload is echoed first as network:edges, then each watch
+ * sends its port's current value. */
 static void cmd_edges(ProtoConn *c, const Envelope *env)
 {
 	const cJSON *pl = env->payload;
@@ -1905,7 +1914,7 @@ static void cmd_edges(ProtoConn *c, const Envelope *env)
 		Endpoint src, tgt;
 		valid = cJSON_IsObject(e) &&
 			endpoint_of(cJSON_GetObjectItemCaseSensitive(e, "src"), &src) &&
-			endpoint_of(cJSON_GetObjectItemCaseSensitive(e, "tgt"), &tgt);
+			(opt_member(e, "tgt") == NULL || endpoint_of(opt_member(e, "tgt"), &tgt));
 	}
 	if (!valid) {
 		invalid_field(c, "edges", graph);
@@ -1929,14 +1938,19 @@ static void cmd_edges(ProtoConn *c, const Envelope *env)
 	{
 		Endpoint src, tgt;
 		endpoint_of(cJSON_GetObjectItemCaseSensitive(e, "src"), &src);
-		endpoint_of(cJSON_GetObjectItemCaseSensitive(e, "tgt"), &tgt);
-		Block *b = g != NULL && graph_id_valid(tgt.node) ? graph_find_block(g, tgt.node)
+		bool output = opt_member(e, "tgt") == NULL;
+		if (!output)
+			endpoint_of(opt_member(e, "tgt"), &tgt);
+		const Endpoint *at = output ? &src : &tgt; /* what is watched */
+		Block *b = g != NULL && graph_id_valid(at->node) ? graph_find_block(g, at->node)
 								 : NULL;
-		int32_t input = b != NULL ? block_input_index(b, tgt.port) : -1;
-		if (input < 0)
-			continue; /* no such tgt: ignored */
+		int32_t port = b == NULL ? -1
+			       : output	 ? block_output_index(b, at->port)
+					 : block_input_index(b, at->port);
+		if (port < 0)
+			continue; /* no such port: ignored */
 		EdgeWatch *ew = &c->watches[c->watch_count];
-		if (!watch_names(ew, &src, &tgt)) {
+		if (!watch_names(ew, &src, output ? NULL : &tgt)) {
 			edges_clear(c);
 			reply(c, NULL);
 			return;
@@ -1945,9 +1959,12 @@ static void cmd_edges(ProtoConn *c, const Envelope *env)
 		ew->w.on_detach = watch_detached;
 		ew->c = c;
 		ew->block = b;
-		ew->input = (uint32_t)input;
+		ew->port = (uint32_t)port;
 		c->watch_count++;
-		block_watch_input(b, ew->input, &ew->w); /* sends the current value */
+		if (output) /* sends the current value */
+			block_watch_output(b, ew->port, &ew->w);
+		else
+			block_watch_input(b, ew->port, &ew->w);
 		if (c->closing)
 			return;
 	}

@@ -17,13 +17,17 @@ import {
   live, processOpened, unwatch, watch as watchInputs, watchAll
 } from "./live";
 import ContextMenu from "./ContextMenu.vue";
-import {MenuAction, menuFor, MenuItem, MenuTarget} from "./menus";
+import {LinkRef, MenuAction, menuFor, MenuItem, MenuTarget} from "./menus";
 import {Point} from "@/components/watches";
 import {allowed} from "@/components/roles";
 import ValueDraft from "./ValueDraft.vue";
 import CompositeDialog from "./CompositeDialog.vue";
 import BindDialog from "./BindDialog.vue";
+import LinkDialog from "./LinkDialog.vue";
+import {endText, linksAt, otherEnd} from "@/components/links";
+import {linkKey} from "@/components/map/state";
 import {bindingLabel, bindingsAt, environment} from "@/components/environment";
+import type {PortProps} from "./port-first";
 import {parseChannel} from "@/components/bindings";
 import {blockArrived, copySelection, cutSelection, duplicateSelection, hasClip, pasteClipAt, setupCopyPaste} from "./copypaste";
 import {eventApplied, setupHistory} from "./history";
@@ -337,6 +341,7 @@ const callbacks = {
       const block = findNodeByName(payload.node);
       if (block !== undefined)
         await showPort(editor, "out", payload.name, block, payload.port);
+      connectionsChanged();
       portDialogDone("out", payload.name);
     } finally {
       endTransaction();
@@ -347,6 +352,7 @@ const callbacks = {
     startTransaction(payload);
     try {
       await removePort(editor, "out", payload.name);
+      connectionsChanged();
     } finally {
       endTransaction();
     }
@@ -490,14 +496,16 @@ const openMenu = (event: MouseEvent, context: unknown) => {
     const port = row.dataset.testid!.substring("output-".length);
     const exposed = exposing(context, "out", port);
     const bindings = exposed === undefined ? [] : channelsOf(exposed);
-    open = {target: {kind: "output", id: context.label, port, environment: canBind(), bindings}, node: context.id, port};
+    open = {target: {kind: "output", id: context.label, port, environment: canBind(), bindings,
+      process: canLink(), links: exposed === undefined ? [] : linkRefs("out", exposed.name)}, node: context.id, port};
   } else if (context instanceof PrimitiveNode) {
     const row = event.target instanceof Element ? event.target.closest<HTMLElement>(".input[data-testid^='input-']") : null;
     const port = row?.dataset.testid?.substring("input-".length);
     if (row !== null && port !== undefined && port in context.inputs) {
       const source = inputSources(editor, context)[port] ?? {kind: "default"};
       const input = {node: context.label, port};
-      open = {target: {kind: "input", id: context.label, port, source, watched: isWatched(input), environment: canBind()},
+      open = {target: {kind: "input", id: context.label, port, source, watched: isWatched(input), environment: canBind(),
+        process: canLink(), links: source.kind === "linked" ? linkRefs("in", source.port) : []},
         node: context.id, port,
         socket: row.querySelector<HTMLElement>("[data-testid=input-socket]") ?? undefined, input};
     } else {
@@ -526,12 +534,19 @@ const openMenu = (event: MouseEvent, context: unknown) => {
 // Whether the open process can be bound: an environment, and a process, not a type's graph.
 const canBind = () => environment.description !== undefined && vueModel.currentComponent.value === undefined;
 
+// Whether the open graph's ports can be linked: a process's, not a type's (06 §4.18).
+const canLink = () => vueModel.currentComponent.value === undefined;
+const linkRefs = (direction: "in" | "out", port: string): LinkRef[] =>
+    linksAt(vueModel.currentGraphId.value, direction, port)
+        .map(l => ({key: linkKey(l), text: endText(otherEnd(l, direction))}));
+
 // The channels a process port is bound to (06 §4.14).
 const channelsOf = (marker: PortNode): string[] =>
     bindingsAt(vueModel.currentGraphId.value, marker.direction, marker.name).map(bindingLabel);
 
 const portTarget = (marker: PortNode): MenuTarget =>
-    ({kind: "port", direction: marker.direction, name: marker.name, environment: canBind(), bindings: channelsOf(marker)});
+    ({kind: "port", direction: marker.direction, name: marker.name, environment: canBind(), bindings: channelsOf(marker),
+      process: canLink(), links: linkRefs(marker.direction, marker.name)});
 
 // The process port that exposes a block's port, if any (the first, if several do).
 const exposing = (block: PrimitiveNode, direction: "in" | "out", port: string): PortNode | undefined =>
@@ -646,15 +661,17 @@ const act = async (action: MenuAction, arg?: string) => {
       if (block !== undefined && m.port !== undefined)
         openPortDialog({mode: "add", direction: action === "expose-input" ? "in" : "out", block: block.label, port: m.port});
       break;
-    case "bind": {
-      // A process port binds; a block port binds the process port that exposes it, made first if
+    case "bind":
+    case "link": {
+      // A process port binds or links (06 §4.18); a block port binds the process port that exposes it, made first if
       // there is none (06 §4.14).
+      const dialog = action === "bind" ? bindDialog : linkDialog;
       if (m.target.kind === "port") {
-        bindDialog.value = {direction: m.target.direction, port: m.target.name};
+        dialog.value = {direction: m.target.direction, port: m.target.name};
       } else if (block !== undefined && m.port !== undefined) {
         const direction = m.target.kind === "input" ? "in" : "out";
         const exposed = exposing(block, direction, m.port);
-        bindDialog.value = exposed !== undefined ? {direction, port: exposed.name}
+        dialog.value = exposed !== undefined ? {direction, port: exposed.name}
             : {direction, block: block.label, blockPort: m.port};
       }
       break;
@@ -672,6 +689,12 @@ const act = async (action: MenuAction, arg?: string) => {
       }
       break;
     }
+    case "unlink":
+      if (arg !== undefined) {
+        const [sg, sp, tg, tp] = JSON.parse(arg);
+        vueModel.connection.value?.proto.link.request_remove({src: {graph: sg, port: sp}, tgt: {graph: tg, port: tp}});
+      }
+      break;
     case "rename-port":
       if (m.target.kind === "port")
         openPortDialog({mode: "rename", direction: m.target.direction, from: m.target.name});
@@ -717,7 +740,8 @@ const act = async (action: MenuAction, arg?: string) => {
 
 // Binding a process port (06 §4.14): the dialog of BindDialog.vue, for a process port or for a
 // block port to expose first.
-const bindDialog = ref<{ direction: "in" | "out", port?: string, block?: string, blockPort?: string } | undefined>();
+const bindDialog = ref<PortProps | undefined>();
+const linkDialog = ref<PortProps | undefined>();   // linking one to another process's (06 §4.18)
 
 // The environment's events for the open process (02 §3.7). The markers show the environment's
 // store, which the events change; through the event queue, so an undo waiting for them settles.
@@ -1032,6 +1056,9 @@ onMounted(() => {
           vueModel.pipesDisabled = false;
         }
       }));
+    // A link's event may be what an undo waits for (06 §4.13); the views follow the map's state.
+    conn.proto.link.addListener("onAdd", enqueue(() => {}));
+    conn.proto.link.addListener("onRemove", enqueue(() => {}));
     let graph = conn.proto.graph;
     for (const key in callbacks){
       if (Object.prototype.hasOwnProperty.call(callbacks, key)) {
@@ -1070,6 +1097,8 @@ onMounted(() => {
     </Popup>
     <BindDialog v-if="bindDialog" :direction="bindDialog.direction" :port="bindDialog.port" :block="bindDialog.block"
                 :block-port="bindDialog.blockPort" @close="bindDialog = undefined"/>
+    <LinkDialog v-if="linkDialog" :direction="linkDialog.direction" :port="linkDialog.port" :block="linkDialog.block"
+                :block-port="linkDialog.blockPort" @close="linkDialog = undefined"/>
     <CompositeDialog v-if="compositeDialog" :blocks="compositeDialog.blocks" :links="compositeDialog.links"
                      :process-ports="compositeDialog.processPorts" @close="compositeDialog = undefined"
                      @created="compositeCreated"/>

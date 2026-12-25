@@ -25,36 +25,25 @@
       </select>
       <p v-if="groups.length === 0" class="hk-inspector-note" data-testid="bind-none">
         The environment has no {{ direction === "in" ? "sensors" : "actuators" }}.</p>
+      <p v-if="warning" class="hk-inspector-note" data-testid="bind-warning">{{ warning }}</p>
       <p v-if="error" class="hk-inspector-note" role="alert" data-testid="bind-error">{{ error }}</p>
     </div>
   </Popup>
 </template>
 
 <script lang="ts" setup>
-import {computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch} from "vue";
+import {computed, nextTick, onMounted, ref} from "vue";
 import Popup from "@/components/Popup.vue";
-import {errorClaims, vueModel} from "@/components/model";
+import {vueModel} from "@/components/model";
 import {bindingLabel, bindingsAt, boundTo, environment} from "@/components/environment";
-import {channelsOfPort, channelText, parseChannel} from "@/components/bindings";
-import type {Binding} from "@/components/protocols/environment";
-import {begin, cancelGroup, end, unrecorded} from "./history";
-import {editor} from "./viewmodel/default";
-import {onPortShown, processPortNodes} from "./ports";
+import {channelsOfPort, channelText, parseChannel, typeWarning} from "@/components/bindings";
+import {innerPort, PortProps, usePortFirst} from "./port-first";
 
-// `port`: the process port to bind; or `block` and `blockPort`: the block port to expose first.
-const props = defineProps<{ direction: "in" | "out", port?: string, block?: string, blockPort?: string }>();
+const props = defineProps<PortProps>();
 const emit = defineEmits<{ close: [] }>();
 
 const graph = () => vueModel.currentGraphId.value;
 const processName = (id: string) => vueModel.graphs.value.get(id)?.name ?? id;
-const env = () => vueModel.connection.value?.proto.environment;
-const graphProto = () => vueModel.connection.value?.proto.graph;
-
-const taken = (n: string) => processPortNodes(editor).some(p => p.direction === props.direction && p.name === n);
-const name = ref(props.port ?? (props.blockPort !== undefined && taken(props.blockPort)
-    ? `${props.block}_${props.blockPort}` : props.blockPort ?? ""));
-const nameProblem = computed(() => props.block === undefined ? ""
-    : name.value === "" ? "A name is needed" : taken(name.value) ? "Port exists: " + name.value : "");
 
 const note = computed(() => props.block !== undefined
     ? `${props.block}.${props.blockPort} — exposed as a process ${props.direction === "in" ? "input, fed by a sensor" : "output, driving an actuator"}`
@@ -80,14 +69,33 @@ const groups = computed(() => {
 });
 
 const channel = ref("");
-const error = ref("");
 const field = ref<HTMLSelectElement | null>(null);
 const nameField = ref<HTMLInputElement | null>(null);
-// What is under way: the port being made (`adding`), then the binding (`binding`, reactive: the
-// dialog closes when its event is in).
-let adding = false;
-const binding = shallowRef<Binding | undefined>();
-let stopWaiting: (() => void) | undefined;
+
+// A channel of another type than the block port's may be bound; what that does is said (decided
+// with the user 2026-12-25).
+const warning = computed(() => {
+  const inner = innerPort(props);
+  const c = groups.value.flatMap(g => g.channels).find(c => c.label === channel.value);
+  if (inner === undefined || c === undefined)
+    return undefined;
+  return props.direction === "in" ? typeWarning(c.label, c.type, inner.label, inner.type)
+      : typeWarning(inner.label, inner.type, c.label, c.type);
+});
+
+const refusal = /^(Invalid id|Unknown environment port|Index required|No index expected|Index out of range|Unknown port|Invalid binding direction|Input already connected|Actuator already driven|No environment|Not permitted: environment:bind)/;
+let asked = "";   // the channel sent
+const {name, nameProblem, error, start, cancel} = usePortFirst(props, port => {
+  asked = channel.value;
+  const {env, index} = parseChannel(asked);
+  vueModel.connection.value?.proto.environment.request_bind(index !== undefined
+      ? {graph: graph(), port, env, index} : {graph: graph(), port, env});
+}, port => bindingsAt(graph(), props.direction, port).map(bindingLabel).includes(asked), refusal, () => emit("close"));
+
+const send = () => {
+  if (channel.value !== "")
+    start();
+};
 
 onMounted(async () => {
   channel.value = groups.value.flatMap(g => g.channels).find(c => c.taken === "")?.label ?? "";
@@ -98,81 +106,5 @@ onMounted(async () => {
   } else {
     field.value?.focus();
   }
-});
-
-const bind = (port: string) => {
-  const {env: id, index} = parseChannel(channel.value);
-  binding.value = index !== undefined ? {graph: graph(), port, env: id, index} : {graph: graph(), port, env: id};
-  env()?.request_bind(binding.value);
-};
-
-const send = () => {
-  if (channel.value === "" || adding || binding.value !== undefined || nameProblem.value !== "")
-    return;
-  error.value = "";
-  if (props.block === undefined) {
-    bind(props.port!);
-    return;
-  }
-  // The port first; the binding once its event is in. One step for undo (06 §4.13).
-  const port = name.value;
-  adding = true;
-  begin();
-  stopWaiting = onPortShown((direction, shown) => {
-    if (direction !== props.direction || shown !== port || !adding)
-      return;
-    adding = false;
-    stopWaiting?.();
-    bind(port);
-  });
-  graphProto()?.request_addport(props.direction, props.block, props.blockPort!, port);
-};
-
-const finish = () => {
-  stopWaiting?.();
-  if (props.block !== undefined)
-    end();
-  emit("close");
-};
-
-const cancel = () => {
-  if (adding || binding.value !== undefined)
-    return;   // under way: its answer closes the dialog or shows the refusal
-  emit("close");
-};
-
-// Done when the binding's event is in.
-watch(() => binding.value === undefined ? [] : bindingsAt(graph(), props.direction, binding.value.port).map(bindingLabel), labels => {
-  if (binding.value !== undefined && labels.includes(bindingLabel(binding.value)))
-    finish();
-});
-
-const bindRefusal = /^(Invalid id|Unknown environment port|Index required|No index expected|Index out of range|Unknown port|Invalid binding direction|Input already connected|Actuator already driven|No environment|Not permitted: environment:bind)/;
-const portRefusal = /^(Port exists|Invalid id|Unknown port|Unknown node|Not permitted: graph:add(in|out)port)/;
-const claim = (message: string): boolean => {
-  if (adding && portRefusal.test(message)) {
-    // The port was not made: nothing to undo.
-    adding = false;
-    stopWaiting?.();
-    cancelGroup();
-    error.value = message;
-    return true;
-  }
-  if (binding.value === undefined || !bindRefusal.test(message))
-    return false;
-  if (props.block !== undefined) {
-    // The port made for it goes again, and the step with it (06 §4.14).
-    const port = binding.value.port;
-    cancelGroup();
-    unrecorded(() => graphProto()?.request_removeport(props.direction, port));
-  }
-  binding.value = undefined;
-  error.value = message;
-  return true;
-};
-errorClaims.push(claim);
-onUnmounted(() => {
-  stopWaiting?.();
-  errorClaims.splice(errorClaims.indexOf(claim), 1);
 });
 </script>

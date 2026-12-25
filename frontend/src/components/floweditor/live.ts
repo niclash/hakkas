@@ -5,7 +5,7 @@
 import {reactive} from "vue";
 import {NodeEditor} from "rete";
 import {isPortNode, PrimitiveNode, Schemes, vueModel} from "@/components/model";
-import {Point, pointKey, Watch, Watches} from "@/components/watches";
+import {OutputWatch, Point, pointKey, Watch, Watches} from "@/components/watches";
 import {watchEnvironment} from "@/components/device";
 
 export const live = reactive({
@@ -15,6 +15,10 @@ export const live = reactive({
     // The inputs in the set last sent, by pointKey(tgt).
     watched: new Set<string>(),
     all: false,
+    // The value of each process outport's block output, by pointKey(src), with "watch all" (02
+    // §4.2: an edge without tgt).
+    outputs: new Map<string, { data: string, stale: boolean }>(),
+    watchedOutputs: new Set<string>(),
     // The inputs whose value a process port's line shows (06 §4.7), by pointKey: those exposed
     // as an inport, without a connection or a fixed value (their own line shows it).
     exposed: new Set<string>(),
@@ -65,6 +69,22 @@ function exposedInputs(): Watch[] {
     return [...exposed].filter(([key]) => !fed.has(key)).map(([, w]) => w);
 }
 
+// The block outputs exposed as process outports.
+function exposedOutputs(): OutputWatch[] {
+    if (editor === undefined)
+        return [];
+    const e = editor;
+    const outputs = new Map<string, OutputWatch>();
+    for (const c of e.getConnections()) {
+        const source = e.getNode(c.source);
+        if (source instanceof PrimitiveNode && isPortNode(e.getNode(c.target))) {
+            const src = {node: source.label, port: c.sourceOutput};
+            outputs.set(pointKey(src), {src});
+        }
+    }
+    return [...outputs.values()];
+}
+
 function send() {
     clearTimeout(timer);
     timer = undefined;
@@ -73,11 +93,17 @@ function send() {
     const list = graph === "" ? [] : watches.request([...connections(), ...exposed]);
     live.watched = new Set(list.map(w => pointKey(w.tgt)));
     live.all = watches.all;
+    const outputs = graph !== "" && watches.all ? exposedOutputs() : [];
+    live.watchedOutputs = new Set(outputs.map(w => pointKey(w.src)));
+    for (const key of [...live.outputs.keys()]) {
+        if (!live.watchedOutputs.has(key))
+            live.outputs.delete(key);
+    }
     for (const key of [...live.values.keys()]) {
         if (!live.watched.has(key))
             live.values.delete(key);
     }
-    vueModel.connection.value?.proto.network.request_edges(list as never);
+    vueModel.connection.value?.proto.network.request_edges([...list, ...outputs] as never);
     // "Watch all" also shows the bound process ports' channels (06 §4.7), from the environment's
     // values (environment:watch, shared with the device window).
     watchEnvironment(vueModel.connection.value, "ports", watches.all && graph !== "");
@@ -125,14 +151,19 @@ export function liveValue(tgt: Point): { data: string, stale: boolean } | undefi
     return live.values.get(pointKey(tgt));
 }
 
+export function outputValue(src: Point): { data: string, stale: boolean } | undefined {
+    return live.outputs.get(pointKey(src));
+}
+
 // --- From the events -------------------------------------------------------------------------
 
 // graph:clear: another process clears the watches (the engine's set is replaced by an empty
 // one); the same process again (reopened, or after a reconnect) gets them sent again.
 export function processOpened(id: string) {
     live.values.clear();
+    live.outputs.clear();
     if (id !== graph) {
-        const had = live.watched.size > 0;
+        const had = live.watched.size > 0 || watches.all;
         watches.clear();
         graph = id;
         if (had)
@@ -159,8 +190,16 @@ export function connectionsChanged() {
         schedule();
 }
 
-export function dataArrived(payload: { graph: string, tgt: Point, data: unknown }) {
-    if (payload.graph !== graph || !isWatched(payload.tgt))
+export function dataArrived(payload: { graph: string, src: Point, tgt?: Point, data: unknown }) {
+    if (payload.graph !== graph)
+        return;
+    if (payload.tgt === undefined) {
+        const key = pointKey(payload.src);
+        if (live.watchedOutputs.has(key))
+            live.outputs.set(key, {data: String(payload.data), stale: false});
+        return;
+    }
+    if (!isWatched(payload.tgt))
         return;
     live.values.set(pointKey(payload.tgt), {data: String(payload.data), stale: false});
 }
@@ -169,5 +208,7 @@ export function dataArrived(payload: { graph: string, tgt: Point, data: unknown 
 export function connectionLost() {
     for (const [key, value] of live.values)
         live.values.set(key, {...value, stale: true});
+    for (const [key, value] of live.outputs)
+        live.outputs.set(key, {...value, stale: true});
 }
 

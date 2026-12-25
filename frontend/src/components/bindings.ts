@@ -63,6 +63,21 @@ export function channelText(label: string, name: string): string {
     return name !== "" ? label + " " + name : label;
 }
 
+const typeKind = (type: string) => type === "bool" || type === "string" ? type : "number";
+const KIND_TEXT = {number: "a number", bool: "true/false", string: "text"};
+
+// What happens to a value from a port of one type into one of another (01 §2.1's conversions), for
+// people; undefined for the same type. `from` and `to` name the two ends.
+export function typeWarning(from: string, fromType: string, to: string, toType: string): string | undefined {
+    const a = typeKind(fromType), b = typeKind(toType);
+    if (a === b)
+        return undefined;
+    const effect = b === "string" ? "the value is given as text"
+        : b === "bool" ? (a === "number" ? "every value but 0 counts as true" : "only the text “true” counts as true")
+        : a === "bool" ? "true counts as 1, false as 0" : "text that is not a number counts as 0";
+    return `${from} gives ${KIND_TEXT[a]}, but ${to} takes ${KIND_TEXT[b]}: ${effect}.`;
+}
+
 function portChannels(p: EnvPort, sensor: boolean): Channel[] {
     const one = (index?: number): Channel => ({env: p.id, index, sensor, label: channelLabel(p.id, index), name: portChannelName(p, index), type: p.type, unit: p.unit});
     if (!p.addressable)

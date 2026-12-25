@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {
     bindingsFileText, channelLabel, channelName, channelProblem, channelsOf, channelText, CheckContext, checkEntries,
-    initialRows, parseBindingsFile, parseChannel, rowEntry, rowProblems, setChannelName
+    initialRows, parseBindingsFile, parseChannel, rowEntry, rowProblems, setChannelName, typeWarning
 } from "@/components/bindings";
 import type {EnvDescription} from "@/components/protocols/environment";
 
@@ -135,5 +135,17 @@ describe("the mapping dialog's rows", () => {
         rows[1].skip = true;
         expect(rowProblems(rows, c)).toEqual([undefined, undefined, undefined]);
         expect(rowEntry(rows[0])).toEqual({port: "level", env: "ain", index: 2});
+    });
+});
+
+describe("typeWarning", () => {
+    it("says what a value of another type becomes; nothing for the same type", () => {
+        expect(typeWarning("ain[1]", "number", "a.in", "number")).toBeUndefined();
+        expect(typeWarning("ain[1]", "number", "c.load", "bool"))
+            .toBe("ain[1] gives a number, but c.load takes true/false: every value but 0 counts as true.");
+        expect(typeWarning("a.out", "bool", "aout[1]", "number")).toContain("true counts as 1, false as 0");
+        expect(typeWarning("a.out", "string", "relay", "bool")).toContain("only the text “true”");
+        expect(typeWarning("t", "string", "a.in", "number")).toContain("not a number counts as 0");
+        expect(typeWarning("t", "number", "a.in", "string")).toContain("as text");
     });
 });

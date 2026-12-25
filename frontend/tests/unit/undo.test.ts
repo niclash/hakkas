@@ -1,4 +1,5 @@
 import {describe, expect, it} from "vitest";
+import type {ProcessLink} from "@/components/protocols/link";
 import {Cmd, factsOf, History, holds, inverseOf, Link, makeStep, push, StateReader} from "@/components/undo";
 
 // 06 §4.13: undo steps — the inverse of a user action restores the process; a step is checked
@@ -34,7 +35,14 @@ class Fake implements StateReader {
             .map(b => b.index ? {env: b.env, index: b.index} : {env: b.env});
     }
     bound(port: string, channel: string) { return this.binds.has(port + "|" + channel); }
+    // Links between processes (06 §4.18); this process is "g".
+    plinks: ProcessLink[] = [];
+    portLinks(direction: "in" | "out", name: string) {
+        return this.plinks.filter(l => (direction === "in" ? l.tgt : l.src).graph === "g" && (direction === "in" ? l.tgt : l.src).port === name);
+    }
+    linked(l: ProcessLink) { return this.plinks.some(x => JSON.stringify(x) === JSON.stringify({src: l.src, tgt: l.tgt})); }
     private unbindPort(dir: "in" | "out", name: string) {
+        this.plinks = this.plinks.filter(l => !this.portLinks(dir, name).includes(l));
         for (const [k, b] of [...this.binds]) if (b.port === name && b.dir === dir) this.binds.delete(k);
     }
 
@@ -82,11 +90,17 @@ class Fake implements StateReader {
                 this.binds.set(p.port + "|" + channel, {port: p.port, dir: bdir, env: p.env, ...(p.index ? {index: p.index} : {})});
                 break;
             }
+            case "link":
+                expect(this.gports.has(p.src.graph === "g" ? "out:" + p.src.port : "in:" + p.tgt.port)).toBe(true);
+                this.plinks.push({src: p.src, tgt: p.tgt});
+                break;
+            case "unlink": this.plinks = this.plinks.filter(l => JSON.stringify(l) !== JSON.stringify({src: p.src, tgt: p.tgt})); break;
             case "unbind": this.binds.delete(p.port + "|" + (p.index ? `${p.env}[${p.index}]` : p.env)); break;
             case "renameinport": case "renameoutport": {
                 const v = this.gports.get(dir + ":" + p.from)!;
                 this.gports.delete(dir + ":" + p.from);
                 this.gports.set(dir + ":" + p.to, v);
+                this.plinks = this.plinks.filter(l => !this.portLinks(dir, p.from).includes(l));   // ended (01 §2.2)
                 // Bindings follow the rename (04 §4).
                 for (const [k, b] of [...this.binds])
                     if (b.port === p.from && b.dir === dir) {
@@ -100,7 +114,8 @@ class Fake implements StateReader {
 
     snapshot() {
         return JSON.stringify({b: [...this.blocks].sort(), l: this.links.map(l => JSON.stringify(l)).sort(),
-            i: [...this.inits].sort(), p: [...this.gports].sort(), e: [...this.binds].map(x => JSON.stringify(x)).sort()});
+            i: [...this.inits].sort(), p: [...this.gports].sort(), e: [...this.binds].map(x => JSON.stringify(x)).sort(),
+            k: this.plinks.map(x => JSON.stringify(x)).sort()});
     }
 }
 
@@ -215,5 +230,38 @@ describe("undo steps", () => {
         expect(h.undo).toHaveLength(500);
         expect(h.undo[0].forward[0].payload.id).toBe("n2");
         expect(h.redo).toEqual([]);
+    });
+});
+
+// 06 §4.18: links between processes, made and removed in the process editor.
+describe("links between processes", () => {
+    const link: ProcessLink = {src: {graph: "g", port: "o"}, tgt: {graph: "other.x", port: "i"}};
+    const linked = () => {
+        const f = new Fake();
+        f.apply(cmd("addnode", {id: "a", component: "math/Add2"}));
+        f.apply(cmd("addoutport", {node: "a", port: "out", public: "o"}));
+        f.apply(cmd("link", link));
+        return f;
+    };
+
+    it.each([
+        ["unlink", link], ["removeoutport", {public: "o"}], ["renameoutport", {from: "o", to: "p"}], ["removenode", {id: "a"}],
+    ])("%s is undone with the link back", (command, payload) => {
+        const f = linked(), before = f.snapshot(), c = cmd(command, payload);
+        const step = makeStep(g, [c], [inverseOf(c, f)]);
+        f.apply(c);
+        expect(f.linked(link)).toBe(false);
+        expect(holds(factsOf(step.forward), f)).toBe(true);
+        step.inverse.forEach(x => f.apply(x));
+        expect(f.snapshot()).toBe(before);
+        expect(holds(factsOf(step.inverse), f)).toBe(true);
+    });
+
+    it("a link made is removed, unless someone else has removed it", () => {
+        const f = linked(), c = cmd("link", link);
+        expect(inverseOf(c, f)).toEqual([cmd("unlink", link)]);
+        expect(holds(factsOf([c]), f)).toBe(true);
+        f.apply(cmd("unlink", link));
+        expect(holds(factsOf([c]), f)).toBe(false);
     });
 });

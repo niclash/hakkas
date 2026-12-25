@@ -33,7 +33,20 @@ The rules are those of connections:
 
 Renaming a process or a block keeps its links.
 
-## 11.2 The process map
+## 11.2 Linking from inside a process
+
+Right-click a block's input or output, or a process port's marker, and choose *Link to
+process…*. The dialog lists the other processes' ports that fit: outputs for an input, inputs for
+an output. If no process port exposes the block port yet, the dialog makes one first, and asks its
+name. An input that already has a source is shown but cannot be chosen.
+
+The other process needs a port to link to. If it has none, open it first and expose one (Section
+5.12).
+
+The marker then shows the other end (`⇄ Outdoor.temperature`), in both processes. *Unlink from …*
+in the same menus removes the link. Ctrl+Z undoes both.
+
+## 11.3 The process map
 
 *Map* above the process list shows every process and the links between them, in the editor's
 place.
@@ -63,10 +76,11 @@ button returns to the map, whose address is `/?map`.
 Editors and admins make and remove links. Viewers and operators see the map but do not change
 it.
 
-## 11.3 Saving and moving links
+## 11.4 Saving and moving links
 
 **Links are saved at once.** A link is wiring between processes, not part of any one process,
-so making or removing one marks no process unsaved. The controller writes its links to its
+so making or removing one marks no process unsaved. A process port made for it is part of
+its process, though: save that process, or the link cannot be made again after a restart. The controller writes its links to its
 storage straight away, and makes them again when it starts:
 - after every process is loaded, and before any starts;
 - so that each linked input sees its source's first value.

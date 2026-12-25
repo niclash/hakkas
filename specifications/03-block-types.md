@@ -24,7 +24,7 @@ Port descriptors carry `name`, `description`, `type` (`"bool"`/`"number"`/`"stri
 | `stop()` (graph stopped) | Cancel the block's timer. Run `compute` once with `reason = STOP`, so a stateful type can clean up, but **do not propagate** its outputs — a stopped graph propagates nothing. Then mark it stopped. |
 | `destroy()` (block removed) | As `stop()`, then disconnect every output link. Each downstream input reverts to its default (`01-architecture-overview.md` §2.2). Queued entries addressed to this block become stale and are discarded. |
 | `connect(output, dest, input)` | Register the link and deliver the output's current `last_propagated` value to the new destination (if the graph is started). There is no compute step — wiring delivers the signal already on the output. |
-| `subscribe_link`/`unsubscribe_link` | Register/remove the live-value subscription on the destination input. On subscribe, immediately send the input's current value to the subscriber. There is no compute step. |
+| `subscribe_link`/`unsubscribe_link` | Register/remove the live-value subscription on the destination input. On subscribe, immediately send the input's current value to the subscriber. There is no compute step. An output can be subscribed too (since 2026-12-25): its last propagated value, at once and on every propagation (`02-wire-protocol.md` §4.2, an edge without `tgt`). |
 
 **Propagation chain**: `A.update(port, v)` → `A.inputs[port] := v` → if `A` is started and `compute_on_input`: `compute(ctx)` → for each output whose change exceeds the threshold, for each downstream link `(B, portX)`: enqueue `B.update(portX, newValue)`.
 

@@ -7,8 +7,10 @@
 
 import {can, isProcessPortNode, PrimitiveNode, vueModel} from "@/components/model";
 import {bindingLabel, bindingsAt, environment} from "@/components/environment";
+import {isLinked, linksAt} from "@/components/links";
+import {mapOpen} from "@/components/map/map";
 import {Connection, Packet} from "@/components/protocols/websocket";
-import {Cmd, ENVIRONMENT_COMMANDS, factsOf, History, holds, inverseOf, Link, makeStep, push, StateReader, Step, UNDOABLE} from "@/components/undo";
+import {Cmd, ENVIRONMENT_COMMANDS, factsOf, History, holds, inverseOf, Link, LINK_COMMANDS, linkCmd, makeStep, push, StateReader, Step, UNDOABLE} from "@/components/undo";
 import type {FlowEditor} from "./viewmodel/default";
 import {shown} from "./shown";
 
@@ -75,6 +77,8 @@ const reader: StateReader = {
         const graph = vueModel.currentGraphId.value;
         return environment.bindings.some(b => b.graph === graph && b.port === port && bindingLabel(b) === channel);
     },
+    portLinks: (direction, name) => linksAt(vueModel.currentGraphId.value, direction, name),
+    linked: isLinked,
 };
 
 function findBlock(id: string): PrimitiveNode | undefined {
@@ -98,11 +102,21 @@ function record(packet: Packet, conn: Connection) {
     // Only the editor's connection: a transfer's (06 §4.16) is not undone.
     if (conn !== vueModel.connection.value)
         return;
+    // A link made or removed here is the open process's step; on the map, the map's (map.ts).
+    if (packet.protocol === "link") {
+        if (recording && !mapOpen.value && (packet.command === "add" || packet.command === "remove"))
+            take(linkCmd(packet.command === "add" ? "link" : "unlink", vueModel.currentGraphId.value, packet.payload as any));
+        return;
+    }
     const payload = packet.payload as Record<string, any> | undefined;
     const protocol = ENVIRONMENT_COMMANDS.has(packet.command) ? "environment" : "graph";
     if (!recording || packet.protocol !== protocol || !UNDOABLE.has(packet.command) || payload?.graph === undefined)
         return;
-    const cmd: Cmd = {command: packet.command, payload: JSON.parse(JSON.stringify(payload))};
+    take({command: packet.command, payload: JSON.parse(JSON.stringify(payload))});
+}
+
+function take(cmd: Cmd) {
+    const payload = cmd.payload;
     if (group !== undefined && group.graph !== payload.graph)
         flush();
     group ??= {graph: payload.graph, cmds: [], inverses: []};
@@ -163,7 +177,9 @@ export function unrecorded(fn: () => void) {
 
 function send(cmds: Cmd[]) {
     const proto = vueModel.connection.value?.proto;
-    unrecorded(() => cmds.forEach(c => ENVIRONMENT_COMMANDS.has(c.command)
+    unrecorded(() => cmds.forEach(c => LINK_COMMANDS.has(c.command)
+        ? proto?.link[c.command === "link" ? "request_add" : "request_remove"]({src: c.payload.src, tgt: c.payload.tgt})
+        : ENVIRONMENT_COMMANDS.has(c.command)
         ? proto?.environment.request_raw(c.command, c.payload) : proto?.graph.request_raw(c.command, c.payload)));
 }
 

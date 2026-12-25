@@ -508,6 +508,20 @@ static void test_instance(void)
 	CHECK(rec.values == 2 && rec.last == 7);
 	CHECK(in_f64("g1", "dst", "in1") == 21);
 
+	/* One on an exposed output sits on the inner output. */
+	Rec out = {.w = {.on_value = rec_value, .on_detach = rec_detach}};
+	block_watch_output(c, 0, &out.w);
+	CHECK(out.values == 1 && out.last == 21);
+	CHECK(c->inner[1]->outputs[0].watches == &out.w);
+	set_initial("g1", "src", "in1", 6);
+	drain();
+	CHECK(out.values == 2 && out.last == 22);
+	block_unwatch_output(c, 0, &out.w);
+	set_initial("g1", "src", "in1", 5);
+	drain();
+	CHECK(out.values == 2 && out.detached == 0);
+	rec.values = 2;
+
 	/* An initial removed: the exposed input reverts to the inner default,
 	 * which propagates. */
 	CHECK(graphs_remove_initial(&gs, "g1", "c", "c", NULL) == GRAPH_OK);

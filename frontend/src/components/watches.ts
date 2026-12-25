@@ -12,6 +12,11 @@ export interface Watch {
     tgt: Point;   // the input watched
 }
 
+// A block output watched itself, without an input (02 §4.2: no tgt).
+export interface OutputWatch {
+    src: Point;
+}
+
 // An input's key, for the maps below.
 export function pointKey(p: Point): string {
     return JSON.stringify([p.node, p.port]);

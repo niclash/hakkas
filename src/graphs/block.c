@@ -117,6 +117,22 @@ const Linkable *block_output_value(const Block *b, uint32_t output)
 	return &s->out_values[output];
 }
 
+const Linkable *block_output_propagated(const Block *b, uint32_t output)
+{
+	const Block *s = block_output_source((Block *)b, &output);
+	return &s->outputs[output].last_propagated;
+}
+
+/* Calls the watches of input or output i with its value v. */
+static void fire_watches(InputWatch *w, Block *b, uint32_t i, const Linkable *v)
+{
+	while (w != NULL) {
+		InputWatch *next = w->next;
+		w->on_value(w, b, i, v);
+		w = next;
+	}
+}
+
 /* ---- Propagation (01 §3.2) ---------------------------------------------- */
 
 /* Set last_propagated and queue an input update for every link, carrying the
@@ -139,6 +155,7 @@ static void push_output(Block *b, uint32_t i)
 		work_queue_push_input(q, t->handle, in, t->inputs[in].source_gen,
 				      linkable_copy(v));
 	}
+	fire_watches(o->watches, b, i, &o->last_propagated);
 }
 
 static void propagate(Block *b, uint32_t i, double threshold)
@@ -263,22 +280,12 @@ static void compute_step(Block *b, Reason reason, int changed_input, bool force)
 
 /* ---- Events (03 §2 table) --------------------------------------------------- */
 
-static void fire_watches(Block *b, uint32_t i)
-{
-	InputWatch *w = b->inputs[i].watches;
-	while (w != NULL) {
-		InputWatch *next = w->next;
-		w->on_value(w, b, i, &b->in_values[i]);
-		w = next;
-	}
-}
-
 void block_update(Block *b, uint32_t input, Linkable value)
 {
 	b = block_input_target(b, &input); /* a composite's inner input (03 §5) */
 	linkable_clear(&b->in_values[input]);
 	b->in_values[input] = value;
-	fire_watches(b, input);
+	fire_watches(b->inputs[input].watches, b, input, &b->in_values[input]);
 	if (b->started && b->type != NULL && b->type->compute_on_input)
 		compute_step(b, REASON_INPUT, (int)input, false);
 }
@@ -341,23 +348,18 @@ Linkable block_input_default(const Block *b, uint32_t input)
 
 /* ---- Live-value watches (03 §2 subscribe_link, 02 §4.2) ------------------- */
 
-void block_watch_input(Block *b, uint32_t input, InputWatch *w)
+/* Appended, so watches fire in attach order. */
+static void attach(InputWatch **pp, InputWatch *w)
 {
-	b = block_input_target(b, &input); /* a composite's inner input (03 §5) */
-	Input *in = &b->inputs[input];
-	/* Appended, so watches fire in attach order. */
-	InputWatch **pp = &in->watches;
 	while (*pp != NULL)
 		pp = &(*pp)->next;
 	w->next = NULL;
 	*pp = w;
-	w->on_value(w, b, input, &b->in_values[input]);
 }
 
-void block_unwatch_input(Block *b, uint32_t input, InputWatch *w)
+static void unlink_watch(InputWatch **pp, InputWatch *w)
 {
-	b = block_input_target(b, &input);
-	for (InputWatch **pp = &b->inputs[input].watches; *pp != NULL; pp = &(*pp)->next) {
+	for (; *pp != NULL; pp = &(*pp)->next) {
 		if (*pp == w) {
 			*pp = w->next;
 			w->next = NULL;
@@ -366,20 +368,52 @@ void block_unwatch_input(Block *b, uint32_t input, InputWatch *w)
 	}
 }
 
+static void detach_all(InputWatch **list)
+{
+	InputWatch *w = *list;
+	*list = NULL;
+	while (w != NULL) {
+		InputWatch *next = w->next;
+		w->next = NULL;
+		if (w->on_detach != NULL)
+			w->on_detach(w);
+		w = next;
+	}
+}
+
+void block_watch_input(Block *b, uint32_t input, InputWatch *w)
+{
+	b = block_input_target(b, &input); /* a composite's inner input (03 §5) */
+	attach(&b->inputs[input].watches, w);
+	w->on_value(w, b, input, &b->in_values[input]);
+}
+
+void block_unwatch_input(Block *b, uint32_t input, InputWatch *w)
+{
+	b = block_input_target(b, &input);
+	unlink_watch(&b->inputs[input].watches, w);
+}
+
+void block_watch_output(Block *b, uint32_t output, InputWatch *w)
+{
+	b = block_output_source(b, &output); /* a composite's inner output (03 §5) */
+	attach(&b->outputs[output].watches, w);
+	w->on_value(w, b, output, &b->outputs[output].last_propagated);
+}
+
+void block_unwatch_output(Block *b, uint32_t output, InputWatch *w)
+{
+	b = block_output_source(b, &output);
+	unlink_watch(&b->outputs[output].watches, w);
+}
+
 void block_detach_watches(Block *b)
 {
-	/* A composite instance's watches are on its inner blocks' inputs. */
+	/* A composite instance's watches are on its inner blocks' ports. */
 	for (uint32_t j = 0; j < b->inner_count; j++)
 		block_detach_watches(b->inner[j]);
-	for (uint32_t i = 0; i < b->input_count; i++) {
-		InputWatch *w = b->inputs[i].watches;
-		b->inputs[i].watches = NULL;
-		while (w != NULL) {
-			InputWatch *next = w->next;
-			w->next = NULL;
-			if (w->on_detach != NULL)
-				w->on_detach(w);
-			w = next;
-		}
-	}
+	for (uint32_t i = 0; i < b->input_count; i++)
+		detach_all(&b->inputs[i].watches);
+	for (uint32_t i = 0; i < b->output_count; i++)
+		detach_all(&b->outputs[i].watches);
 }

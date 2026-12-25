@@ -73,6 +73,7 @@ test("the panel shows the environment; a port is bound and unbound from its menu
     await expect(page.getByTestId("bind-port-name")).toHaveValue("in1");
     await page.getByTestId("bind-port-name").fill("level");
     await page.getByTestId("bind-channel").selectOption("io1-ai[2]");
+    await expect(page.getByTestId("bind-warning")).toHaveCount(0);
     await page.getByTestId("dialog-ok").click();
     await expect(page.getByTestId("bind-channel")).toHaveCount(0);
     expect((await other.next(m => m.command === "addinport")).payload).toMatchObject({graph: G, name: "level", node: "block1", port: "in1"});
@@ -93,6 +94,9 @@ test("the panel shows the environment; a port is bound and unbound from its menu
     await expect(page.getByTestId("bind-port-name")).toHaveValue("block6_out");   // "out" is taken
     await expect(page.getByTestId("bind-channel").locator("option[value='io2-dq[1]']")).toBeDisabled();
     await expect(page.getByTestId("bind-channel")).toHaveValue("io2-dq[2]");
+    // Another type than the channel's: said, and still allowed.
+    await expect(page.getByTestId("bind-warning")).toHaveText(
+        "block6.out gives a number, but io2-dq[2] takes true/false: every value but 0 counts as true.");
     await page.getByTestId("dialog-cancel").click();
     // An outport may drive several actuators: bound again from its marker's menu.
     await marker(page, "out", "out").click({button: "right"});

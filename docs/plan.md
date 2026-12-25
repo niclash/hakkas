@@ -1197,6 +1197,12 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
     firmware's `eeprom0` (0x50/0x51) is there the Ethernet module's. **Left**: on rev C, make
     `eeprom0` the carrier's own EEPROM (0x52/0x53, zephyr-cm's `colibri_carrier` shield), never
     a comm module's, and repeat the power-cut test there (new hardware, week of 2026-12-28).
+- [x] **89. Links from inside a process, values on process ports, type warnings** (requested and
+  done 2026-12-25): *Link to process…* in the process editor's menus, with the other end shown on
+  the markers (06 §4.18); live values on every process port's line, outports through the protocol
+  addition `network:edges` without `tgt` (02 §4.2, approved by the user); the bind dialog says
+  what becomes of a value of another type than the block port's (06 §4.14). Not done: live values
+  on the process map's links (06 §4.17).
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

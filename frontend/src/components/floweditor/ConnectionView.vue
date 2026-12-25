@@ -2,7 +2,7 @@
   <!-- A connection, or a value node's line (06 §4.3), with its input's live value (06 §4.7); or a
        process port's line, drawn as a binding's when its port is bound (06 §4.14). -->
   <svg :class="kind === 'value' ? 'hk-value-connection' : kind === 'connection' ? 'hk-connection'
-           : 'hk-port-connection' + (bound ? ' binding' : '')"
+           : 'hk-port-connection' + (bound || linked ? ' binding' : '')"
        :data-testid="kind === 'value' ? 'value-connection' : kind === 'port' ? 'port-connection' : 'connection'"
        :data-bound="kind === 'port' ? String(bound) : undefined">
     <path ref="line" :d="path"/>
@@ -27,11 +27,12 @@ import {isPortNode, isValueNode, PrimitiveNode, vueModel} from "@/components/mod
 import {bindingsAt} from "@/components/environment";
 import {device, valueKey} from "@/components/device";
 import {editor} from "./viewmodel/default";
-import {live, liveValue} from "./live";
+import {live, liveValue, outputValue} from "./live";
+import {linksAt} from "@/components/links";
 import {formatLive, pointKey} from "@/components/watches";
 
 const props = defineProps<{
-  data: { source: string, target: string, targetInput: string },
+  data: { source: string, sourceOutput: string, target: string, targetInput: string },
   start?: unknown, end?: unknown, path: string
 }>();
 
@@ -49,6 +50,9 @@ const bindings = computed(() => {
   return m !== undefined ? bindingsAt(vueModel.currentGraphId.value, m.direction, m.name) : [];
 });
 const bound = computed(() => bindings.value.length > 0);
+// Linked to another process (06 §4.18): drawn as a binding's.
+const linked = computed(() => marker.value !== undefined
+    && linksAt(vueModel.currentGraphId.value, marker.value.direction, marker.value.name).length > 0);
 const portKey = computed(() => marker.value ? marker.value.direction + ":" + marker.value.name : "");
 const channelLabel = computed(() => {
   const b = bindings.value[0];
@@ -71,12 +75,23 @@ const block = computed(() => {
   const node = editor.getNode(props.data.target);
   return node instanceof PrimitiveNode ? node : undefined;
 });
+// The block of a process outport's line.
+const outBlock = computed(() => {
+  void live.version;
+  const node = editor.getNode(props.data.source);
+  return marker.value?.direction === "out" && node instanceof PrimitiveNode ? node : undefined;
+});
 const target = computed(() => {
   void live.version;
+  if (outBlock.value)
+    return outBlock.value.label + "." + props.data.sourceOutput;
   return block.value ? block.value.label + "." + props.data.targetInput : "";
 });
 const value = computed(() => {
   void live.version;
+  // A process outport's line shows its block output's value, unless it is bound (its channel's).
+  if (outBlock.value !== undefined)
+    return bound.value ? undefined : outputValue({node: outBlock.value.label, port: props.data.sourceOutput});
   if (block.value === undefined)
     return undefined;
   const input = {node: block.value.label, port: props.data.targetInput};
@@ -86,8 +101,9 @@ const value = computed(() => {
     return undefined;
   return liveValue(input);
 });
-const text = computed(() =>
-    value.value && block.value ? formatLive(block.value.inputType(props.data.targetInput), value.value.data) : "");
+const text = computed(() => value.value && outBlock.value
+    ? formatLive(outBlock.value.outports.find(p => p.id === props.data.sourceOutput)?.type ?? "", value.value.data)
+    : value.value && block.value ? formatLive(block.value.inputType(props.data.targetInput), value.value.data) : "");
 
 // The middle of the drawn line, where the label goes.
 const line = ref<SVGPathElement | null>(null);

@@ -6,6 +6,7 @@ import {NodeEditor} from "rete";
 import {Connection, isPortNode, isValueNode, PrimitiveNode, Schemes, ValueNode, vueModel} from "@/components/model";
 import {bindingsAt} from "@/components/environment";
 import {channelLabel} from "@/components/bindings";
+import {linksAt} from "@/components/links";
 import {InputSource} from "@/components/initials";
 import type {FlowEditor} from "./viewmodel/default";
 import {Position, valuePosition} from "./value-position";
@@ -83,7 +84,7 @@ export async function renameValues(editor: FlowEditor, block: PrimitiveNode) {
 }
 
 // What feeds each of the block's inputs that has a connection, a fixed value or an environment
-// sensor (through a bound process inport, 06 §4.14).
+// sensor or another process (through a bound or linked process inport, 06 §4.14, §4.18).
 export function inputSources(editor: NodeEditor<Schemes>, block: PrimitiveNode): Record<string, InputSource> {
     const inputs: Record<string, InputSource> = {};
     for (const [port, value] of Object.entries(block.initials))
@@ -96,6 +97,9 @@ export function inputSources(editor: NodeEditor<Schemes>, block: PrimitiveNode):
             const b = bindingsAt(vueModel.currentGraphId.value, "in", source.name)[0];
             if (b !== undefined)
                 inputs[c.targetInput] = {kind: "bound", channel: channelLabel(b.env, b.index), port: source.name};
+            const l = linksAt(vueModel.currentGraphId.value, "in", source.name)[0];
+            if (l !== undefined)
+                inputs[c.targetInput] = {kind: "linked", link: l, port: source.name};
         }
     }
     return inputs;

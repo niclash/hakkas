@@ -6,6 +6,9 @@
     <p v-else-if="source.kind === 'bound'" class="hk-inspector-source" data-testid="input-state">
       From the environment: {{ labelText(source.channel) }}
     </p>
+    <p v-else-if="source.kind === 'linked'" class="hk-inspector-source" data-testid="input-state">
+      From another process: {{ endText(source.link.src) }}
+    </p>
     <template v-else>
       <div class="hk-inspector-value-row">
         <label v-if="editor === 'bool'" class="hk-switch">
@@ -33,6 +36,7 @@
 import {computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch} from "vue";
 import {can, errorClaims, vueModel} from "@/components/model";
 import {labelText} from "@/components/environment";
+import {endText} from "@/components/links";
 import {PortView} from "@/components/inspector";
 import {initialRefusals, InputSource, parseTyped, restingValue, sameValue, valueEditor} from "@/components/initials";
 

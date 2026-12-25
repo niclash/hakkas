@@ -39,6 +39,10 @@ export function attachMap(conn: Connection) {
         changed();
         settled();
     });
+    // The links are shown in the process editor too (06 §4.18): read once the login's long reply is
+    // in, before a process's snapshot is asked for (App.vue attaches the map first), so that the
+    // answer never has to fit behind either in an MCU's outgoing buffer (02 §0).
+    conn.proto.component.addListener("onComponentsReady", () => link.request_list());
     // The port events of every process (system-wide since plan task 79, 02 §4.1).
     const port = (apply: (p: any) => void) => (p: any) => {
         apply(p);

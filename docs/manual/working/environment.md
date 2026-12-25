@@ -90,7 +90,9 @@ A binding connects a process port to a channel (Section 2.5):
 
 The dialog lists the channels that fit: sensors for an input, actuators for an output. They are
 grouped by port, with its unit and description. A channel that is already driven is listed
-but cannot be chosen (*driven by …*).
+but cannot be chosen (*driven by …*). If the channel gives another type of value than the block
+port takes, such as a number for a true/false input, the dialog says what becomes of it. You can
+still bind it.
 
 **To unbind**, choose *Unbind from io1-ai[1]* in the marker's menu, or in the block port's.
 The process port stays. Unbinding:
