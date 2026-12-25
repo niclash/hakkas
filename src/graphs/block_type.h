@@ -90,6 +90,12 @@ typedef struct {
 	 * inner input the source of the exposed input mapped to it (01 §2.3).
 	 * Inputs beyond the 64th are never set. */
 	uint64_t sourced;
+	/* The START compute of a type with a retain input (05 §2.4): the value
+	 * the block kept, a bool or an f64, or NULL if there is none. */
+	const Linkable *kept;
+	/* Set by block_ctx_retain and block_ctx_retain_none. */
+	enum { RETAIN_REQUEST_NOTHING = 0, RETAIN_REQUEST_KEEP, RETAIN_REQUEST_DROP } retain;
+	Linkable retain_value;
 } BlockCtx;
 
 /* For TIMER_SCHEDULED types, returns the delay in ms until the next
@@ -178,6 +184,21 @@ static inline void block_ctx_set_output(BlockCtx *ctx, uint32_t i, Linkable v)
 {
 	linkable_clear(&ctx->outputs[i]);
 	ctx->outputs[i] = v;
+}
+
+/* Keep v, a bool or a number, over a stop and a power cut (05 §2.4). To be
+ * called by every compute whose retain input is true; keeping the same value
+ * again costs nothing. The runtime stores it later, so compute never waits. */
+static inline void block_ctx_retain(BlockCtx *ctx, Linkable v)
+{
+	ctx->retain = RETAIN_REQUEST_KEEP;
+	ctx->retain_value = v;
+}
+
+/* Keep nothing: for every compute whose retain input is false. */
+static inline void block_ctx_retain_none(BlockCtx *ctx)
+{
+	ctx->retain = RETAIN_REQUEST_DROP;
 }
 
 #endif

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "graphs/graph_internal.h"
+#include "graphs/retain.h"
 
 /* ---- Change threshold (01 §3.3) ---------------------------------------- */
 
@@ -218,12 +219,17 @@ static int64_t run_compute(Block *b, Reason reason, int changed_input)
 		.reason = reason,
 		.changed_input = changed_input,
 		.period_ms = b->period_ms,
+		.kept = reason == REASON_START ? retain_kept(b) : NULL,
 	};
 	if (b->type->reads_sources)
 		for (uint32_t i = 0; i < b->type->input_count && i < 64; i++)
 			if (block_input_sourced(b, i))
 				ctx.sourced |= (uint64_t)1 << i;
 	int64_t ret = b->type->compute(&ctx);
+	if (ctx.retain == RETAIN_REQUEST_KEEP)
+		retain_note(b, &ctx.retain_value);
+	else if (ctx.retain == RETAIN_REQUEST_DROP)
+		retain_drop(b);
 	/* A periodic type's compute may change its period (01 §3.2). STOP
 	 * runs with the timer already cancelled: keep it so. */
 	if (b->type->timer == TIMER_PERIODIC && ctx.period_ms != b->period_ms) {
@@ -282,6 +288,7 @@ void block_start(Block *b)
 	if (b->started)
 		return;
 	b->started = true;
+	b->retain_refused = false;
 	if (block_is_composite(b)) {
 		/* 03 §5: the instance itself computes nothing; its inner
 		 * blocks start in the definition's order. */

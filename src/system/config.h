@@ -95,6 +95,7 @@
 #define CONFIG_DEFAULT_MAX_MESSAGE_BYTES 16384
 #define CONFIG_DEFAULT_CHANGE_THRESHOLD 0.05
 #define CONFIG_DEFAULT_TIME_ZONE "UTC0"
+#define CONFIG_DEFAULT_RETAIN_INTERVAL_S 30
 #define CONFIG_DEFAULT_LOG_LEVEL LOG_LEVEL_WARN
 #define CONFIG_DEFAULT_IDLE_TIMEOUT_S 1800
 #define CONFIG_DEFAULT_MAX_LIFETIME_S 43200
@@ -109,6 +110,8 @@
 #define CONFIG_MAX_MESSAGE_BYTES_MAX (16 * 1024 * 1024)
 #define CONFIG_SECONDS_MIN 1
 #define CONFIG_SECONDS_MAX 2147483647
+#define CONFIG_RETAIN_MIN 1
+#define CONFIG_RETAIN_MAX 86400
 
 enum config_status {
 	CONFIG_OK = 0,
@@ -143,6 +146,11 @@ typedef struct {
 	/* A POSIX TZ string valid for tz_parse (system/tz.h): local time for
 	 * the calendar blocks (01 §3.4, 03 §6.2). */
 	char time_zone[CONFIG_TIME_ZONE_MAX + 1];
+	struct {
+		/* The shortest time between two writes of one retained value
+		 * (05 §2.4). */
+		uint32_t max_write_interval_s;
+	} retain;
 	struct {
 		enum log_level level;
 		bool mirror;

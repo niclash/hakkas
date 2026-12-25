@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "graphs/retain.h"
 #include "system/log.h"
 
 /* Accepts per listener and iteration, so one busy listener cannot starve the
@@ -358,6 +359,7 @@ static uint32_t poll_timeout(const Loop *loop, uint64_t now)
 	if (loop->stop || pal_stop_requested() || !work_queue_empty(&loop->rt->queue))
 		return 0;
 	uint64_t t = min_u64(LOOP_MAX_WAIT_MS, runtime_timer_timeout_ms(loop->rt, now));
+	t = min_u64(t, retain_timeout_ms(loop->rt->retain, now));
 	for (size_t i = 0; i < loop->tick_count; i++)
 		if (loop->ticks[i].due != LOOP_NO_DEADLINE)
 			t = min_u64(t, until(loop->ticks[i].due, now));
@@ -529,6 +531,7 @@ void loop_run_once(Loop *loop)
 
 	/* 6. The work queue, within the budget. */
 	runtime_drain(rt, loop->drain_budget);
+	retain_run(rt->retain, now); /* the retained values that are due, 05 §2.4 */
 
 	/* 7. Write out, close, report. */
 	for (size_t i = 0; i < loop->conn_count; i++)

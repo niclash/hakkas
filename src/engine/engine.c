@@ -7,12 +7,14 @@
 #include <string.h>
 
 #include "app/graph_files.h"
+#include "app/retained_file.h"
 #include "app/type_files.h"
 #include "blocktypes/block_types.h"
 #include "blocktypes/composite_types.h"
 #include "engine/web_server.h"
 #include "engine/ws_server.h"
 #include "graphs/graphs.h"
+#include "graphs/retain.h"
 #include "graphs/runtime.h"
 #include "platform/pal.h"
 #include "protocol/auth.h"
@@ -181,6 +183,14 @@ bool engine_start(const Config *cfg, const EngineParams *params, Engine **out)
 	(void)runtime_set_wall_ms(&e->rt, pal_wall_ms());
 	graphs_init(&e->gs, &e->rt, block_types_get, pal_random_bytes);
 	e->rt_ready = true;
+	/* The retained values and their map, before any process is loaded. */
+	e->rt.retain = retain_create(e->params.retain_store,
+				     (uint64_t)e->cfg.retain.max_write_interval_s * 1000);
+	if (e->rt.retain == NULL) {
+		log_error("cannot start the engine: out of memory");
+		goto fail;
+	}
+	retained_file_load(&e->gf);
 	enum pal_err err = loop_init(&e->loop, &e->rt);
 	if (err != PAL_OK) {
 		log_error("cannot create the engine loop: %s", pal_err_str(err));
@@ -296,7 +306,9 @@ void engine_stop(Engine *e)
 	if (e->loop_ready)
 		loop_deinit(&e->loop);
 	if (e->rt_ready) {
+		retain_flush(e->rt.retain, pal_uptime_ms());
 		graphs_deinit(&e->gs);
+		retain_destroy(e->rt.retain);
 		runtime_deinit(&e->rt);
 	}
 	if (e->types_registered) {

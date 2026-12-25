@@ -9,8 +9,10 @@
 
 #include "app/file_names.h"
 #include "app/links_file.h"
+#include "app/retained_file.h"
 #include "cJSON.h"
 #include "graphs/graph_json.h"
+#include "graphs/retain.h"
 #include "system/log.h"
 
 const char *graph_files_status_str(enum graph_files_status st)
@@ -409,8 +411,8 @@ static enum graph_files_status write_or_remove(const char *path, const char *tex
 	return GRAPH_FILES_ERR_STORAGE;
 }
 
-/* What is saved with a process (plan task 62): its bindings file and the
- * links file. */
+/* What is saved with a process (plan task 62): its bindings file, the links
+ * file and the map of retained values (05 §2.4). */
 static enum graph_files_status save_with(const GraphFiles *gf, const Graph *g)
 {
 	char path[PAL_PATH_MAX];
@@ -431,7 +433,12 @@ static enum graph_files_status save_with(const GraphFiles *gf, const Graph *g)
 	free(text);
 	if (st != GRAPH_FILES_OK)
 		return st;
-	return graph_files_save_links(gf);
+	st = graph_files_save_links(gf);
+	if (st != GRAPH_FILES_OK)
+		return st;
+	bool committed = retain_commit(g);
+	st = retained_file_save(gf);
+	return committed ? st : GRAPH_FILES_ERR_STORAGE;
 }
 
 enum graph_files_status graph_files_save_links(const GraphFiles *gf)
@@ -843,6 +850,7 @@ enum graph_files_status graph_files_load_text(GraphFiles *gf, const char *text, 
 	}
 	/* The graph is what its file holds (02 §3.3 "Unsaved state"). */
 	graphs_mark_saved(gf->gs, g, flag);
+	retain_bind(g); /* the values its blocks kept (05 §2.4) */
 	/* Never started here: the flag is information for the host, which
 	 * decides what to start (05 §2.1, 00-README open question 12). */
 	if (started != NULL)
@@ -1059,5 +1067,7 @@ enum graph_status graph_files_delete(GraphFiles *gf, const char *id, const char 
 	if (graph_files_path(gf, GRAPH_FILES_BINDINGS_DIR, id, path, sizeof(path)) ==
 	    GRAPH_FILES_OK)
 		write_or_remove(path, NULL, 0);
+	if (retain_forget(gf->gs->rt->retain, id))
+		retained_file_save(gf); /* logged */
 	return st;
 }

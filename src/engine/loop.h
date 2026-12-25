@@ -24,7 +24,8 @@
  *  5. dispatch socket readiness: accept on readable listeners, call
  *     on_readable for readable connections (the protocol dispatch, which may
  *     queue work), mark connections with a socket error for closing;
- *  6. drain the work queue, at most drain_budget entries (LOOP_DRAIN_BUDGET);
+ *  6. drain the work queue, at most drain_budget entries (LOOP_DRAIN_BUDGET),
+ *     then write the retained values that are due (graphs/retain.h);
  *  7. write out every outgoing buffer holding data, as far as the socket
  *     takes it (so what steps 4-6 wrote goes out without another poll round;
  *     the rest waits for the socket to be writable), close the connections

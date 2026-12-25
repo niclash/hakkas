@@ -67,6 +67,7 @@
 #include "graphs/block_type.h"
 #include "graphs/linkable.h"
 #include "hakkas_env.h"
+#include "hakkas_retain.h"
 #include "system/config.h"
 
 /* The longest process id, block name or port name, in bytes (02 §3.4.1). */
@@ -126,6 +127,10 @@ typedef struct {
 	 * wall clock is the platform's, pal_wall_ms). Copied; its ctx must stay
 	 * valid until hakkas_destroy has returned. */
 	const HakkasEnvironment *environment;
+	/* The store of retained values (hakkas_retain.h, 05 §2.4). NULL: none,
+	 * then no block keeps its value over a stop or a power cut. Copied; its
+	 * ctx must stay valid until hakkas_destroy has returned. */
+	const HakkasRetainStore *retain_store;
 	/* Tests only: both listeners on ephemeral ports (hakkas_web_port,
 	 * hakkas_ws_port). */
 	bool ephemeral_ports;

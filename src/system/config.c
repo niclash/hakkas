@@ -76,6 +76,8 @@ static const KeyDef keys[] = {
 	KEY("allowed_origins", K_ORIGINS, allowed_origins, 1, HAKKAS_CONFIG_ORIGINS_MAX),
 	KEY("change_threshold", K_THRESHOLD, change_threshold, 0, 0),
 	KEY("time_zone", K_TIME_ZONE, time_zone, 1, 0),
+	KEY("retain.max_write_interval_s", K_UINT, retain.max_write_interval_s, CONFIG_RETAIN_MIN,
+	    CONFIG_RETAIN_MAX),
 	KEY("log.level", K_LEVEL, log.level, 0, 0),
 	KEY("log.mirror", K_BOOL, log.mirror, 0, 0),
 	KEY("auth.users_file", K_PATH, auth.users_file, 1, 0),
@@ -99,7 +101,7 @@ static const KeyDef keys[] = {
 #define KEY_COUNT (sizeof(keys) / sizeof(keys[0]))
 
 /* The sections: top-level keys whose value is an object of nested keys. */
-static const char *const sections[] = {"log", "auth", "environment", "tls", "net"};
+static const char *const sections[] = {"retain", "log", "auth", "environment", "tls", "net"};
 
 #define SECTION_COUNT (sizeof(sections) / sizeof(sections[0]))
 
@@ -157,6 +159,7 @@ enum config_status config_init(Config *cfg, const ConfigDefaults *d)
 	cfg->max_message_bytes = CONFIG_DEFAULT_MAX_MESSAGE_BYTES;
 	cfg->change_threshold = CONFIG_DEFAULT_CHANGE_THRESHOLD;
 	strcpy(cfg->time_zone, CONFIG_DEFAULT_TIME_ZONE);
+	cfg->retain.max_write_interval_s = CONFIG_DEFAULT_RETAIN_INTERVAL_S;
 	cfg->log.level = CONFIG_DEFAULT_LOG_LEVEL;
 	cfg->auth.idle_timeout_s = CONFIG_DEFAULT_IDLE_TIMEOUT_S;
 	cfg->auth.max_lifetime_s = CONFIG_DEFAULT_MAX_LIFETIME_S;

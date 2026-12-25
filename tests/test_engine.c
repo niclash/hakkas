@@ -26,6 +26,7 @@
 #include "blocktypes/block_types.h"
 #include "cJSON.h"
 #include "platform/pal.h"
+#include "platform/posix/retain_store.h"
 
 #define GOOD_GRAPH                                                                                 \
 	"{\"id\":\"g1\",\"name\":\"Test graph\",\"started\":true,"                                 \
@@ -323,6 +324,96 @@ static void test_types(void)
 	CHECK(pal_storage_remove(graph) == PAL_OK);
 }
 
+/* ---- Retained values (05 §2.4) ---------------------------------------------- */
+
+static double starts; /* the count at the latest start */
+
+/* Counts its starts and keeps the count: the kept one plus 1. */
+static int64_t starts_compute(BlockCtx *ctx)
+{
+	if (ctx->reason != REASON_START)
+		return 0;
+	starts = (ctx->kept != NULL ? linkable_to_f64(ctx->kept) : 0) + 1;
+	block_ctx_retain(ctx, linkable_from_f64(starts));
+	block_ctx_set_output(ctx, 0, linkable_from_f64(starts));
+	return 0;
+}
+
+static const PortDescriptor starts_out[] = {{.name = "out", .type = "number"}};
+static const BlockTypeDef starts_type = {.name = "test/Starts",
+					 .icon = "",
+					 .description = "",
+					 .outputs = starts_out,
+					 .output_count = 1,
+					 .compute = starts_compute};
+
+/* Whether ring 0 in the file differs from before, which is then updated: the
+ * sign of a write. What the records mean is test_retain.c's. */
+static bool file_changed(void *arg)
+{
+	uint8_t *before = arg, now[64];
+	size_t len = 0;
+	static uint8_t all[HAKKAS_RETAIN_AREA_SIZE];
+	CHECK(pal_storage_read(e2e_path(e2e_basedir, POSIX_RETAIN_FILE_NAME), all, sizeof(all),
+			       &len) == PAL_OK);
+	memcpy(now, all, sizeof(now));
+	if (memcmp(before, now, sizeof(now)) == 0)
+		return false;
+	memcpy(before, now, sizeof(now));
+	return true;
+}
+
+static bool start_retaining(const HakkasRetainStore *store)
+{
+	static Config cfg;
+	e2e_config(&cfg);
+	static const char text[] = "{\"retain\":{\"max_write_interval_s\":1}}";
+	CHECK(config_parse(&cfg, text, strlen(text), "test") == CONFIG_OK);
+	HakkasParams p = {.ephemeral_ports = true, .retain_store = store};
+	if (!e2e_start_params(&cfg, &p))
+		return false;
+	CHECK(block_types_register(&starts_type) == BLOCK_TYPES_OK);
+	return true;
+}
+
+/* The engine writes by itself while it runs, at most once per interval, and
+ * at its shutdown; the next engine goes on from there. */
+static void test_retained(void)
+{
+	HakkasRetainStore store;
+	CHECK(posix_retain_store_open(e2e_path(e2e_basedir, POSIX_RETAIN_FILE_NAME), &store));
+	if (!start_retaining(&store))
+		return;
+	uint8_t ring[64] = {0};
+	CHECK(hakkas_process_create(e2e_hakkas, "r", NULL, NULL, NULL, NULL, NULL) == HAKKAS_OK);
+	CHECK(hakkas_block_add(e2e_hakkas, "r", "s", "test/Starts", NULL, NULL) == HAKKAS_OK);
+	CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK); /* 1 */
+	e2e_iterate(3);
+	CHECK(!file_changed(ring)); /* not saved */
+	CHECK(hakkas_process_persist(e2e_hakkas, "r", NULL) == HAKKAS_OK);
+	CHECK(file_changed(ring));
+	CHECK(hakkas_process_stop(e2e_hakkas, "r", NULL) == HAKKAS_OK);
+	CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK); /* 2 */
+	uint64_t t = pal_uptime_ms();
+	CHECK(e2e_run_until(file_changed, ring));
+	t = pal_uptime_ms() - t;
+	CHECK(t >= 800 && t < 3000);
+	CHECK(hakkas_process_stop(e2e_hakkas, "r", NULL) == HAKKAS_OK);
+	CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK); /* 3 */
+	CHECK(!file_changed(ring));
+	e2e_stop();
+	CHECK(file_changed(ring));
+
+	if (start_retaining(&store)) {
+		CHECK(hakkas_process_load(e2e_hakkas, e2e_path(e2e_basedir, "graphs/r.json"), NULL,
+					  NULL) == HAKKAS_OK);
+		CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK);
+		CHECK(starts == 4);
+		e2e_stop();
+	}
+	posix_retain_store_close(&store);
+}
+
 /* ---- Setup ------------------------------------------------------------------ */
 
 int main(void)
@@ -338,6 +429,7 @@ int main(void)
 	RUN(test_other_failures);
 	RUN(test_broken_graph);
 	RUN(test_types);
+	RUN(test_retained);
 
 	e2e_teardown();
 	return test_result();

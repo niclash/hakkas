@@ -81,6 +81,7 @@ typedef struct Graph Graph;
 typedef struct GraphEvent GraphEvent; /* graphs/graph.h */
 typedef struct ProcessLink ProcessLink; /* graphs/graph.h */
 typedef struct EnvBinding EnvBinding;	/* graphs/graph.h */
+typedef struct Retain Retain;		/* graphs/retain.h */
 
 /* Receives every applied structural change (graphs/graph.h, GraphEvent). */
 typedef void (*graph_event_fn)(void *ctx, const GraphEvent *ev);
@@ -133,6 +134,7 @@ typedef struct Runtime {
 	runtime_sensor_fn env_sensor;
 	runtime_write_fn env_write;
 	void *env_ctx;
+	Retain *retain; /* the retained values, the engine's; NULL: none are kept */
 } Runtime;
 
 /* Make rt an empty runtime: empty queue, no blocks, no timers, the default

@@ -388,6 +388,7 @@ bool hakkas_create(const Config *cfg, const HakkasParams *params, Hakkas **out)
 		ep.platform_stop = params->platform_stop;
 		ep.platform_ctx = params->platform_ctx;
 		ep.environment = params->environment;
+		ep.retain_store = params->retain_store;
 		ep.ephemeral_ports = params->ephemeral_ports;
 	}
 	if (!engine_start(cfg, &ep, &h->engine)) {

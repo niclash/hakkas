@@ -150,6 +150,8 @@ struct BlockCtx {
     int      changed_input;  // index of the input that changed, when reason == INPUT
     uint32_t period_ms;      // TIMER_PERIODIC: the block's period, which compute may change (§3.2)
     uint64_t sourced;        // reads_sources only: bit i set while input i has a source
+    const Linkable *kept;    // START only: the block's retained value, or NULL (05 §2.4)
+    // and the request made with block_ctx_retain() / block_ctx_retain_none()
 };
 ```
 
@@ -307,11 +309,11 @@ The sequence is implemented once, in portable code, by `src/engine/engine.h` (pl
 
 | Module | Responsibility | Platform-specific? | Spec reference |
 |---|---|---|---|
-| `graphs/` | Core engine: Graph, Graphs, the generic block runtime, Input, Output, Port, Link, the work queue, the timer deadlines, change-threshold logic, event-notification dispatch, the `Linkable` value type + converters | No — pure portable C | this doc, §2–4 |
+| `graphs/` | Core engine: Graph, Graphs, the generic block runtime, Input, Output, Port, Link, the work queue, the timer deadlines, the retained values (`graphs/retain.h`, `05-app-lifecycle-persistence.md` §2.4), change-threshold logic, event-notification dispatch, the `Linkable` value type + converters | No — pure portable C | this doc, §2–4 |
 | `blocktypes/` | Block type registry + every concrete block type's data record (math, linear transform, PWM timer, composite/"group" blocks, PID + schedule) | No | `03-block-types.md` |
 | `protocol/` | HTTP/1.1 request-head parsing (shared by the web server and the WebSocket upgrade), JSON envelope parsing, the six sub-protocol dispatchers, every request/response/broadcast message, authentication (`protocol/auth.h`: SCRAM login, sessions, roles and capabilities, rate limiting; `protocol/users.h`: the credential store) | No (credential *storage* touches the PAL for persistence, `protocol/users_file.c`; auth logic itself does not, its clock and random source are parameters) | `02-wire-protocol.md` |
 | `system/` | File locations, logging, configuration-file parsing, UUIDs, the cryptographic primitives and base64 (`system/crypto.h`, over the vendored mbedTLS subset, §6), local time from a POSIX TZ string (`system/tz.h`, §3.4) | No | `05-app-lifecycle-persistence.md` §1, §4 |
-| `app/` | Graph-file and composite-type JSON load/save, the saved bindings and links (`app/links_file.h`, `links.json`) | No (storage access goes through the PAL) | `05-app-lifecycle-persistence.md` §1.2, §2 |
+| `app/` | Graph-file and composite-type JSON load/save, the saved bindings and links (`app/links_file.h`, `links.json`), the map of retained values (`app/retained_file.h`) | No (storage access goes through the PAL) | `05-app-lifecycle-persistence.md` §1.2, §2 |
 | **`platform/zephyr/`** | PAL implementation: Zephyr sockets and `zsock_poll`, `k_work`, LittleFS; the environment SPI is the device firmware's (`04-drivers.md` §0.1) | **Yes — isolated here** | this doc, §0 |
 | **`platform/posix/`** | PAL implementation: POSIX sockets and `poll`, a POSIX filesystem tree; the external environment link (`platform/posix/env_link.h`: the environment SPI over a Unix socket to a simulator program, `04-drivers.md` §0.1) | **Yes — isolated here** | this doc, §0 |
 | `drivers/` | The platform-independent side of the IO layer (plan task 22): the environment's description (validation, its JSON form, `drivers/env_description.h`), the bindings file's parsing (`drivers/bindings_file.h`), and the engine's side of the environment SPI (`drivers/environment.h`: startup step 5, the sink, the change threshold of sensor values, delivering them to bound block inputs, writing actuators, the wall clock, applying bindings). The binding model itself is a source kind of the runtime (`graphs/graph.h` "Environment bindings"). The public SPI types are `src/hakkas_env.h` (`04-drivers.md` §0, §4) | No — talks only to the environment SPI | `04-drivers.md` |

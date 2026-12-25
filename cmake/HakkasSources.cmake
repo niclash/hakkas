@@ -14,6 +14,7 @@ set(HAKKAS_CORE_SOURCES
   ${HAKKAS_SOURCE_ROOT}/app/file_names.c
   ${HAKKAS_SOURCE_ROOT}/app/graph_files.c
   ${HAKKAS_SOURCE_ROOT}/app/links_file.c
+  ${HAKKAS_SOURCE_ROOT}/app/retained_file.c
   ${HAKKAS_SOURCE_ROOT}/app/type_files.c
   ${HAKKAS_SOURCE_ROOT}/blocktypes/block_types.c
   ${HAKKAS_SOURCE_ROOT}/blocktypes/calendar.c
@@ -46,6 +47,7 @@ set(HAKKAS_CORE_SOURCES
   ${HAKKAS_SOURCE_ROOT}/graphs/graph_retained.c
   ${HAKKAS_SOURCE_ROOT}/graphs/graphs.c
   ${HAKKAS_SOURCE_ROOT}/graphs/linkable.c
+  ${HAKKAS_SOURCE_ROOT}/graphs/retain.c
   ${HAKKAS_SOURCE_ROOT}/graphs/runtime.c
   ${HAKKAS_SOURCE_ROOT}/graphs/work_queue.c
   ${HAKKAS_SOURCE_ROOT}/protocol/auth.c
@@ -108,6 +110,7 @@ set(HAKKAS_POSIX_PAL_SOURCES
   ${HAKKAS_SOURCE_ROOT}/platform/posix/env_link.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/log_stderr.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/pal.c
+  ${HAKKAS_SOURCE_ROOT}/platform/posix/retain_store.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/signals.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/socket.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/storage.c

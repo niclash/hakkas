@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "graphs/graph_internal.h"
+#include "graphs/retain.h"
 
 /* Initial capacity of a graph's block array and of an output's link array;
  * both double when full. */
@@ -94,6 +95,7 @@ static void inner_dispose(Block *c)
 
 static void block_free(Block *b)
 {
+	retain_block_gone(b);
 	for (uint32_t j = 0; j < b->inner_count; j++)
 		inner_dispose(b->inner[j]);
 	free(b->inner);
@@ -807,4 +809,5 @@ void graph_stop(Graph *g)
 	for (uint32_t i = 0; i < g->block_count; i++)
 		block_stop(g->blocks[i]);
 	g->started = false;
+	retain_graph_stopped(g);
 }

@@ -278,6 +278,10 @@ struct Block {
 	/* An inner block: the composite instance it belongs to; NULL for a
 	 * block of the graph itself. */
 	Block *parent;
+	/* Its retained value (graphs/retain.h), or NULL; and whether keeping
+	 * one was refused, and warned about, in this run. */
+	struct RetainEntry *retained;
+	bool retain_refused;
 };
 
 /* A graph-level port's direction: an inport maps to an inner block's input,

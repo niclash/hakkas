@@ -1183,9 +1183,9 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   descriptions and completing the short ones (03 §1).
 - [ ] **86. Retained values** (05 §2.4, decided with the user 2026-12-25; no retaining block, but
   a `retain` input on the block types that have a state to keep). In steps:
-  - [ ] 86a. The core: rings, throttled writer, `retained.json`, the compute context's kept value
+  - [x] 86a. (done 2026-12-25) The core: rings, throttled writer, `retained.json`, the compute context's kept value
     and `block_ctx_retain`, `retain.max_write_interval_s`; the POSIX store; tests incl. a write
-    cut short.
+    cut short (`tests/test_retain.c`, `tests/test_engine.c`). No built-in type uses it yet.
   - [ ] 86b. `retain` on `process/Counter` and `process/Latch` (03 §3.13, §3.14), the manual.
   - [ ] 86c. The Colibri store in colibri-runtime (the carrier's EEPROM, `0x18000`–`0x1FFFF`),
     tested on a device with real power cuts.

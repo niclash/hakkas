@@ -21,7 +21,8 @@
  *     refuses startup); the leftover *.tmp files deleted in those two and in
  *     the directories of the configuration and users files (05 §2.3 step 4;
  *     a failure is logged, never fatal); the runtime, the graphs registry and
- *     the engine loop (loop_init), then the platform's start hook (POSIX: the
+ *     the retained values with their map (05 §2.4; never fatal, except out
+ *     of memory), the engine loop (loop_init), then the platform's start hook (POSIX: the
  *     SIGINT/SIGTERM handlers);
  *  3. the users file (users_load_startup, never fatal) and the authorizer
  *     (auth_create, re-reading the users file at every challenge through
@@ -50,8 +51,9 @@
  * connections), the protocol layer, the authorizer's tick hook and the
  * authorizer, the environment (its stop, before the loop and its handoff
  * go), the platform's stop hook (before loop_deinit, which closes the
- * PAL's wakeup a signal handler writes to), the loop, the graphs (nothing is
- * saved: graphs are persisted only by network:persist), the runtime, the
+ * PAL's wakeup a signal handler writes to), the loop, the retained values
+ * (the changed ones written, 05 §2.4), the graphs (nothing is saved: graphs
+ * are persisted only by network:persist), the runtime, the
  * composite block types and the built-in ones.
  *
  * A failing step logs why and releases everything made before it, so
@@ -74,6 +76,7 @@
 #include "drivers/environment.h"
 #include "graphs/graphs.h"
 #include "hakkas_env.h"
+#include "hakkas_retain.h"
 #include "system/config.h"
 
 typedef struct {
@@ -88,6 +91,9 @@ typedef struct {
 	/* The environment (hakkas_env.h; startup step 5), NULL for none. The
 	 * structure is copied; its ctx must outlive the engine. */
 	const HakkasEnvironment *environment;
+	/* The store of retained values (hakkas_retain.h, 05 §2.4), NULL for
+	 * none: then nothing is kept. Copied; its ctx must outlive the engine. */
+	const HakkasRetainStore *retain_store;
 	/* Tests only: both listeners on ephemeral ports (engine_web_port,
 	 * engine_ws_port) instead of port and port + 1, the WebSocket's
 	 * Origin port being the web server's actual port. Never set by a real

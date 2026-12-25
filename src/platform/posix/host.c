@@ -11,6 +11,7 @@
 #include "platform/pal.h"
 #include "platform/posix/cli.h"
 #include "platform/posix/env_link.h"
+#include "platform/posix/retain_store.h"
 #include "platform/posix/signals.h"
 #include "system/log.h"
 
@@ -87,9 +88,10 @@ static void load_saved(Hakkas *h, Starts *s)
 			 hakkas_config(h)->datadir, hakkas_status_str(st));
 }
 
-int posix_host_run(const Config *cfg)
+static int run(const Config *cfg, const HakkasRetainStore *retain_store)
 {
-	HakkasParams params = {.platform_start = signals_start, .platform_stop = signals_stop};
+	HakkasParams params = {.platform_start = signals_start, .platform_stop = signals_stop,
+			       .retain_store = retain_store};
 	/* The external environment program (04 §0.1), if configured: startup
 	 * waits for its description in hakkas_create (step 5). */
 	PosixEnvLink *link = NULL;
@@ -147,4 +149,17 @@ int posix_host_run(const Config *cfg)
 	posix_env_link_destroy(link); /* stopped by hakkas_destroy */
 	log_info("engine stopped");
 	return CLI_EXIT_OK;
+}
+
+int posix_host_run(const Config *cfg)
+{
+	/* The retained values' file (05 §2.4); without it they are not kept. */
+	char path[PAL_PATH_MAX];
+	HakkasRetainStore store;
+	int n = snprintf(path, sizeof(path), "%s/%s", cfg->datadir, POSIX_RETAIN_FILE_NAME);
+	bool have = n > 0 && (size_t)n < sizeof(path) && posix_retain_store_open(path, &store);
+	int rc = run(cfg, have ? &store : NULL);
+	if (have)
+		posix_retain_store_close(&store);
+	return rc;
 }

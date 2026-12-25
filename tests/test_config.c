@@ -181,6 +181,7 @@ static void test_defaults(void)
 	CHECK(cfg.max_message_bytes == 16384);
 	CHECK(cfg.allowed_origin_count == 0);
 	CHECK(cfg.change_threshold == 0.05);
+	CHECK(cfg.retain.max_write_interval_s == 30);
 	CHECK_STREQ(cfg.time_zone, "UTC0");
 	CHECK(cfg.log.level == LOG_LEVEL_WARN);
 	CHECK(!cfg.log.mirror);
@@ -296,6 +297,8 @@ static void test_partial_file(void)
 	CHECK(cfg.port == 65534 && cfg.max_connections == 1 && cfg.max_message_bytes == 1024);
 	CHECK(cfg.change_threshold == 0);
 	CHECK_STREQ(cfg.label, "");
+	parse("{'retain':{'max_write_interval_s':86400}}", CONFIG_OK);
+	CHECK(cfg.retain.max_write_interval_s == 86400);
 	parse("{'change_threshold':1e999}", CONFIG_OK);
 	CHECK(isinf(cfg.change_threshold) && cfg.change_threshold > 0);
 	parse("{'port':8.0e3}", CONFIG_OK);
@@ -467,6 +470,8 @@ static void test_invalid_values(void)
 	invalid("{'max_connections':1025}", "max_connections: expected an integer");
 	invalid("{'max_message_bytes':1023}", "max_message_bytes: expected an integer");
 	invalid("{'max_message_bytes':16777217}", "max_message_bytes: expected an integer");
+	invalid("{'retain':{'max_write_interval_s':0}}",
+		"retain.max_write_interval_s: expected an integer from 1 to 86400");
 	invalid("{'change_threshold':-0.1}", "change_threshold: expected a number >= 0");
 	invalid("{'change_threshold':-1e999}", "change_threshold: expected a number >= 0");
 	invalid("{'change_threshold':'0.1'}", "change_threshold: expected a number >= 0");

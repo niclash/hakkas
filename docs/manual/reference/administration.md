@@ -55,6 +55,7 @@ defaults. Sections are nested objects: `{"log": {"level": "info"}}`.
 | `time_zone` | `"UTC0"` | local time for the calendar blocks, as a POSIX TZ string, e.g. Sweden: `"CET-1CEST,M3.5.0,M10.5.0/3"` |
 | `environment.socket` | none | the Unix socket of the environment program, such as the Colibri emulator (Appendix D) |
 | `environment.pictures` | none | a directory of the device pictures' copies |
+| `retain.max_write_interval_s` | `30` | the shortest time between two writes of the same retained value |
 | `log.level` | `"warn"` | `fine`, `info`, `warn` or `error` (16.5) |
 | `log.mirror` | `false` | also send the log to the editors' *Messages* panel |
 | `auth.users_file` | `<confdir>/users.json` | the users (16.3) |
@@ -103,6 +104,7 @@ graphs/      one file per process
 types/       one file per composite block type
 bindings/    one file per process with bindings
 links.json   the links between processes
+retained.*   the values blocks keep over a power cut
 ```
 
 The files are written so that a power cut leaves either the old or the new version, never half a

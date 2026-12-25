@@ -25,7 +25,7 @@ Every key is optional; a missing key takes the default below, and a missing file
 | `time_zone` | `"UTC0"` | Local time for the calendar blocks, as a POSIX TZ string — e.g. `"CET-1CEST,M3.5.0,M10.5.0/3"` for Sweden — which encodes the daylight-saving rules without a time-zone database (`01-architecture-overview.md` §3.4, `03-block-types.md` §6.2). Everything else stays UTC. |
 | `environment.socket` | *(unset → no environment)* | POSIX: path of the Unix socket of the external environment program (a simulator) that hakkas connects to (`04-drivers.md` §0.1). Startup waits until the environment has described itself; it never waits for sensor values (`04-drivers.md` §0 rule 2). |
 | `environment.pictures` | *(unset → none)*; Zephyr: `/carrier/pictures` | Directory of the environment's own copies of its board pictures (`04-drivers.md` §1 "Pictures", plan task 77), served at `/environment/pictures/<name>` (§3). On Colibri the firmware fills it from the modules' EEPROMs at boot; on POSIX the environment program writes its copies there (the Colibri emulator's `--pictures`). |
-| `retain.max_write_interval_s` | `30` | The shortest time between two writes of the same retained value, 1–86400 (§2.4, planned, task 86). |
+| `retain.max_write_interval_s` | `30` | The shortest time between two writes of the same retained value, 1–86400 (§2.4). |
 | `log.level` | `"warn"` | `fine`, `info`, `warn`, or `error` (§4). |
 | `log.mirror` | `false` | Mirror log output to authenticated clients as `network:output`/`network:error` (§4). |
 | `auth.users_file` | POSIX: `<confdir>/users.json`; Zephyr: `/carrier/config/users.json` | Credential store (`02-wire-protocol.md` §2.2). |
@@ -169,6 +169,8 @@ Implementation decisions (plan task 10, `src/app/graph_files.h`):
   types/<encoded type name>.json     (composite / group block types, 03-block-types.md §5.1)
   bindings/<encoded graph id>.json   (a process's environment bindings, 04-drivers.md §4)
   links.json                         (the links between processes)
+  retained.json                      (which block each retained value belongs to, §2.4)
+  retained.bin                       (POSIX only: the retained values, §2.4)
 ```
 
 **Bindings and links** (decided with the user 2026-10-25, plan task 62, replacing the process list's `bindings` and `links`): saving a process (`network:persist`) writes, besides its graph file, its **bindings file** — the bindings file form of `04-drivers.md` §4, `{"environment": "<the running environment's name>", "bindings": [{"port", "env", "index"?}, …]}` (process ports since plan task 70; corrected here 2026-10-27), in creation order; removed when the process has no binding — and **`links.json`**, `{"links": [{"from": "<process>.<outport>", "to": "<process>.<inport>"}, …]}` with every link between processes in creation order (removed when there is none). A save that cannot write either fails like a graph save (`"Unable to save graph: <name> (<id>)"`, `02-wire-protocol.md` §3.3). Deleting a process removes its bindings file; deleting it over the wire also rewrites `links.json` without its links (plan task 79); a link in the file to a process that is not there (deleted otherwise, or its file not loading) is skipped at the next boot (§1.2). A binding change makes its process unsaved (`02-wire-protocol.md` §3.3); a link change does not: since plan task 79 (decided with the user 2026-10-27) `links.json` is written at once after every wire command that added or removed a link (`02-wire-protocol.md` §3.8), as well as with every save. Both are applied by `hakkas_process_load_saved` (§1.2, `src/app/links_file.h`).
@@ -197,7 +199,7 @@ This procedure is the PAL operation `pal_storage_write` (`01-architecture-overvi
 
 ### 2.4 Retained values
 
-Decided with the user 2026-12-25 (`00-README.md` question 17); plan task 86, not implemented yet.
+Decided with the user 2026-12-25 (`00-README.md` question 17); plan task 86. The core and the POSIX store are implemented (86a); no built-in block type uses them yet (86b), and the Colibri store is to be written (86c).
 
 **For the block type.** A type whose state is worth keeping has a bool input `retain` (resting value false, so nothing is kept unless asked for): an ordinary input, since what affects behaviour is an input (`01-architecture-overview.md` §2.2), with no wire protocol change. One value per block, a number or a bool; strings are not kept.
 - In the `START` compute the context gives the kept value, or none. The block's first output is therefore already right, and no other block's start value can overwrite it.
@@ -227,6 +229,17 @@ Decided with the user 2026-12-25 (`00-README.md` question 17); plan task 86, not
 - **POSIX**: a 32 KB file `<datadir>/retained.bin`, written in place.
 
 **Not included**: a process's download and a backup do not contain kept values.
+
+Implementation decisions (plan task 86a; `src/graphs/retain.h`, `src/app/retained_file.h`, `src/hakkas_retain.h`, `src/platform/posix/retain_store.h`):
+- **For the block type**: `ctx->kept` is the kept value in the `START` compute (a bool or an f64) or `NULL`; the type checks that it is of the kind it keeps. Every compute whose `retain` is true calls `block_ctx_retain`, every other one `block_ctx_retain_none`. A 64-bit integer is kept as an f64, so exactly up to 2^53.
+- **`retained.json`**: `{"rings": [{"process": "<id>", "block": ["<name>", …], "ring": <number>}, …]}`; `block` has one name, or the path of names inside composite instances. It is removed when no saved process retains anything. A file not of this form is a warning and restores nothing; a wrong entry is a warning and is skipped.
+- **Only a saved process's values are stored.** A block added since the last save keeps its value in RAM: over a stop of the process, not over a power cut. A kept value stays in RAM as well, so a restart of the process never reads the store.
+- **At a save** the rings of newly retaining blocks are written whole (one record, the rest zero) and the store is flushed *before* `retained.json` names them; that is the one place outside startup and shutdown where the engine waits for the store. A store that fails there fails the save (`"Unable to save graph: <name> (<id>)"`), with the graph file already written. A block behind a placeholder (§2.2) keeps its ring.
+- **Loading** a process binds its entries to its blocks by name; after that an entry follows its block, so a rename needs nothing until the save. Removing a block and undoing the removal makes a new block, without the old one's value.
+- **A failed write** is logged as an error and tried again after the interval. A block that gets no ring is warned about once per start of the block.
+- **The writer** runs in the engine loop after the queue is drained, and the time of the next due write bounds the loop's wait (`01-architecture-overview.md` §3.2.1).
+- **POSIX**: a write goes to the page cache and is started towards the disk at once (`sync_file_range`); only a flush waits for it (`fdatasync`). If the file cannot be opened, hakkas runs without it, with a warning.
+- **Startup and shutdown** (§1.4): the values are read in step 2, once the runtime exists and before any process is loaded; the changed ones are written after the loop has ended and before the graphs are destroyed.
 
 ## 3. Web server
 
