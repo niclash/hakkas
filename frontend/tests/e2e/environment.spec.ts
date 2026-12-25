@@ -280,6 +280,15 @@ test("watch all shows the bound ports' channel values", async ({page, engine}) =
     const other = await engine.client();
     other.send("network", "start", {graph: G});
     await expect(portValue("out:out")).toHaveText("true");
+    // A long value too fits between the marker and the process (06 §4.8).
+    engine.environmentSend({value: {port: "io1-ai", index: 2, value: -1234.5678}});
+    await expect(portValue("in:level")).toHaveText("-1234.5678");
+    const markerBox = (await marker(page, "in", "level").boundingBox())!;
+    const label = (await portValue("in:level").locator("span").boundingBox())!;
+    expect(label.x).toBeGreaterThan(markerBox.x + markerBox.width);
+    const lefts = await page.locator("[data-testid=node], [data-testid=value-node]")
+        .evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().left));
+    expect(label.x + label.width).toBeLessThan(Math.min(...lefts));
 
     await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
     await item(page, "unwatch-all").click();

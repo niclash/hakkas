@@ -855,7 +855,7 @@ h1, h2, h3 {
 #hk-editor .hk-value-node {
   position: relative;
   box-sizing: border-box;
-  width: 165px;
+  width: 115px;
   height: 36px;
   display: flex;
   align-items: center;

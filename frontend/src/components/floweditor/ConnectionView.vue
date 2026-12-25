@@ -28,7 +28,7 @@ import {bindingsAt} from "@/components/environment";
 import {device, valueKey} from "@/components/device";
 import {editor} from "./viewmodel/default";
 import {live, liveValue} from "./live";
-import {formatLive} from "@/components/watches";
+import {formatLive, pointKey} from "@/components/watches";
 
 const props = defineProps<{
   data: { source: string, target: string, targetInput: string },
@@ -77,8 +77,14 @@ const target = computed(() => {
 });
 const value = computed(() => {
   void live.version;
-  // A port's line shows no value: the input's own line does.
-  return block.value && kind.value !== "port" ? liveValue({node: block.value.label, port: props.data.targetInput}) : undefined;
+  if (block.value === undefined)
+    return undefined;
+  const input = {node: block.value.label, port: props.data.targetInput};
+  // A process inport's line shows its input's value, unless the input has a line of its own
+  // (a connection, a fixed value), or the port is bound: with "watch all" its channel's is shown.
+  if (kind.value === "port" && (!live.exposed.has(pointKey(input)) || (bound.value && live.all)))
+    return undefined;
+  return liveValue(input);
 });
 const text = computed(() =>
     value.value && block.value ? formatLive(block.value.inputType(props.data.targetInput), value.value.data) : "");

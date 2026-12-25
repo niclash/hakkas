@@ -4,7 +4,7 @@
 
 import {reactive} from "vue";
 import {NodeEditor} from "rete";
-import {PrimitiveNode, Schemes, vueModel} from "@/components/model";
+import {isPortNode, PrimitiveNode, Schemes, vueModel} from "@/components/model";
 import {Point, pointKey, Watch, Watches} from "@/components/watches";
 import {watchEnvironment} from "@/components/device";
 
@@ -15,6 +15,9 @@ export const live = reactive({
     // The inputs in the set last sent, by pointKey(tgt).
     watched: new Set<string>(),
     all: false,
+    // The inputs whose value a process port's line shows (06 §4.7), by pointKey: those exposed
+    // as an inport, without a connection or a fixed value (their own line shows it).
+    exposed: new Set<string>(),
     // Incremented when a block is renamed: the views look up their input's value by the
     // block's id, which is not reactive.
     version: 0,
@@ -43,10 +46,31 @@ function connections(): Watch[] {
     });
 }
 
+// The inputs fed only through a process inport, as watches.
+function exposedInputs(): Watch[] {
+    if (editor === undefined)
+        return [];
+    const e = editor;
+    const exposed = new Map<string, Watch>(), fed = new Set<string>();
+    for (const c of e.getConnections()) {
+        const target = e.getNode(c.target);
+        if (!(target instanceof PrimitiveNode))
+            continue;
+        const tgt = {node: target.label, port: c.targetInput};
+        if (isPortNode(e.getNode(c.source)))
+            exposed.set(pointKey(tgt), {src: tgt, tgt});
+        else
+            fed.add(pointKey(tgt));
+    }
+    return [...exposed].filter(([key]) => !fed.has(key)).map(([, w]) => w);
+}
+
 function send() {
     clearTimeout(timer);
     timer = undefined;
-    const list = graph === "" ? [] : watches.request(connections());
+    const exposed = exposedInputs();
+    live.exposed = new Set(exposed.map(w => pointKey(w.tgt)));
+    const list = graph === "" ? [] : watches.request([...connections(), ...exposed]);
     live.watched = new Set(list.map(w => pointKey(w.tgt)));
     live.all = watches.all;
     for (const key of [...live.values.keys()]) {
@@ -129,7 +153,7 @@ export function blockRemoved(id: string) {
     schedule();
 }
 
-// A connection added or removed: "watch all" and the watched inputs follow it.
+// A connection, a fixed value or a process port added or removed: "watch all" and the watched inputs follow it.
 export function connectionsChanged() {
     if (watches.all || live.watched.size > 0)
         schedule();

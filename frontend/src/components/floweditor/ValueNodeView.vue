@@ -1,6 +1,6 @@
 <template>
   <div class="hk-value-node" data-testid="value-node" :data-target="data.blockLabel + '.' + data.port"
-       :class="{editing}" :title="editing || !can.edit ? '' : 'Double-click to change'" @dblclick.stop="edit">
+       :class="{editing}" :title="editing ? '' : can.edit ? data.value + ' (double-click to change)' : data.value" @dblclick.stop="edit">
     <input v-if="editing" ref="field" class="hk-value-field" data-testid="value-node-field" v-model="draft"
            :inputmode="kind === 'number' ? 'decimal' : 'text'" spellcheck="false" autocomplete="off"
            :aria-label="data.port + ' value'" :aria-invalid="error !== ''"

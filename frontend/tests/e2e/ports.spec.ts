@@ -111,3 +111,35 @@ test("markers follow their block: moved, renamed, removed", async ({page, engine
     await other.command("graph", "removenode", {graph: G, id: "adder"});
     await expect(page.getByTestId("port-node")).toHaveCount(0);
 });
+
+// 06 §4.7: a process inport's line shows the value of the input it exposes.
+test("an inport's line shows its input's live value", async ({page, engine}) => {
+    await openExample(page, engine.url);
+    const other = await engine.client();
+    const value = page.getByTestId("port-connection").getByTestId("live-value");
+    const in3 = {node: "block7", port: "in3"};
+    await other.command("graph", "addinport", {graph: G, ...in3, public: "extra"});
+    await expect(marker(page, "in", "extra")).toHaveCount(1);
+    await row(page, "block7", "input", "in3").click({button: "right"});
+    await item(page, "watch").click();
+    await expect(value).toHaveText("0");
+    await row(page, "block7", "input", "in3").click({button: "right"});
+    await item(page, "unwatch").click();
+    await expect(value).toHaveCount(0);
+
+    const box = (await block(page, "block1").boundingBox())!;
+    await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
+    await item(page, "watch-all").click();
+    await expect(value).toHaveText("0");
+    await expect(value).toHaveAttribute("data-target", "block7.in3");
+    // With a fixed value, the value's own line shows it; without, the port's again.
+    await other.command("graph", "addinitial", {graph: G, tgt: in3, src: {data: 4}});
+    await expect(value).toHaveCount(0);
+    await other.command("graph", "removeinitial", {graph: G, tgt: in3});
+    await expect(value).toHaveText("0");
+    // A port added while everything is watched, and one removed.
+    await other.command("graph", "addinport", {graph: G, node: "block7", port: "in4", public: "more"});
+    await expect(value).toHaveCount(2);
+    await other.command("graph", "removeinport", {graph: G, public: "extra"});
+    await expect(value).toHaveCount(1);
+});

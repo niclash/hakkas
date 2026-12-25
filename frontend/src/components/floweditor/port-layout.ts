@@ -12,8 +12,9 @@ export interface PortMarker {
     height: number;
 }
 
-// The space between the process and its port markers, and between two markers.
-export const PORT_GAP = 60;
+// The space between the process and its port markers, with room for a bound port's live value
+// on its line (06 §4.7), and between two markers.
+export const PORT_GAP = 160;
 export const PORT_SPACING = 6;
 
 export function layoutPorts(content: Box[], markers: PortMarker[]): Map<string, { x: number, y: number }> {

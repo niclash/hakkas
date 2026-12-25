@@ -138,7 +138,7 @@ export class ValueNode extends Classic.Node {
     value: string;              // as the event carries it
     blockLabel: string;         // the block's id in the process, for commands
     editRequested = false;      // its menu's "Change value…": open the field at the next update
-    width = 165;
+    width = 115;
     height = 36;
 
     constructor(block: PrimitiveNode, port: string, value: string) {

@@ -273,6 +273,7 @@ const callbacks = {
       if (tgtNode !== undefined) {
         await showValue(editor, tgtNode, payload.tgt.port, String(payload.src.data));
         await placePorts(editor);
+        connectionsChanged();
         editor.blockSelection?.refresh();
         if (draft.value?.block === tgtNode.id && draft.value.port === payload.tgt.port)
           draft.value = undefined;
@@ -289,6 +290,7 @@ const callbacks = {
       if (tgtNode !== undefined) {
         await showValue(editor, tgtNode, payload.tgt.port, undefined);
         await placePorts(editor);
+        connectionsChanged();
         editor.blockSelection?.refresh();
       }
     } finally {
@@ -302,6 +304,7 @@ const callbacks = {
       const block = findNodeByName(payload.node);
       if (block !== undefined)
         await showPort(editor, "in", payload.name, block, payload.port);
+      connectionsChanged();
       portDialogDone("in", payload.name);
     } finally {
       endTransaction();
@@ -312,6 +315,7 @@ const callbacks = {
     startTransaction(payload);
     try {
       await removePort(editor, "in", payload.name);
+      connectionsChanged();
     } finally {
       endTransaction();
     }
