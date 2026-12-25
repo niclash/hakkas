@@ -19,7 +19,7 @@
               @keydown.enter.prevent="send">
         <optgroup v-for="group in groups" :key="group.port" :label="group.label">
           <option v-for="c in group.channels" :key="c.label" :value="c.label" :disabled="c.taken !== ''">
-            {{ c.label }}{{ c.taken ? " — " + c.taken : "" }}
+            {{ channelText(c.label, c.name) }}{{ c.taken ? " — " + c.taken : "" }}
           </option>
         </optgroup>
       </select>
@@ -35,7 +35,7 @@ import {computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch} from
 import Popup from "@/components/Popup.vue";
 import {errorClaims, vueModel} from "@/components/model";
 import {bindingLabel, bindingsAt, boundTo, environment} from "@/components/environment";
-import {channelsOfPort, parseChannel} from "@/components/bindings";
+import {channelsOfPort, channelText, parseChannel} from "@/components/bindings";
 import type {Binding} from "@/components/protocols/environment";
 import {begin, cancelGroup, end, unrecorded} from "./history";
 import {editor} from "./viewmodel/default";

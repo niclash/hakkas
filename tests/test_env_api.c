@@ -599,6 +599,122 @@ static void test_wire(void)
 	e2e_stop();
 }
 
+/* Channel names (02 §3.7 setname, plan task 69): named, seen by everyone, in
+ * the description, kept over a restart; for display only. */
+static void test_channel_names(void)
+{
+	fake_reset();
+	CHECK(start_with_env());
+	E2eClient ed, viewer;
+	CHECK(e2e_connect(&ed) && e2e_login(&ed, "alice"));
+	CHECK(e2e_connect(&viewer) && e2e_login(&viewer, "vera"));
+	/* Everyone gets it, whatever process they view; again when it is the
+	 * same name. */
+	for (int i = 0; i < 2; i++) {
+		e2e_send(&ed, "environment", "setname",
+			 "{'env':'ain','index':3,'name':'Boiler temperature'}");
+		EXPECT(&ed, "environment", "setname",
+		       "{'env':'ain','index':3,'name':'Boiler temperature'}");
+		EXPECT(&viewer, "environment", "setname",
+		       "{'env':'ain','index':3,'name':'Boiler temperature'}");
+	}
+	e2e_send(&ed, "environment", "setname", "{'env':'temp','name':'Room \xc3\xa5'}");
+	EXPECT(&ed, "environment", "setname", "{'env':'temp','name':'Room \xc3\xa5'}");
+	e2e_send(&ed, "environment", "setname", "{'env':'relay','index':1,'name':'Pump'}");
+	drain(&ed);
+	drain(&viewer);
+	e2e_send(&viewer, "environment", "describe", "{}");
+	EXPECT(&viewer, "environment", "description",
+	       "{'name':'fake','outPorts':[{'id':'ain','type':'number','addressable':true,"
+	       "'count':4,'names':['','','Boiler temperature']},{'id':'temp','type':'number',"
+	       "'names':['Room \xc3\xa5']}],'inPorts':[{'id':'relay','type':'bool',"
+	       "'addressable':true,'count':2,'names':['Pump']}],'modules':[]}");
+
+	static const struct {
+		const char *payload, *message;
+	} bad[] = {
+		{"{'index':1,'name':'x'}", "Invalid field: env"},
+		{"{'env':'ain','index':0,'name':'x'}", "Invalid field: index"},
+		{"{'env':'ain','index':1}", "Invalid field: name"},
+		{"{'env':'ain','index':1,'name':5}", "Invalid field: name"},
+		{"{'env':'ain','index':1,'name':'a\\nb'}", "Invalid name"},
+		{"{'env':'ain','index':1,'name':'1234567890123456789012345678901234567890"
+		 "1234567890123456789012345'}",
+		 "Invalid name"},
+		{"{'env':'nope','name':'x'}", "Unknown environment port: nope"},
+		{"{'env':'ain','name':'x'}", "Index required: ain"},
+		{"{'env':'ain','index':5,'name':'x'}", "Index out of range: ain[5]"},
+		{"{'env':'temp','index':1,'name':'x'}", "No index expected: temp"},
+	};
+	for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+		e2e_send(&ed, "environment", "setname", bad[i].payload);
+		if (!e2e_expect_error(&ed, bad[i].message, NULL)) {
+			fprintf(stderr, "case %zu: %s\n", i, bad[i].payload);
+			CHECK(false);
+		}
+	}
+	QUIET(&viewer);
+	e2e_send(&viewer, "environment", "setname", "{'env':'temp','name':'x'}");
+	EXPECT_ERROR(&viewer, "Not permitted: environment:setname", NULL);
+
+	/* "" removes it. */
+	e2e_send(&ed, "environment", "setname", "{'env':'relay','index':1,'name':''}");
+	EXPECT(&ed, "environment", "setname", "{'env':'relay','index':1,'name':''}");
+	e2e_close(&ed);
+	e2e_close(&viewer);
+	e2e_stop();
+
+	/* Written at once. A name of a channel that is not there now is kept;
+	 * wrong entries are skipped. */
+	char path[PAL_PATH_MAX], text[1024];
+	size_t len = 0;
+	snprintf(path, sizeof(path), "%s", e2e_path(e2e_basedir, "channel_names.json"));
+	CHECK(pal_storage_read(path, text, sizeof(text) - 1, &len) == PAL_OK);
+	text[len] = '\0';
+	CHECK_STREQ(text, "{\"names\":[{\"env\":\"ain\",\"index\":3,\"name\":"
+			  "\"Boiler temperature\"},{\"env\":\"temp\",\"name\":\"Room "
+			  "\xc3\xa5\"}]}");
+	e2e_put(path, "{\"names\":[{\"env\":\"gone\",\"index\":2,\"name\":\"Away\"},"
+		      "{\"env\":\"temp\"},{\"env\":\"ain\",\"index\":1.5,\"name\":\"x\"},"
+		      "{\"env\":\"ain\",\"index\":4,\"name\":\"Four\"}]}");
+	fake_reset();
+	CHECK(start_with_env());
+	CHECK(strstr(e2e_logs(), "names[1] skipped") != NULL);
+	CHECK(strstr(e2e_logs(), "names[2] skipped") != NULL);
+	CHECK(e2e_connect(&ed) && e2e_login(&ed, "alice"));
+	e2e_send(&ed, "environment", "describe", "{}");
+	EXPECT(&ed, "environment", "description",
+	       "{'name':'fake','outPorts':[{'id':'ain','type':'number','addressable':true,"
+	       "'count':4,'names':['','','','Four']},{'id':'temp','type':'number'}],"
+	       "'inPorts':[{'id':'relay','type':'bool','addressable':true,'count':2}],"
+	       "'modules':[]}");
+	e2e_send(&ed, "environment", "setname", "{'env':'ain','index':4,'name':''}");
+	drain(&ed);
+	CHECK(pal_storage_read(path, text, sizeof(text) - 1, &len) == PAL_OK);
+	text[len] = '\0';
+	CHECK_STREQ(text, "{\"names\":[{\"env\":\"gone\",\"index\":2,\"name\":\"Away\"}]}");
+	e2e_close(&ed);
+	e2e_stop();
+	/* Without names there is no file. */
+	e2e_put(path, "{\"names\":[{\"env\":\"temp\",\"name\":\"T\"}]}");
+	fake_reset();
+	CHECK(start_with_env());
+	CHECK(e2e_connect(&ed) && e2e_login(&ed, "alice"));
+	e2e_send(&ed, "environment", "setname", "{'env':'temp','name':''}");
+	drain(&ed);
+	CHECK(!pal_storage_exists(path));
+	e2e_close(&ed);
+	e2e_stop();
+
+	/* No environment. */
+	CHECK(e2e_start());
+	CHECK(e2e_connect(&ed) && e2e_login(&ed, "alice"));
+	e2e_send(&ed, "environment", "setname", "{'env':'temp','name':'x'}");
+	EXPECT_ERROR(&ed, "No environment", NULL);
+	e2e_close(&ed);
+	e2e_stop();
+}
+
 int main(void)
 {
 	e2e_setup("env-api");
@@ -607,6 +723,7 @@ int main(void)
 	RUN(test_wall_clock);
 	RUN(test_bindings);
 	RUN(test_wire);
+	RUN(test_channel_names);
 	e2e_teardown();
 	return test_result();
 }

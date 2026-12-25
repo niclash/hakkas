@@ -19,7 +19,7 @@
 import {computed} from "vue";
 import {Ref} from "rete-vue-plugin";
 import {PortNode, vueModel} from "@/components/model";
-import {bindingLabel, bindingsAt} from "@/components/environment";
+import {bindingLabel, bindingsAt, bindingText} from "@/components/environment";
 import {editor} from "./viewmodel/default";
 
 const props = defineProps<{ data: PortNode, emit: (...args: any[]) => void, seed?: number }>();
@@ -33,10 +33,15 @@ const channels = computed(() => {
   void props.seed;
   return bindingsAt(vueModel.currentGraphId.value, props.data.direction, props.data.name).map(bindingLabel);
 });
+// With the user's names for them (06 §4.14).
+const texts = computed(() => {
+  void props.seed;
+  return bindingsAt(vueModel.currentGraphId.value, props.data.direction, props.data.name).map(bindingText);
+});
 // Several actuators: the first and how many more (all of them in the tooltip).
-const shown = computed(() => channels.value.length <= 1 ? channels.value.join("")
-    : `${channels.value[0]} +${channels.value.length - 1}`);
+const shown = computed(() => texts.value.length <= 1 ? texts.value.join("")
+    : `${texts.value[0]} +${texts.value.length - 1}`);
 const title = computed(() => (props.data.direction === "in" ? "Process input " : "Process output ") + props.data.name
     + ", " + target.value + (channels.value.length === 0 ? ""
-        : (props.data.direction === "in" ? "; from the environment: " : "; to the environment: ") + channels.value.join(", ")));
+        : (props.data.direction === "in" ? "; from the environment: " : "; to the environment: ") + texts.value.join(", ")));
 </script>

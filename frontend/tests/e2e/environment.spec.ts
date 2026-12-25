@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 import {readFileSync} from "node:fs";
-import {expect, test} from "./fixtures";
+import {expect, test, VIEWER} from "./fixtures";
 import {block, blocks, loggedIn, openProcess, processItem} from "./ui";
 
 // 06 §4.14: the environment (02 §3.7) — its panel, binding process ports (plan task 70) from
@@ -284,4 +284,62 @@ test("watch all shows the bound ports' channel values", async ({page, engine}) =
     await page.mouse.click(box.x - 10, box.y - 10, {button: "right"});
     await item(page, "unwatch-all").click();
     await expect(page.getByTestId("port-live-value")).toHaveCount(0);
+});
+
+// Plan task 69: the user's names of the channels, for everyone, kept by the engine.
+test("a channel is named; the name shows wherever the channel does, and stays after a restart", async ({page, engine}) => {
+    await openExample(page, engine.url);
+    await bind(page, "block1", "input", "in1", "io1-ai[2]", "level");
+    const other = await engine.client();
+    const module = page.getByTestId("env-module").nth(1);
+    await module.locator("summary").click();
+    const ch = channel(page, "io1-ai[2]");
+    const rename = async (text: string, key: string) => {
+        await ch.hover();
+        await ch.getByTestId("env-rename").click();
+        await expect(ch.getByTestId("env-name-input")).toBeFocused();
+        await ch.getByTestId("env-name-input").fill(text);
+        await page.keyboard.press(key);
+        await expect(ch.getByTestId("env-name-input")).toHaveCount(0);
+    };
+    await rename(" Boiler temperature ", "Enter");
+    expect((await other.next(m => m.command === "setname")).payload).toEqual({env: "io1-ai", index: 2, name: "Boiler temperature"});
+    await expect(ch.getByTestId("env-channel-name")).toHaveText("Boiler temperature");
+    await rename("Something else", "Escape");
+    await expect(ch.getByTestId("env-channel-name")).toHaveText("Boiler temperature");
+
+    // The marker, its tooltip, the inspector and the bind dialog; the channel itself is as before.
+    await expect(marker(page, "in", "level").getByTestId("port-binding")).toHaveText("⇄ io1-ai[2] Boiler temperature");
+    await expect(marker(page, "in", "level")).toHaveAttribute("data-bound", "io1-ai[2]");
+    await expect(marker(page, "in", "level")).toHaveAttribute("title", /from the environment: io1-ai\[2] Boiler temperature$/);
+    await block(page, "block1").getByTestId("title").click();
+    await expect(page.getByTestId("input-value-in1").getByTestId("input-state"))
+        .toHaveText("From the environment: io1-ai[2] Boiler temperature");
+    // Another client's change shows; a name for a port with a single channel.
+    other.send("environment", "setname", {env: "temp", name: "Outdoors"});
+    await expect(channel(page, "temp").getByTestId("env-channel-name")).toHaveText("Outdoors");
+    other.send("environment", "setname", {env: "io2-dq", index: 2, name: "Pump"});
+    await expect(channel(page, "io2-dq[2]").getByTestId("env-channel-name")).toHaveText("Pump");
+    await row(page, "block6", "output", "out").click({button: "right"});
+    await item(page, "bind").click();
+    await expect(page.getByTestId("bind-channel").locator("option[value='io2-dq[2]']")).toHaveText("io2-dq[2] Pump");
+    await page.getByTestId("dialog-cancel").click();
+
+    // Kept by the engine without saving any process.
+    await engine.restart();
+    await loggedIn(page, engine.url);
+    await expect(ch.getByTestId("env-channel-name")).toHaveText("Boiler temperature");
+    await expect(channel(page, "temp").getByTestId("env-channel-name")).toHaveText("Outdoors");
+    await module.locator("summary").click();
+    await rename("", "Tab");
+    await expect(ch.getByTestId("env-channel-name")).toHaveCount(0);
+});
+
+test("a viewer sees the names but cannot give them", async ({page, engine}) => {
+    const editor = await engine.client();
+    editor.send("environment", "setname", {env: "io2-dq", index: 1, name: "Pump"});
+    await editor.next(m => m.command === "setname");
+    await loggedIn(page, engine.url, VIEWER);
+    await expect(channel(page, "io2-dq[1]").getByTestId("env-channel-name")).toHaveText("Pump");
+    await expect(page.getByTestId("env-rename")).toHaveCount(0);
 });

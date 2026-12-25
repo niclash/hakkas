@@ -29,7 +29,7 @@
             <select class="hk-input" data-testid="mapping-channel" v-model="row.channel" :disabled="row.skip"
                     :aria-label="'Channel for ' + entryText(row)">
               <option value="">— choose —</option>
-              <option v-for="c in channels" :key="c.label" :value="c.label">{{ c.label }} ({{ c.sensor ? "sensor" : "actuator" }})</option>
+              <option v-for="c in channels" :key="c.label" :value="c.label">{{ channelText(c.label, c.name) }} ({{ c.sensor ? "sensor" : "actuator" }})</option>
             </select>
           </td>
           <td><input type="checkbox" v-model="row.skip" data-testid="mapping-skip" :aria-label="'Skip ' + entryText(row)"/></td>
@@ -47,7 +47,7 @@
 
 <script lang="ts" setup>
 import {computed, reactive} from "vue";
-import {channelLabel, channelsOf, CheckContext, Entry, MappingRow, rowEntry, rowProblems} from "@/components/bindings";
+import {channelLabel, channelsOf, channelText, CheckContext, Entry, MappingRow, rowEntry, rowProblems} from "@/components/bindings";
 
 const props = defineProps<{ file: string, rows: MappingRow[], context: CheckContext, mismatch?: string }>();
 const emit = defineEmits<{ close: [], apply: [entries: Entry[]] }>();

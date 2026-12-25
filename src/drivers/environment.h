@@ -182,6 +182,13 @@ enum environment_status environment_bind(Environment *env, Graph *g, const EnvBi
 enum environment_status environment_unbind(Environment *env, Graph *g,
 					   const EnvBindingRequest *req, char *msg, size_t cap);
 
+/* Whether the environment has channel index (0: none) of port id: refused as
+ * environment_bind refuses it ("No environment", "Unknown environment port:
+ * <env>", "Index required: <env>", "No index expected: <env>", "Index out of
+ * range: <env>[<index>]"). */
+enum environment_status environment_check_channel(const Environment *env, const char *id,
+						  uint32_t index, char *msg, size_t cap);
+
 /* Apply the n bindings of a bindings file (04 §4) to g, warning and
  * skipping: each is made in file order as environment_bind makes it, against
  * the bindings already there, the file's earlier ones included (a second

@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {
-    bindingsFileText, channelLabel, channelProblem, channelsOf, CheckContext, checkEntries, initialRows, parseBindingsFile,
-    parseChannel, rowEntry, rowProblems
+    bindingsFileText, channelLabel, channelName, channelProblem, channelsOf, channelText, CheckContext, checkEntries,
+    initialRows, parseBindingsFile, parseChannel, rowEntry, rowProblems, setChannelName
 } from "@/components/bindings";
 import type {EnvDescription} from "@/components/protocols/environment";
 
@@ -35,6 +35,22 @@ describe("channels", () => {
         expect(channelLabel("temp")).toBe("temp");
         expect(parseChannel("ain[2]")).toEqual({env: "ain", index: 2});
         expect(parseChannel("temp")).toEqual({env: "temp"});
+    });
+
+    it("has the user's names of the channels", () => {
+        const d = structuredClone(desc);
+        expect(channelName(d, "ain", 2)).toBe("");
+        setChannelName(d, "ain", 2, "Boiler");
+        expect(d.outPorts[0].names).toEqual(["", "Boiler"]);
+        setChannelName(d, "temp", undefined, "Room");
+        setChannelName(d, "nope", 1, "x");   // no such port: ignored
+        expect(channelsOf(d).map(c => c.name)).toEqual(["", "Boiler", "Room", "", ""]);
+        expect(channelName(d, "temp")).toBe("Room");
+        expect(channelName(d, "nope")).toBe("");
+        setChannelName(d, "ain", 2, "");
+        expect(channelName(d, "ain", 2)).toBe("");
+        expect(channelText("ain[2]", "Boiler")).toBe("ain[2] Boiler");
+        expect(channelText("ain[2]", "")).toBe("ain[2]");
     });
 
     it("says what is wrong with a channel, in the engine's words", () => {

@@ -173,7 +173,7 @@ typedef struct {
  *  - auth:challenge, login, logout: not gated, no capability (any
  *    other auth command: not gated, unknown);
  *  - environment:describe, getbindings: graph:readonly or protocol:graph;
- *    environment:bind, unbind: protocol:graph (02 §3.7, plan task 62);
+ *    environment:bind, unbind, setname: protocol:graph (02 §3.7);
  *  - runtime:getruntime: not gated, no capability; runtime:new_graph,
  *    delete_graph: protocol:runtime;
  *  - graph:connect, graph:list (the read-only graph commands), every

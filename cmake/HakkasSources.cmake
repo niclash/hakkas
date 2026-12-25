@@ -11,6 +11,7 @@ set(HAKKAS_SOURCE_ROOT ${CMAKE_CURRENT_LIST_DIR}/../src)
 cmake_path(NORMAL_PATH HAKKAS_SOURCE_ROOT)
 
 set(HAKKAS_CORE_SOURCES
+  ${HAKKAS_SOURCE_ROOT}/app/channel_names.c
   ${HAKKAS_SOURCE_ROOT}/app/file_names.c
   ${HAKKAS_SOURCE_ROOT}/app/graph_files.c
   ${HAKKAS_SOURCE_ROOT}/app/links_file.c

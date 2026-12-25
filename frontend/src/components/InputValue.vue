@@ -4,7 +4,7 @@
       Connected from {{ source.from }}
     </p>
     <p v-else-if="source.kind === 'bound'" class="hk-inspector-source" data-testid="input-state">
-      From the environment: {{ source.channel }}
+      From the environment: {{ labelText(source.channel) }}
     </p>
     <template v-else>
       <div class="hk-inspector-value-row">
@@ -32,6 +32,7 @@
 <script lang="ts" setup>
 import {computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch} from "vue";
 import {can, errorClaims, vueModel} from "@/components/model";
+import {labelText} from "@/components/environment";
 import {PortView} from "@/components/inspector";
 import {initialRefusals, InputSource, parseTyped, restingValue, sameValue, valueEditor} from "@/components/initials";
 

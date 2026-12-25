@@ -11,6 +11,16 @@ export interface EnvPort {
     max?: number;
     addressable?: boolean;
     count?: number;
+    // The user's names of its channels (02 §3.7, plan task 69): channel 1's first, or the one
+    // of a port that is not addressable; "" for one without, and shorter when the last have none.
+    names?: string[];
+}
+
+// environment:setname, as a request and as the event: "" removes the name.
+export interface ChannelName {
+    env: string;
+    index?: number;
+    name: string;
 }
 
 // Where a channel is on its module's picture (plan task 75): fractions (0..1) of the picture's
@@ -133,12 +143,13 @@ export class EnvironmentProtocol {
         onBindings: Function[],
         onBind: Function[],
         onUnbind: Function[],
+        onSetname: Function[],  // ChannelName
         onValues: Function[],   // {values: EnvValue[]}
     };
 
     constructor(connection: Connection) {
         this.connection = connection;
-        this.listeners = {onDescription: [], onBindings: [], onBind: [], onUnbind: [], onValues: []};
+        this.listeners = {onDescription: [], onBindings: [], onBind: [], onUnbind: [], onSetname: [], onValues: []};
     }
 
     addListener(method: keyof EnvironmentProtocol['listeners'], listener: Function): void {
@@ -152,6 +163,7 @@ export class EnvironmentProtocol {
             case "bindings": fire(this.listeners.onBindings); break;
             case "bind": fire(this.listeners.onBind); break;
             case "unbind": fire(this.listeners.onUnbind); break;
+            case "setname": fire(this.listeners.onSetname); break;
             case "values": fire(this.listeners.onValues); break;
         }
     }
@@ -170,6 +182,11 @@ export class EnvironmentProtocol {
 
     request_unbind(b: Binding) {
         this.request_raw("unbind", b);
+    }
+
+    // Names a channel, for everyone (plan task 69).
+    request_setname(n: ChannelName) {
+        this.request_raw("setname", n);
     }
 
     // Every channel's live value: the values with a value, then each change (environment:values).

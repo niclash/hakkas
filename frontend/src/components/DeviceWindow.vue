@@ -47,7 +47,7 @@
           <ul>
             <li v-for="c in o.channels" :key="key(c)" :class="badgeClass(c)" data-testid="device-other-channel"
                 :data-channel="label(c)" :title="badgeTitle(c)">
-              <span class="hk-env-channel">{{ label(c) }}</span>
+              <span><span class="hk-env-channel">{{ label(c) }}</span>{{ name(c) && " " + name(c) }}</span>
               <span class="hk-device-value">{{ valueText(value(c), c.port.unit) }}</span>
             </li>
           </ul>
@@ -62,7 +62,7 @@ import {computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch} 
 import BoardImage from "@/components/BoardImage.vue";
 import {vueModel} from "@/components/model";
 import {boundTo, environment} from "@/components/environment";
-import {channelLabel} from "@/components/bindings";
+import {channelLabel, channelText, portChannelName} from "@/components/bindings";
 import {Badge, badgeText, device, layout, valueKey, valueText, watchDevice} from "@/components/device";
 import {Loaded, picture, shownSize} from "@/components/pictures";
 import type {EnvPort, EnvRect} from "@/components/protocols/environment";
@@ -104,6 +104,7 @@ const scaled = (r: EnvRect): EnvRect => ({x: r.x * W, y: r.y * (board.value?.h ?
 type Channel = { env: string, index?: number, port: EnvPort, sensor: boolean };
 const key = (c: Channel) => valueKey(c.env, c.index);
 const label = (c: Channel) => channelLabel(c.env, c.index);
+const name = (c: Channel) => portChannelName(c.port, c.index);
 const value = (c: Channel) => device.values[key(c)];
 const textWidth = (c: Channel) => 6 + 6 * badgeText(value(c)).length;
 // Badges at one point are stacked downwards.
@@ -119,7 +120,7 @@ const badgeTitle = (c: Channel) => {
   const v = value(c);
   const state = v === undefined ? (c.sensor ? "no value yet" : "not driven") : valueText(v, c.port.unit);
   const bound = boundTo(c.env, c.index).map(b => (vueModel.graphs.value.get(b.graph)?.name ?? b.graph) + ": " + b.port);
-  return [`${label(c)} (${c.sensor ? "in" : "out"}): ${state}`, c.port.description,
+  return [`${channelText(label(c), name(c))} (${c.sensor ? "in" : "out"}): ${state}`, c.port.description,
     bound.length > 0 ? "bound to " + bound.join(", ") : "free"].filter(s => s).join("\n");
 };
 

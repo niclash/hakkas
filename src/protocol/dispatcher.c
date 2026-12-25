@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "app/channel_names.h"
 #include "app/type_files.h"
 #include "blocktypes/block_types.h"
 #include "blocktypes/composite_types.h"
@@ -83,11 +84,13 @@ struct Protocol {
 	Graphs *graphs;
 	GraphFiles *files;
 	Environment *env;
-	/* The environment:description message, made once (the description does
-	 * not change until the environment stops, 04 §0): as a cJSON tree a
-	 * Colibri 8's takes some 30-45 KB, more than an MCU's heap has free
-	 * while a browser logs in (found 2026-12-04). NULL: not made yet. */
+	/* The environment:description message, made once and again when a
+	 * channel is named (the rest does not change until the environment
+	 * stops, 04 §0): as a cJSON tree a Colibri 8's takes some 30-45 KB,
+	 * more than an MCU's heap has free while a browser logs in (found
+	 * 2026-12-04). NULL: not made yet. */
 	char *desc_msg;
+	ChannelNames names; /* the channels' names (02 §3.7 setname) */
 	Authorizer auth;
 	char engine_id[CONFIG_ID_MAX + 1];
 	char label[CONFIG_LABEL_MAX + 1];
@@ -726,6 +729,17 @@ static const HakkasEnvDescription *env_desc(const ProtoConn *c)
 	return c->p->env != NULL ? environment_description(c->p->env) : NULL;
 }
 
+static const char *channel_name(void *ctx, const char *env, uint32_t index)
+{
+	return channel_names_get(ctx, env, index);
+}
+
+/* The environment:description message, NULL without memory. */
+static char *describe_message(Protocol *p, const HakkasEnvDescription *d)
+{
+	return proto_msg_env_description(d, channel_name, &p->names);
+}
+
 /* The environment:describe reply, which may be larger than the reserve
  * (about 5 KB for a Colibri 8 with six modules): if it does not fit the free
  * space while the buffer holds data, it is deferred (PENDING_DESCRIBE) and
@@ -740,7 +754,7 @@ static void send_description(ProtoConn *c)
 	}
 	Protocol *p = c->p;
 	if (p->desc_msg == NULL)
-		p->desc_msg = proto_msg_env_description(d);
+		p->desc_msg = describe_message(p, d);
 	if (p->desc_msg == NULL) {
 		reply(c, NULL); /* out of memory: closes */
 		return;
@@ -769,6 +783,62 @@ static void cmd_getbindings(ProtoConn *c, const Envelope *env)
 	reply(c, proto_msg_bindings(c->p->graphs->rt));
 }
 
+/* The payload's "index", a channel (0: absent or null), into *channel; false
+ * (refused) if it is none. */
+static bool channel_index(ProtoConn *c, const cJSON *pl, const char *graph, uint32_t *channel)
+{
+	const cJSON *index = cJSON_GetObjectItemCaseSensitive(pl, "index");
+	*channel = 0;
+	if (index == NULL || cJSON_IsNull(index))
+		return true;
+	double v = cJSON_IsNumber(index) ? index->valuedouble : 0;
+	if (v < 1 || v > HAKKAS_ENV_COUNT_MAX || v != (double)(uint32_t)v) {
+		invalid_field(c, "index", graph);
+		return false;
+	}
+	*channel = (uint32_t)v;
+	return true;
+}
+
+/* setname {"env","index"?,"name"} (plan task 69): name a channel, "" removes
+ * its name. Applied, saved at once, then broadcast to every authenticated
+ * connection. A failed write is logged; the name stands. */
+static void cmd_setname(ProtoConn *c, const Envelope *env)
+{
+	Protocol *p = c->p;
+	const cJSON *pl = env->payload;
+	const char *id, *name;
+	uint32_t index;
+	if (!need_str(c, pl, "env", NULL, &id) || !channel_index(c, pl, NULL, &index) ||
+	    !need_str(c, pl, "name", NULL, &name))
+		return;
+	if (!channel_name_valid(name)) {
+		reply_error(c, "Invalid name", NULL);
+		return;
+	}
+	char text[ENVIRONMENT_MESSAGE_MAX] = "No environment";
+	if (p->env == NULL ||
+	    environment_check_channel(p->env, id, index, text, sizeof(text)) != ENVIRONMENT_OK) {
+		reply_error(c, text, NULL);
+		return;
+	}
+	char *msg = proto_msg_env_setname(id, index, name);
+	if (msg == NULL || !channel_names_set(&p->names, id, index, name)) {
+		free(msg);
+		reply(c, NULL); /* out of memory: closes */
+		return;
+	}
+	(void)channel_names_save(&p->names, p->files); /* logged */
+	/* Without memory for it now, the next describe makes it. */
+	free(p->desc_msg);
+	p->desc_msg = describe_message(p, environment_description(p->env));
+	for (ProtoConn *to = p->conns; to != NULL; to = to->next) {
+		if (!to->closing && caps_of(to) != 0)
+			send_raw(to, msg, strlen(msg));
+	}
+	free(msg);
+}
+
 /* bind / unbind {"graph","port","env","index"?} (port: a process port, plan
  * task 70): checked in the
  * order of the C API's hakkas_binding_add (02 §6): the fields, the process,
@@ -780,16 +850,9 @@ static void bind_command(ProtoConn *c, const Envelope *env, bool bind)
 	if (!need_str(c, pl, "graph", graph, &graph) || !need_str(c, pl, "port", graph, &port) ||
 	    !need_str(c, pl, "env", graph, &env_port))
 		return;
-	const cJSON *index = cJSON_GetObjectItemCaseSensitive(pl, "index");
-	uint32_t channel = 0;
-	if (index != NULL && !cJSON_IsNull(index)) {
-		double v = cJSON_IsNumber(index) ? index->valuedouble : 0;
-		if (v < 1 || v > HAKKAS_ENV_COUNT_MAX || v != (double)(uint32_t)v) {
-			invalid_field(c, "index", graph);
-			return;
-		}
-		channel = (uint32_t)v;
-	}
+	uint32_t channel;
+	if (!channel_index(c, pl, graph, &channel))
+		return;
 	if (!graph_id_valid(graph)) {
 		refuse_graph(c, GRAPH_ERR_INVALID_ID, graph);
 		return;
@@ -1938,6 +2001,7 @@ static const ProtoCommand commands[] = {
 	{"environment", "getbindings", cmd_getbindings},
 	{"environment", "bind", cmd_bind},
 	{"environment", "unbind", cmd_unbind},
+	{"environment", "setname", cmd_setname},
 	{"environment", "watch", cmd_env_watch},
 	{"environment", "unwatch", cmd_env_unwatch},
 	{"link", "list", cmd_link_list},
@@ -2146,10 +2210,11 @@ bool protocol_create(const ProtocolConfig *cfg, Protocol **out)
 	p->env = cfg->environment;
 	p->auth = cfg->auth;
 	if (p->env != NULL) {
+		channel_names_load(&p->names, p->files);
 		environment_watch(p->env, on_env_change, p);
 		const HakkasEnvDescription *d = environment_description(p->env);
 		if (d != NULL)
-			p->desc_msg = proto_msg_env_description(d);
+			p->desc_msg = describe_message(p, d);
 	}
 	graphs_subscriber_init(&p->links_sub, on_links_event, p);
 	graphs_subscribe(p->graphs, &p->links_sub);
@@ -2161,6 +2226,7 @@ bool protocol_create(const ProtocolConfig *cfg, Protocol **out)
 			graphs_unsubscribe(p->graphs, &p->links_sub);
 			if (p->env != NULL)
 				environment_watch(p->env, NULL, NULL);
+			channel_names_free(&p->names);
 			free(p->desc_msg);
 			free(p);
 			return false;
@@ -2183,6 +2249,7 @@ void protocol_destroy(Protocol *p)
 	while (p->conns != NULL)
 		protocol_conn_close(p->conns);
 	drop_event_cache(p);
+	channel_names_free(&p->names);
 	free(p->desc_msg);
 	free(p);
 }

@@ -100,11 +100,12 @@ next login, without a restart. Sessions already open go on until they end.
 `--basedir` (or `datadir` in the configuration) holds what the controller saves:
 
 ```
-graphs/      one file per process
-types/       one file per composite block type
-bindings/    one file per process with bindings
-links.json   the links between processes
-retained.*   the values blocks keep over a power cut
+graphs/              one file per process
+types/               one file per composite block type
+bindings/            one file per process with bindings
+links.json           the links between processes
+channel_names.json   the names given to the environment's channels
+retained.*           the values blocks keep over a power cut
 ```
 
 The files are written so that a power cut leaves either the old or the new version, never half a

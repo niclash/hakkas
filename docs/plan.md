@@ -1076,15 +1076,16 @@ project), 02 §3.1/§3.7, 04 §1/§4, 06 §7.
 
 ## Phase 10 — Later (requested 2026-10-25, not started)
 
-- [ ] **69. User labels for environment channels** (requested 2026-10-25): let the user give each
+- [x] **69. User labels for environment channels** (requested 2026-10-25, *done 2026-12-25*): let the user give each
   input and output channel of a slot a name of their own (e.g. *Boiler temperature* for
   `slot1-ai[2]`), **for display only**: no behaviour depends on it; bindings, ports and channels
   keep their ids. The slot's own information (type, name, vendor, serial, …; 04 §1) stays
   immutable: it comes from the device. Shown in the Environment panel, the bind dialog and the
-  binding markers beside the channel label. To decide when it is taken up: where the labels
-  live (on the device per environment, like the bindings in `<datadir>/bindings/`, or in a
-  bindings file so they travel with a process), whether they follow a module moved to another
-  slot, and the wire messages (an addition to the `environment` group, put to the user first).
+  binding markers beside the channel label. Decided with
+  the user 2026-12-25: the names are kept on the controller (`channel_names.json`), not with a
+  process; they stay with the place, since what is named is the connected unit, which stays
+  where it is when an I/O module is moved; and the wire gets `environment:setname` and the
+  ports' `names` in `environment:description` (02 §3.7, 04 §1, 05 §2.3, 06 §4.14).
 
 ## Phase 11 — The device view (requested 2026-10-25/26, not started)
 
@@ -1190,7 +1191,8 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   - [ ] 86c. The Colibri store in colibri-runtime (the carrier's EEPROM, `0x18000`–`0x1FFFF`).
     Written 2026-12-25 (`src/hakkas/retain-store.c`), builds for MCU2, MCU6 and MCU7, tested on
     native_sim's simulated EEPROM (`tests/retain-store/`). **Left**: a test on a device with
-    real power cuts.
+    real power cuts, in the week of 2026-12-28, when the new hardware is there: the Colibri 8 on
+    the bench has no EEPROM on the carrier (the user, 2026-12-25).
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

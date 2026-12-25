@@ -31,6 +31,16 @@ Modules often have more channels than terminals: a Pt1000 module also reports a 
 input (a broken or shorted sensor), and a DIO1 has a `dir` channel per terminal that makes it an
 input or an output. They are ordinary channels that you can bind like any other.
 
+**Give a channel a name**: point at it and click the pencil, then type what is connected there,
+such as *Boiler temperature*. An empty name removes it. The name then shows with the channel
+everywhere: at the markers, in the inspector, in the dialogs and in the device window.
+- Everyone connected sees it, at once. Viewers and operators see names but cannot change them.
+- It is kept on the controller, without saving any process.
+- It belongs to the place, not to the module: replace the module in slot 1 by another of the same
+  kind, and `io1-ai[2]` is still *Boiler temperature*.
+- It changes nothing else. Bindings and files still say `io1-ai[2]`, and a downloaded process or a
+  backup does not contain the names.
+
 The panel's buttons are *Device* (8.2), *Load bindings file…* and *Save bindings file…* (8.4).
 
 A controller without an environment, such as hakkas on a desktop without the emulator, has no

@@ -516,12 +516,52 @@ static char *group_removed(const GraphEvent *ev)
 
 /* ---- environment (02 §3.7, plan task 62) --------------------------------------------- */
 
-char *proto_msg_env_description(const HakkasEnvDescription *d)
+/* "names" on the JSON form (list) of the n ports. */
+static bool add_names(const cJSON *list, const HakkasEnvPort *ports, size_t n,
+		      proto_channel_name_fn name, void *ctx)
+{
+	cJSON *json = list != NULL ? list->child : NULL;
+	for (size_t i = 0; i < n && json != NULL; i++, json = json->next) {
+		const HakkasEnvPort *p = &ports[i];
+		uint32_t first = p->addressable ? 1 : 0, last = p->addressable ? p->count : 0;
+		while (last > first && name(ctx, p->id, last) == NULL)
+			last--;
+		if (name(ctx, p->id, last) == NULL)
+			continue; /* none has one */
+		cJSON *array = cJSON_AddArrayToObject(json, "names");
+		for (uint32_t ch = first; ch <= last; ch++) {
+			const char *s = name(ctx, p->id, ch);
+			cJSON *item = array != NULL ? cJSON_CreateString(s != NULL ? s : "") : NULL;
+			if (item == NULL)
+				return false;
+			cJSON_AddItemToArray(array, item);
+		}
+	}
+	return true;
+}
+
+char *proto_msg_env_description(const HakkasEnvDescription *d, proto_channel_name_fn name,
+				void *ctx)
 {
 	cJSON *json = env_description_to_json(d);
 	if (json == NULL)
 		return NULL; /* out of memory: not a message without its payload */
+	if (!add_names(cJSON_GetObjectItemCaseSensitive(json, "outPorts"), d->out_ports,
+		       d->out_port_count, name, ctx) ||
+	    !add_names(cJSON_GetObjectItemCaseSensitive(json, "inPorts"), d->in_ports,
+		       d->in_port_count, name, ctx)) {
+		cJSON_Delete(json);
+		return NULL;
+	}
 	return proto_msg_build("environment", "description", json);
+}
+
+char *proto_msg_env_setname(const char *env, uint32_t index, const char *name)
+{
+	cJSON *p = object();
+	bool ok = p != NULL && add_str(p, "env", env) &&
+		  (index == 0 || add_num(p, "index", index)) && add_str(p, "name", name);
+	return finish("environment", "setname", p, ok);
 }
 
 char *proto_msg_env_value(const char *env, uint32_t index, const Linkable *v)

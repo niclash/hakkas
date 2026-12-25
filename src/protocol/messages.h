@@ -143,9 +143,18 @@ char *proto_msg_data(const char *graph, const char *src_node, const char *src_po
 
 /* ---- environment (02 §3.7, plan task 62) --------------------------------------------- */
 
+/* The user's name of channel index (0: none) of port env, NULL without one. */
+typedef const char *(*proto_channel_name_fn)(void *ctx, const char *env, uint32_t index);
+
 /* environment:description, the description's JSON form (04 §1,
- * drivers/env_description.h). */
-char *proto_msg_env_description(const HakkasEnvDescription *d);
+ * drivers/env_description.h), with "names" added to each port of which a
+ * channel has a name: ["<channel 1's>", ...], "" for a channel without,
+ * up to the last that has one. */
+char *proto_msg_env_description(const HakkasEnvDescription *d, proto_channel_name_fn name,
+				void *ctx);
+
+/* environment:setname {"env","index"?,"name"} (index 0: none). */
+char *proto_msg_env_setname(const char *env, uint32_t index, const char *name);
 
 /* environment:bindings {"bindings":[{"graph","block","port","env","index"?}]}:
  * every binding of rt, in creation order. */

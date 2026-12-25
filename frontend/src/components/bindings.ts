@@ -13,6 +13,7 @@ export interface Channel {
     index?: number;
     sensor: boolean;        // an environment output port: binds a process inport
     label: string;          // "ain[2]", or "temp"
+    name: string;           // the user's name for it (plan task 69), "" without one
     type: string;
     unit?: string;
 }
@@ -34,8 +35,36 @@ export function parseChannel(label: string): { env: string, index?: number } {
     return m === null ? {env: label} : {env: m[1], index: Number(m[2])};
 }
 
+// The user's name of a port's channel, "" without one.
+export function portChannelName(p: EnvPort, index?: number): string {
+    return p.names?.[Math.max((index ?? 1) - 1, 0)] ?? "";
+}
+
+// The user's name of a channel, "" without one or without the channel.
+export function channelName(d: EnvDescription, env: string, index?: number): string {
+    const p = findPort(d, env)?.port;
+    return p !== undefined ? portChannelName(p, index) : "";
+}
+
+// Takes a channel's new name into the description ("" removes it).
+export function setChannelName(d: EnvDescription, env: string, index: number | undefined, name: string) {
+    const p = findPort(d, env)?.port;
+    if (p === undefined)
+        return;
+    const names = [...p.names ?? []], at = Math.max((index ?? 1) - 1, 0);
+    while (names.length < at)
+        names.push("");
+    names[at] = name;
+    p.names = names;
+}
+
+// A channel for people: its label, with its name if it has one.
+export function channelText(label: string, name: string): string {
+    return name !== "" ? label + " " + name : label;
+}
+
 function portChannels(p: EnvPort, sensor: boolean): Channel[] {
-    const one = (index?: number): Channel => ({env: p.id, index, sensor, label: channelLabel(p.id, index), type: p.type, unit: p.unit});
+    const one = (index?: number): Channel => ({env: p.id, index, sensor, label: channelLabel(p.id, index), name: portChannelName(p, index), type: p.type, unit: p.unit});
     if (!p.addressable)
         return [one()];
     return Array.from({length: p.count ?? 0}, (_, i) => one(i + 1));

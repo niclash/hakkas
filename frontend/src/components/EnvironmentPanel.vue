@@ -21,6 +21,12 @@
           <span class="hk-env-channel">{{ c.label }}</span>
           <span class="hk-env-kind">{{ c.sensor ? "in" : "out" }}{{ c.unit ? ", " + c.unit : "" }}</span>
           <span class="hk-env-bound">{{ c.bound || "free" }}</span>
+          <button v-if="can.edit" type="button" class="hk-env-rename" data-testid="env-rename"
+                  :title="'Name what is connected to ' + c.label" :aria-label="'Name ' + c.label" @click="edit(c)">✎</button>
+          <input v-if="editing === c.label" class="hk-input hk-env-user" data-testid="env-name-input" v-model="draft"
+                 maxlength="64" spellcheck="false" autocomplete="off" :aria-label="'Name of ' + c.label"
+                 :ref="focus" @keydown.enter.prevent="saveName(c)" @keydown.escape.stop="editing = ''" @blur="saveName(c)"/>
+          <span v-else-if="c.name" class="hk-env-user" data-testid="env-channel-name">{{ c.name }}</span>
         </li>
       </ul>
     </details>
@@ -39,12 +45,12 @@
 </template>
 
 <script lang="ts" setup>
-import {computed, ref} from "vue";
+import {type ComponentPublicInstance, computed, ref} from "vue";
 import {can, vueModel} from "@/components/model";
 import {bindingsOf, boundTo, environment, refreshBindings} from "@/components/environment";
 import type {EnvComm} from "@/components/protocols/environment";
 import {
-  bindingsFileText, channelsOfPort, checkEntries, CheckContext, Entry, initialRows, MappingRow, parseBindingsFile
+  bindingsFileText, Channel, channelsOfPort, checkEntries, CheckContext, Entry, initialRows, MappingRow, parseBindingsFile
 } from "@/components/bindings";
 import {checkContext} from "@/components/floweditor/bind-context";
 import MappingDialog from "@/components/floweditor/MappingDialog.vue";
@@ -107,6 +113,38 @@ const groups = computed(() => {
     out.push({key: "rest", slot: "", label: desc.modules.length > 0 ? "Other ports" : "Ports", title: "", channels: rest.flatMap(channel)});
   return out;
 });
+
+// ---- The channels' names (plan task 69) -------------------------------------------------
+
+// The label of the channel being named, "" for none.
+const editing = ref("");
+const draft = ref("");
+let focused = "";
+
+const edit = (c: Channel) => {
+  draft.value = c.name;
+  focused = "";
+  editing.value = c.label;
+};
+
+const focus = (el: Element | ComponentPublicInstance | null) => {
+  if (el instanceof HTMLInputElement && focused !== editing.value) {
+    focused = editing.value;
+    el.focus();
+    el.select();
+  }
+};
+
+// Enter, or leaving the field, sends it; the name shows with the engine's event.
+const saveName = (c: Channel) => {
+  if (editing.value !== c.label)
+    return;
+  editing.value = "";
+  const name = draft.value.trim();
+  if (name !== c.name)
+    vueModel.connection.value?.proto.environment.request_setname(
+        c.index !== undefined ? {env: c.env, index: c.index, name} : {env: c.env, name});
+};
 
 // ---- The bindings file ------------------------------------------------------------------
 

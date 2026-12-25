@@ -2,10 +2,10 @@
 // every process's bindings. Changed only by the engine's events (02 §1.1).
 
 import {reactive} from "vue";
-import type {Binding, EnvDescription} from "@/components/protocols/environment";
+import type {Binding, ChannelName, EnvDescription} from "@/components/protocols/environment";
 import {Connection} from "@/components/protocols/websocket";
 import {quietReplies} from "@/components/model";
-import {channelLabel, isSensor} from "@/components/bindings";
+import {channelLabel, channelName, channelText, isSensor, parseChannel, setChannelName} from "@/components/bindings";
 import {attachDevice, environmentDescribed} from "@/components/device";
 
 export const environment = reactive({
@@ -55,6 +55,10 @@ export function attachEnvironment(conn: Connection) {
     });
     env.addListener("onUnbind", (b: Binding) => {
         environment.bindings = environment.bindings.filter(x => !same(x, b));
+    });
+    env.addListener("onSetname", (n: ChannelName) => {
+        if (environment.description !== undefined)
+            setChannelName(environment.description, n.env, n.index, n.name);
     });
     // A renamed process port keeps its bindings (04 §4, plan task 70): no binding event says so.
     const renamed = (direction: "in" | "out") => (p: { graph: string, from: string, to: string }) => {
@@ -109,4 +113,16 @@ export function boundTo(env: string, index?: number): Binding[] {
 
 export function bindingLabel(b: Binding): string {
     return channelLabel(b.env, b.index);
+}
+
+// The binding's channel for people: with the user's name for it (plan task 69).
+export function bindingText(b: Binding): string {
+    const d = environment.description;
+    return channelText(bindingLabel(b), d !== undefined ? channelName(d, b.env, b.index) : "");
+}
+
+// The same for a channel by its label ("io1-ai[2]").
+export function labelText(label: string): string {
+    const d = environment.description, {env, index} = parseChannel(label);
+    return channelText(label, d !== undefined ? channelName(d, env, index) : "");
 }

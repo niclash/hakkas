@@ -169,11 +169,14 @@ Implementation decisions (plan task 10, `src/app/graph_files.h`):
   types/<encoded type name>.json     (composite / group block types, 03-block-types.md §5.1)
   bindings/<encoded graph id>.json   (a process's environment bindings, 04-drivers.md §4)
   links.json                         (the links between processes)
+  channel_names.json                 (the user's names of the environment's channels)
   retained.json                      (which block each retained value belongs to, §2.4)
   retained.bin                       (POSIX only: the retained values, §2.4)
 ```
 
 **Bindings and links** (decided with the user 2026-10-25, plan task 62, replacing the process list's `bindings` and `links`): saving a process (`network:persist`) writes, besides its graph file, its **bindings file** — the bindings file form of `04-drivers.md` §4, `{"environment": "<the running environment's name>", "bindings": [{"port", "env", "index"?}, …]}` (process ports since plan task 70; corrected here 2026-10-27), in creation order; removed when the process has no binding — and **`links.json`**, `{"links": [{"from": "<process>.<outport>", "to": "<process>.<inport>"}, …]}` with every link between processes in creation order (removed when there is none). A save that cannot write either fails like a graph save (`"Unable to save graph: <name> (<id>)"`, `02-wire-protocol.md` §3.3). Deleting a process removes its bindings file; deleting it over the wire also rewrites `links.json` without its links (plan task 79); a link in the file to a process that is not there (deleted otherwise, or its file not loading) is skipped at the next boot (§1.2). A binding change makes its process unsaved (`02-wire-protocol.md` §3.3); a link change does not: since plan task 79 (decided with the user 2026-10-27) `links.json` is written at once after every wire command that added or removed a link (`02-wire-protocol.md` §3.8), as well as with every save. Both are applied by `hakkas_process_load_saved` (§1.2, `src/app/links_file.h`).
+
+**Channel names** (decided with the user 2026-12-25, plan task 69; `src/app/channel_names.h`): `{"names": [{"env": "<port id>", "index"?: <1…>, "name": "<name>"}, …]}` in the order they were first given, written at once after every `environment:setname` (`02-wire-protocol.md` §3.7) and removed when there is none. Read at startup if there is an environment. A file not of this form is a warning and gives no names; a wrong entry is a warning and is skipped. An entry whose channel the environment does not have is kept (`04-drivers.md` §1).
 
 `<datadir>` is a plain directory on POSIX (default `<basedir>`) and the carrier board's LittleFS volume on Zephyr (default `/carrier`, §1.3). `graphs/` and `types/` share the same parent directory. The configuration and users files live in the configuration directory (§1.1).
 
@@ -240,6 +243,7 @@ Implementation decisions (plan task 86a; `src/graphs/retain.h`, `src/app/retaine
 - **The writer** runs in the engine loop after the queue is drained, and the time of the next due write bounds the loop's wait (`01-architecture-overview.md` §3.2.1).
 - **POSIX**: a write goes to the page cache and is started towards the disk at once (`sync_file_range`); only a flush waits for it (`fdatasync`). If the file cannot be opened, hakkas runs without it, with a warning.
 - **Colibri** (colibri-runtime, `src/hakkas/retain-store.c`): the engine puts its writes in a queue that holds one record of all 512 values, and a thread with a priority below the engine's writes them in order; 512 records take about 2.5 s at 5 ms each. The engine waits only if the queue is full, which only a save of many newly retaining blocks can cause. A write that fails three times is lost, with a message on the console, and makes the next flush fail; the value is written again when it changes.
+- **A carrier without the EEPROM** (the first Colibri 8 boards): the EEPROM driver reports itself ready without asking the chip, so the store is opened only if a read from it succeeds; without it, processes run and keep nothing, with a warning (found 2026-12-25).
 - **Startup and shutdown** (§1.4): the values are read in step 2, once the runtime exists and before any process is loaded; the changed ones are written after the loop has ended and before the graphs are destroyed.
 
 ## 3. Web server

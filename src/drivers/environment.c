@@ -409,6 +409,20 @@ static bool precheck(const Environment *env, const EnvBindingRequest *req, char 
 	return true;
 }
 
+enum environment_status environment_check_channel(const Environment *env, const char *id,
+						  uint32_t index, char *msg, size_t cap)
+{
+	if (env->desc == NULL) {
+		set_msg(msg, cap, "%s", "No environment");
+		return ENVIRONMENT_REFUSED;
+	}
+	EnvBindingRequest req = {NULL, id, index};
+	EnvBindingSpec spec;
+	enum channel_status st = channel(env, &req, &spec);
+	channel_msg(st, &req, msg, cap);
+	return st == CHANNEL_OK ? ENVIRONMENT_OK : ENVIRONMENT_REFUSED;
+}
+
 /* The sensor channel's current value for spec (NULL for an actuator). */
 static const Linkable *current(const Environment *env, const EnvBindingSpec *spec)
 {

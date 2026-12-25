@@ -1321,7 +1321,7 @@ h1, h2, h3 {
 
 .hk-env-channels li {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto 1fr auto;
   gap: 6px;
   align-items: baseline;
   padding: 2px 4px 2px 18px;
@@ -1330,6 +1330,28 @@ h1, h2, h3 {
 
 .hk-env-channel {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+/* The user's name for the channel, below it. */
+.hk-env-user {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hk-env-rename {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--hk-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.hk-env-channels li:hover .hk-env-rename,
+.hk-env-rename:focus-visible {
+  opacity: 1;
 }
 
 .hk-env-kind {

@@ -600,6 +600,7 @@ static void test_command_rules(void)
 		{"environment", "getbindings", true, 0},
 		{"environment", "bind", true, 1},
 		{"environment", "unbind", true, 1},
+		{"environment", "setname", true, 1},
 		{"link", "list", true, 0},
 		{"link", "add", true, 1},
 		{"link", "remove", true, 1},

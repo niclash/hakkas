@@ -15,13 +15,13 @@
           <Ref class="hk-map-socket-ref" :emit="emit"
                :data="{type: 'socket', side: 'input', key: name, nodeId: data.id, payload: data.inputs[name]?.socket}"/>
           <span class="hk-map-port-name">{{ name }}</span>
-          <span v-if="channel('in', name)" class="hk-map-channel" data-testid="map-channel">⇄ {{ channel('in', name) }}</span>
+          <span v-if="channel('in', name)" class="hk-map-channel" data-testid="map-channel" :title="channelTitle('in', name)">⇄ {{ channel('in', name) }}</span>
         </div>
       </div>
       <div class="hk-map-column out">
         <div v-for="name in data.outports" :key="'out:' + name" class="hk-map-port out" data-testid="map-outport"
              :data-port="name">
-          <span v-if="channel('out', name)" class="hk-map-channel" data-testid="map-channel">⇄ {{ channel('out', name) }}</span>
+          <span v-if="channel('out', name)" class="hk-map-channel" data-testid="map-channel" :title="channelTitle('out', name)">⇄ {{ channel('out', name) }}</span>
           <span class="hk-map-port-name">{{ name }}</span>
           <Ref class="hk-map-socket-ref" :emit="emit"
                :data="{type: 'socket', side: 'output', key: name, nodeId: data.id, payload: data.outputs[name]?.socket}"/>
@@ -35,7 +35,7 @@
 import {computed} from "vue";
 import {Ref} from "rete-vue-plugin";
 import {vueModel} from "@/components/model";
-import {bindingLabel, bindingsAt} from "@/components/environment";
+import {bindingLabel, bindingsAt, bindingText} from "@/components/environment";
 import {openProcess} from "./map";
 import type {ProcessNode} from "./nodes";
 
@@ -48,4 +48,7 @@ const channel = (direction: "in" | "out", name: string) => {
   const all = bindingsAt(props.data.graph, direction, name).map(bindingLabel);
   return all.length <= 1 ? all.join("") : `${all[0]} +${all.length - 1}`;
 };
+// All of them, with the user's names, as the tooltip.
+const channelTitle = (direction: "in" | "out", name: string) =>
+    bindingsAt(props.data.graph, direction, name).map(bindingText).join(", ");
 </script>
