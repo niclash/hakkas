@@ -119,13 +119,21 @@ describe("the process map's model", () => {
         const boxes = [box(0, 0), box(200, 0), box(200, 148), box(400, 0)];
         const line = (id: string, from: number, to: number, y1: number, y2: number) => ({id, from, to, y1, y2});
         const at = routeLines(boxes, [line("near", 0, 1, 50, 50), line("top", 0, 3, 20, 20), line("mid", 0, 3, 90, 90),
-            line("mid2", 0, 3, 90, 90), line("low", 0, 3, 290, 290), line("back", 3, 0, 50, 50)]);
+            line("mid2", 0, 3, 90, 90), line("low", 0, 3, 240, 240), line("clear", 0, 3, 290, 290),
+            line("far", 0, 3, 90, 900), line("back", 3, 0, 50, 50)]);
         expect(Object.fromEntries(at)).toEqual({
             top: [{x1: 200, x2: 300, y: -28}], low: [{x1: 200, x2: 300, y: 276}],
             mid: [{x1: 200, x2: 300, y: 124}], mid2: [{x1: 200, x2: 300, y: 136}],     // side by side
-        });
+        });      // "clear" and "far" run free of the boxes: as they are
         const p = routedPath({x: 100, y: 20}, {x: 400, y: 20}, at.get("top")!);
         expect(p.path).toBe("M 100 20 C 150 20 150 -28 200 -28 L 300 -28 C 350 -28 350 20 400 20");
         expect(p.last).toBe("M 300 -28 C 350 -28 350 20 400 20");
+    });
+
+    it("passes only the boxes a line would run into", () => {
+        const box = (x: number, y: number) => ({x, y, width: 100, height: 100});
+        // In the way of the first, clear of the second, which is far above.
+        const boxes = [box(0, 0), box(200, 0), box(400, -900), box(600, 0)];
+        expect(routeLines(boxes, [{id: "a", from: 0, to: 3, y1: 80, y2: 80}]).get("a")).toEqual([{x1: 200, x2: 300, y: 128}]);
     });
 });

@@ -219,9 +219,24 @@ export interface Pass {
 
 const CLEAR = 14, LANE = 12;
 
-// How each line gets past the boxes that stand between its two: level through the gap between
-// them (or above or below them all) that is nearest its way; lines through the same gap side by
-// side. `from` and `to` index `boxes`; y1 and y2 are the ends' heights. A line to the left or to a
+type Point = { x: number, y: number };
+
+// The curve between two ends as drawn, as points: the whole line of the editor when it passes
+// nothing (its connection path), else a curve of routedPath.
+function curvePoints(a: Point, b: Point, whole: boolean): Point[] {
+    const dx = whole ? 0.3 * Math.max(Math.abs(b.y - a.y) / 2, Math.abs(b.x - a.x)) : (b.x - a.x) / 2;
+    return Array.from({length: 65}, (_, i) => {
+        const t = i / 64, u = 1 - t;
+        const at = (p0: number, p1: number, p2: number, p3: number) =>
+            u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+        return {x: at(a.x, a.x + dx, b.x - dx, b.x), y: at(a.y, a.y, b.y, b.y)};
+    });
+}
+
+// How each line gets past the boxes that stand between its two. One whose own curve is clear of
+// them keeps it; one that would run into a box runs level there, through the gap between the boxes
+// (or above or below them all) that is nearest its way; lines through the same gap side by side.
+// `from` and `to` index `boxes`; y1 and y2 are the ends' heights. A line to the left or to a
 // neighbour passes nothing.
 export function routeLines(boxes: Box[], lines: { id: string, from: number, to: number, y1: number, y2: number }[]): Map<string, Pass[]> {
     const taken = new Map<string, number>();
@@ -230,37 +245,54 @@ export function routeLines(boxes: Box[], lines: { id: string, from: number, to: 
         const left = boxes[l.from].x + boxes[l.from].width, right = boxes[l.to].x;
         const between = boxes.filter(b => b.x > left && b.x + b.width < right).sort((a, b) => a.x - b.x);
         // Boxes above one another are passed together.
-        const columns: Box[][] = [];
-        let end = -Infinity;
+        const columns: { x1: number, x2: number, boxes: Box[], pass?: Pass }[] = [];
         for (const b of between) {
-            if (b.x > end)
-                columns.push([]);
-            columns[columns.length - 1].push(b);
-            end = Math.max(end, b.x + b.width);
-        }
-        const passes = columns.map(column => {
-            const x1 = Math.min(...column.map(b => b.x)), x2 = Math.max(...column.map(b => b.x + b.width));
-            const wanted = l.y1 + (l.y2 - l.y1) * ((x1 + x2) / 2 - left) / (right - left);
-            column.sort((a, b) => a.y - b.y);
-            // The free heights, from the top: above the first, between, below the last.
-            const gaps: { at: number, side: number }[] = [{at: column[0].y - 2 * CLEAR, side: -1}];
-            let bottom = column[0].y + column[0].height;
-            for (const b of column.slice(1)) {
-                if (b.y - bottom >= 2 * CLEAR)
-                    gaps.push({at: (bottom + b.y) / 2, side: 0});
-                bottom = Math.max(bottom, b.y + b.height);
+            const last = columns[columns.length - 1];
+            if (last === undefined || b.x > last.x2)
+                columns.push({x1: b.x, x2: b.x + b.width, boxes: [b]});
+            else {
+                last.boxes.push(b);
+                last.x2 = Math.max(last.x2, b.x + b.width);
             }
-            gaps.push({at: bottom + 2 * CLEAR, side: 1});
-            const gap = gaps.reduce((a, b) => Math.abs(b.at - wanted) < Math.abs(a.at - wanted) ? b : a);
-            const key = x1 + ":" + gap.at, n = taken.get(key) ?? 0;
-            taken.set(key, n + 1);
-            const lane = gap.side !== 0 ? gap.side * n : [0, 1, -1][n % 3];
-            return {x1, x2, y: gap.at + lane * LANE};
-        });
+        }
+        // Passing one column bends the line, so the others are looked at again.
+        for (;;) {
+            const stops = columns.filter(c => c.pass !== undefined).map(c => c.pass!);
+            const starts = [{x: left, y: l.y1}, ...stops.map(p => ({x: p.x2, y: p.y}))];
+            const ends = [...stops.map(p => ({x: p.x1, y: p.y})), {x: right, y: l.y2}];
+            const points = starts.flatMap((p, i) => curvePoints(p, ends[i], stops.length === 0));
+            const hit = columns.find(c => c.pass === undefined && c.boxes.some(b => points.some(p =>
+                p.x >= b.x && p.x <= b.x + b.width && p.y > b.y - CLEAR && p.y < b.y + b.height + CLEAR)));
+            if (hit === undefined)
+                break;
+            const middle = (hit.x1 + hit.x2) / 2;
+            const wanted = points.reduce((a, b) => Math.abs(b.x - middle) < Math.abs(a.x - middle) ? b : a).y;
+            hit.pass = passColumn(hit.boxes, hit.x1, hit.x2, wanted, taken);
+        }
+        const passes = columns.flatMap(c => c.pass ?? []);
         if (passes.length > 0)
             routes.set(l.id, passes);
     }
     return routes;
+}
+
+// The way past boxes above one another, nearest the height `wanted`.
+function passColumn(column: Box[], x1: number, x2: number, wanted: number, taken: Map<string, number>): Pass {
+    const sorted = [...column].sort((a, b) => a.y - b.y);
+    // The free heights, from the top: above the first, between, below the last.
+    const gaps: { at: number, side: number }[] = [{at: Math.min(sorted[0].y - 2 * CLEAR, wanted), side: -1}];
+    let bottom = sorted[0].y + sorted[0].height;
+    for (const b of sorted.slice(1)) {
+        if (b.y - bottom >= 2 * CLEAR)
+            gaps.push({at: (bottom + b.y) / 2, side: 0});
+        bottom = Math.max(bottom, b.y + b.height);
+    }
+    gaps.push({at: Math.max(bottom + 2 * CLEAR, wanted), side: 1});
+    const gap = gaps.reduce((a, b) => Math.abs(b.at - wanted) < Math.abs(a.at - wanted) ? b : a);
+    const key = x1 + ":" + gap.at, n = taken.get(key) ?? 0;
+    taken.set(key, n + 1);
+    const lane = gap.side !== 0 ? gap.side * n : [0, 1, -1][n % 3];
+    return {x1, x2, y: gap.at + lane * LANE};
 }
 
 // A line's drawing: curves between its ends and the passes, level at each end of a curve. `last`
