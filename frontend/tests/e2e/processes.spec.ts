@@ -48,6 +48,27 @@ test("start and stop a process that is not open; the open one shows its uptime a
     expect(other).toBeTruthy();
 });
 
+test("the list collapses to the open process, remembered by the browser", async ({page, engine}) => {
+    await loggedIn(page, engine.url);
+    await openProcess(page, "Simple Example");
+    const toggle = page.getByTestId("processes-toggle");
+    await expect(toggle).toHaveText("Processes");
+    await expect(row(page, "Second")).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveText("Processes (2)");
+    await expect(row(page, "Second")).toBeHidden();
+    await expect(row(page, "Simple Example").getByTestId("process-save")).toBeVisible();
+    await page.reload();
+    await expect(blocks(page)).toHaveCount(8);
+    await expect(row(page, "Second")).toBeHidden();
+    // The process map shows no process as open.
+    await page.getByTestId("process-map").click();
+    await expect(row(page, "Simple Example")).toBeHidden();
+    await toggle.click();
+    await expect(row(page, "Simple Example")).toBeVisible();
+    await expect(row(page, "Second")).toBeVisible();
+});
+
 test("a change makes a process unsaved; Save and Ctrl+S save it with a short notice", async ({page, engine}) => {
     await loggedIn(page, engine.url);
     await openProcess(page, "Simple Example");

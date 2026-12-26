@@ -4,7 +4,7 @@
   <section v-if="d" class="hk-panel hk-env" data-testid="env-panel">
     <div class="hk-panel-header">
       <h2 class="hk-panel-title">
-        <button type="button" class="hk-env-toggle" data-testid="env-toggle" :aria-expanded="!collapsed"
+        <button type="button" class="hk-panel-toggle" data-testid="env-toggle" :aria-expanded="!collapsed"
                 aria-controls="hk-env-body" @click="toggle">Environment</button>
       </h2>
       <button v-if="d.carrier" type="button" class="hk-button" data-testid="env-device"
@@ -60,28 +60,13 @@ import {
 import {checkContext} from "@/components/floweditor/bind-context";
 import MappingDialog from "@/components/floweditor/MappingDialog.vue";
 import DeviceWindow from "@/components/DeviceWindow.vue";
+import {useCollapsed} from "@/components/collapsed";
 import {device} from "@/components/device";
 
 const d = computed(() => environment.description);
 
-// Whether the panel shows its header only, as it does at first: the viewer's choice, kept by the browser (06 §4.14).
-const COLLAPSED_KEY = "hakkas.environment.collapsed";
-const storedCollapsed = () => {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) !== "false";
-  } catch {
-    return true;   // no storage: the choice lasts as long as the page
-  }
-};
-const collapsed = ref(storedCollapsed());
-const toggle = () => {
-  collapsed.value = !collapsed.value;
-  try {
-    localStorage.setItem(COLLAPSED_KEY, String(collapsed.value));
-  } catch {
-    // see storedCollapsed
-  }
-};
+// Its header only, as at first (06 §4.14).
+const {collapsed, toggle} = useCollapsed("environment", true);
 // The open process (a component graph has no bindings).
 const process = computed(() =>
     vueModel.currentComponent.value?.id === vueModel.currentGraphId.value ? "" : vueModel.currentGraphId.value);

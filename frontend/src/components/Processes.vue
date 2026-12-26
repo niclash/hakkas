@@ -1,7 +1,10 @@
 <template>
   <section class="hk-panel">
     <div class="hk-panel-header">
-      <h2 class="hk-panel-title">Processes</h2>
+      <h2 class="hk-panel-title">
+        <button type="button" class="hk-panel-toggle" data-testid="processes-toggle" :aria-expanded="!collapsed"
+                aria-controls="hk-process-list" @click="toggle">Processes<template v-if="collapsed"> ({{ vueModel.graphs.value.size }})</template></button>
+      </h2>
       <span class="hk-panel-buttons">
         <button v-if="can.manage" class="hk-button small" type="button" data-testid="process-new" @click="openNewProcessPopup()">New…</button>
         <button v-if="mayUpload" class="hk-button small" type="button" data-testid="process-upload"
@@ -15,8 +18,9 @@
              @change="pickUpload"/>
     </div>
     <p v-if="transferMessage" class="hk-inspector-note" role="status" data-testid="transfer-message">{{ transferMessage }}</p>
-    <ul class="hk-list">
-      <ProcessItem v-for="[id, graph] in vueModel.graphs.value" :key="id" :id="id" :graph="graph"
+    <!-- Collapsed, only the open process stays: its state, Save and Stop matter while editing. -->
+    <ul id="hk-process-list" class="hk-list">
+      <ProcessItem v-for="[id, graph] in vueModel.graphs.value" v-show="!collapsed || id === current" :key="id" :id="id" :graph="graph"
                    :active="id === current" :now="now"
                    @open="$emit('onSelection', id)" @start="network()?.request_start(id); refresh(id)"
                    @stop="network()?.request_stop(id); refresh(id)" @save="save(id)" @delete="deleting = id"
@@ -66,6 +70,7 @@ import {fileName, parseUpload, transferText, UploadSet} from "@/components/trans
 import {readFile} from "@/components/transfer-run";
 import Popup from "@/components/Popup.vue";
 import ProcessItem from "@/components/ProcessItem.vue";
+import {useCollapsed} from "@/components/collapsed";
 import {isSaveFailure, newProcessId} from "@/components/processes";
 
 // The processes come from the session's network:status, runtime:new_graph and
@@ -78,6 +83,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'onSelection', value: string): void
 }>();
+
+const {collapsed, toggle} = useCollapsed("processes", false);
 
 const network = () => vueModel.connection.value?.proto.network;
 

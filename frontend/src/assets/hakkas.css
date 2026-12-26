@@ -330,6 +330,32 @@ h1, h2, h3 {
   color: var(--hk-text-muted);
 }
 
+/* A panel's title that collapses it. */
+.hk-panel-toggle {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px 2px 0;
+  cursor: pointer;
+}
+
+.hk-panel-toggle::before {
+  content: "▾";
+  display: inline-block;
+  width: 1.3em;
+}
+
+.hk-panel-toggle[aria-expanded="false"]::before {
+  content: "▸";
+}
+
+.hk-panel-toggle:hover {
+  color: var(--hk-text);
+}
+
 /* ---- Lists: processes and block types --------------------------------------------- */
 
 .hk-list {
@@ -1318,31 +1344,6 @@ h1, h2, h3 {
 .hk-env-body {
   min-height: 0;
   overflow-y: auto;
-}
-
-.hk-env-toggle {
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  padding: 2px 4px 2px 0;
-  cursor: pointer;
-}
-
-.hk-env-toggle::before {
-  content: "▾";
-  display: inline-block;
-  width: 1.3em;
-}
-
-.hk-env-toggle[aria-expanded="false"]::before {
-  content: "▸";
-}
-
-.hk-env-toggle:hover {
-  color: var(--hk-text);
 }
 
 .hk-env .hk-group > summary {

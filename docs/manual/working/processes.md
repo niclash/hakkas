@@ -28,6 +28,10 @@ Its actions, shown on the open process and on the one you point at:
 min") or *Stopped*, and its description. While it is stopped its row is tinted red: a stopped
 process's outputs keep their last values, and that should not go unnoticed.
 
+**A long list** can be collapsed: click the title *Processes*. Only the open process stays, and the
+title says how many there are. Click it again for the whole list. Your browser remembers the
+choice.
+
 Above the list:
 - *New…* creates a process;
 - *Upload…* and *Back up* move processes between controllers and files (Chapter 9);
