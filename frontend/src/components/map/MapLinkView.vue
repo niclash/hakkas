@@ -1,7 +1,9 @@
 <template>
   <!-- A link between processes, or a process port's binding to a channel (06 §4.17), with its
        live value in the middle of its line. -->
-  <svg class="hk-map-link" data-testid="map-link" :data-kind="channel ? 'binding' : 'link'" :data-link="name">
+  <svg class="hk-map-link" :class="{binding: channel}" data-testid="map-link" :data-kind="channel ? 'binding' : 'link'" :data-link="name">
+    <!-- For the pointer: a dashed line takes no click in its gaps. -->
+    <path class="hk-map-hit" :d="drawn.path"/>
     <path :d="drawn.path"/>
     <path ref="line" class="hk-map-measure" :d="drawn.last"/>
     <foreignObject v-if="live" :x="middle.x - 140" :y="middle.y - 24" width="280" height="48">

@@ -6,6 +6,7 @@
 import {Channel, channelsOfPort} from "@/components/bindings";
 import type {Binding, EnvDescription} from "@/components/protocols/environment";
 import type {ProcessLink, ProcessPorts} from "@/components/protocols/link";
+import {layoutPorts, PORT_SPACING} from "@/components/floweditor/port-layout";
 
 export interface MapState {
     processes: Map<string, { inports: string[], outports: string[] }>;
@@ -91,14 +92,12 @@ export const stepHolds = (s: MapState, bindings: Binding[], step: MapStep, undoi
     ("link" in step ? s.links.some(l => sameLink(l, step.link)) : bindings.some(b => sameBinding(b, step.binding)))
         === (step.add === undoing);
 
-// ---- The environment (06 §4.17): its modules beside the processes -------------------------------
+// ---- The environment (06 §4.17): its channels beside the processes ------------------------------
 
-// A box of an I/O module's sensors, or of its actuators; one with both has two boxes.
-export interface EnvBox {
-    key: string;
-    title: string;
-    sensor: boolean;
-    channels: Channel[];
+// A channel as the map shows it, with the I/O module it is on.
+export interface EnvTag {
+    module: string;
+    channel: Channel;
 }
 
 // The bindings the map can draw: those whose process has the port (a removed port's binding ends
@@ -109,23 +108,18 @@ export const drawnBindings = (s: MapState, bindings: Binding[], sensor: (env: st
         return p !== undefined && isSensor !== undefined && (isSensor ? p.inports : p.outports).includes(b.port);
     });
 
-// The modules' boxes in the description's order (the slots'), then one of the ports no module
-// lists: the channels in use, or all of them. A box without channels is left out.
-export function envBoxes(d: EnvDescription, bindings: Binding[], all: boolean): EnvBox[] {
+// The channels in use, or all of them, in the modules' order (the slots'), then those of the ports
+// no module lists.
+export function envTags(d: EnvDescription, bindings: Binding[], all: boolean): EnvTag[] {
     const used = (c: Channel) => all || bindings.some(b => b.env === c.env && (b.index ?? 0) === (c.index ?? 0));
     const listed = new Set(d.modules.flatMap(m => m.ports));
     const rest = [...d.outPorts, ...d.inPorts].map(p => p.id).filter(id => !listed.has(id));
     const parts = d.modules.map(m => ({
-        title: (m.slot !== undefined ? `IO${m.slot}: ` : "") + (m.name ?? m.type ?? "module"), ports: m.ports,
+        module: (m.slot !== undefined ? `IO${m.slot}: ` : "") + (m.name ?? m.type ?? "module"), ports: m.ports,
     }));
-    parts.push({title: d.modules.length > 0 ? "Other ports" : d.name, ports: rest});
-    return parts.flatMap(({title, ports}, i) => {
-        const channels = ports.flatMap(id => channelsOfPort(d, id)).filter(used);
-        return [true, false].map(sensor => ({
-            key: (sensor ? "sensors:" : "actuators:") + i, title, sensor,
-            channels: channels.filter(c => c.sensor === sensor),
-        })).filter(b => b.channels.length > 0);
-    });
+    parts.push({module: d.name, ports: rest});
+    return parts.flatMap(({module, ports}) =>
+        ports.flatMap(id => channelsOfPort(d, id)).filter(used).map(channel => ({module, channel})));
 }
 
 // ---- Layout (06 §4.17): columns by the links, left to right -----------------------------------
@@ -184,23 +178,21 @@ export function layoutMap(s: MapState, size: (graph: string) => Size): Map<strin
     return at;
 }
 
-// Where the environment's boxes go: the sensors' in a column left of the processes, the
-// actuators' in one right of them. `processes` are the processes' places and sizes, `boxes` the
-// boxes' in their order.
-export function layoutSides(processes: { x: number, width: number }[], boxes: (Size & { key: string, sensor: boolean })[]) {
-    const left = Math.min(0, ...processes.map(p => p.x));
-    const right = Math.max(0, ...processes.map(p => p.x + p.width));
-    const at = new Map<string, { x: number, y: number }>();
-    for (const sensor of [true, false]) {
-        const column = boxes.filter(b => b.sensor === sensor);
-        const width = Math.max(0, ...column.map(b => b.width));
-        let y = 0;
-        for (const b of column) {
-            at.set(b.key, {x: sensor ? left - COLUMN_GAP - width : right + COLUMN_GAP, y});
-            y += b.height + ROW_GAP;
-        }
-    }
-    return at;
+// Where the environment's channels go, as a process's ports in its editor (06 §4.8): the sensors
+// left of all processes, the actuators right of them, each level with the process ports it is bound
+// to (`ports`, their heights: the topmost), moved down where two would overlap; free ones below.
+export function layoutSides(processes: Box[], tags: (Size & { key: string, sensor: boolean, ports: number[] })[]) {
+    const content = processes.length > 0 ? processes : [{x: 0, y: 0, width: 0, height: 0}];
+    const markers = [true, false].flatMap(sensor => {
+        const side = tags.filter(t => t.sensor === sensor);
+        const bound = side.filter(t => t.ports.length > 0).map(t => Math.min(...t.ports));
+        let free = bound.length > 0 ? Math.max(...bound) : Math.min(...content.map(p => p.y));
+        return side.map(t => ({
+            id: t.key, direction: sensor ? "in" as const : "out" as const, width: t.width, height: t.height,
+            socketY: t.ports.length > 0 ? Math.min(...t.ports) : free += t.height + PORT_SPACING,
+        }));
+    });
+    return layoutPorts(content, markers);
 }
 
 // ---- Lines past boxes (06 §4.17) ----------------------------------------------------------------

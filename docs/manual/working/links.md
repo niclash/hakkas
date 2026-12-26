@@ -56,9 +56,10 @@ bound to, in the editor's place.
 - **Each process** is a box with its name, its running mark and a red tint while it is stopped.
   Its input ports are on the left and its output ports on the right. Point at it for its
   description.
-- **Each I/O module in use** is a box too: sensors on the far left, actuators on the far right,
-  with the channels that are bound and the names you gave them (Chapter 8).
-- **Each binding** is a line between a channel and a process port, with the channel's live value.
+- **Each channel in use** is a blue tag, as the process ports are inside a process: sensors on the
+  far left, actuators on the far right, with the names you gave them (Chapter 8). Point at one for
+  its I/O module.
+- **Each binding** is a dashed line between a channel and a process port, with the channel's live value.
   *All channels*, in the map's corner, shows the free channels as well.
 - **Each link** is a line from an output port to an input port. The value it carries is shown on
   it, live. A stopped process sends nothing, so its links keep their last value.
@@ -66,7 +67,7 @@ bound to, in the editor's place.
 **The layout is automatic.** Among the processes, those that no other process feeds are in the first column,
 and every other one stands right of the processes that feed it. The map arranges itself
 again when a process, a port, a link or a binding comes or goes. You can drag a process aside to see
-better, but the next change puts it back. Drag the empty map to move around, and use the wheel
+better, but the next change puts it back. The channels stay at the sides, level with their ports. Drag the empty map to move around, and use the wheel
 to zoom.
 
 **Making a link.** Drag from an output port's socket to an input port's socket. **Removing

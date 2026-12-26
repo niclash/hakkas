@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {isSensor} from "@/components/bindings";
 import type {Binding, EnvDescription} from "@/components/protocols/environment";
-import {addLink, addPort, addProcess, drawnBindings, emptyMap, envBoxes, layoutMap, layoutSides, linkKey, loadLinks, removeLink, removePort, removeProcess, renamePort, routedPath, routeLines, stepHolds} from "@/components/map/state";
+import {addLink, addPort, addProcess, drawnBindings, emptyMap, envTags, layoutMap, layoutSides, linkKey, loadLinks, removeLink, removePort, removeProcess, renamePort, routedPath, routeLines, stepHolds} from "@/components/map/state";
 
 // 06 §4.17: the process map's model, fed by link:links, link:add/remove and the port events.
 
@@ -78,16 +78,13 @@ describe("the process map's model", () => {
         modules: [{slot: 0, builtin: true, type: "c/IO", ports: []}, {slot: 1, name: "AI", type: "ai", ports: ["ai"]},
             {slot: 2, type: "ssr", ports: ["io2-fault", "dq"]}],
     };
-    const shown = (all: boolean, ...bindings: Binding[]) => envBoxes(D, bindings, all)
-        .map(b => [b.key, b.title, b.channels.map(c => c.label).join()]);
+    const shown = (all: boolean, ...bindings: Binding[]) => envTags(D, bindings, all).map(t => t.module + " " + t.channel.label);
 
-    it("makes a box of each module's bound channels, or of all", () => {
+    it("shows the bound channels, or all, in the modules' order", () => {
         expect(shown(false)).toEqual([]);
-        expect(shown(false, {graph: "p", port: "i", env: "ai", index: 2}, {graph: "p", port: "o", env: "dq", index: 1}))
-            .toEqual([["sensors:1", "IO1: AI", "ai[2]"], ["actuators:2", "IO2: ssr", "dq[1]"]]);
-        expect(shown(true)).toEqual([["sensors:1", "IO1: AI", "ai[1],ai[2]"], ["sensors:2", "IO2: ssr", "io2-fault"],
-            ["actuators:2", "IO2: ssr", "dq[1],dq[2]"], ["sensors:3", "Other ports", "loose"]]);
-        expect(envBoxes({...D, modules: []}, [], true).map(b => b.title)).toEqual(["sim", "sim"]);
+        expect(shown(false, {graph: "p", port: "o", env: "dq", index: 1}, {graph: "p", port: "i", env: "ai", index: 2}))
+            .toEqual(["IO1: AI ai[2]", "IO2: ssr dq[1]"]);
+        expect(shown(true)).toEqual(["IO1: AI ai[1]", "IO1: AI ai[2]", "IO2: ssr io2-fault", "IO2: ssr dq[1]", "IO2: ssr dq[2]", "sim loose"]);
     });
 
     it("draws the bindings whose process has the port, on the binding's side", () => {
@@ -106,12 +103,15 @@ describe("the process map's model", () => {
         expect(stepHolds(s, [], {add: false, binding}, true)).toBe(true);
     });
 
-    it("puts the sensors left of the processes and the actuators right", () => {
-        const box = (key: string, sensor: boolean, width: number) => ({key, sensor, width, height: 100});
-        const at = layoutSides([{x: 0, width: 300}, {x: 460, width: 200}],
-            [box("s1", true, 200), box("a1", false, 250), box("s2", true, 240)]);
-        expect(Object.fromEntries(at)).toEqual({s1: {x: -400, y: 0}, s2: {x: -400, y: 148}, a1: {x: 820, y: 0}});
-        expect(layoutSides([], [box("s", true, 200)]).get("s")).toEqual({x: -360, y: 0});
+    it("puts the sensors left of the processes and the actuators right, level with their ports", () => {
+        const tag = (key: string, sensor: boolean, ...ports: number[]) => ({key, sensor, ports, width: 200, height: 36});
+        const at = layoutSides([{x: 0, y: 0, width: 300, height: 100}, {x: 460, y: 0, width: 200, height: 300}],
+            [tag("free", true), tag("low", true, 250), tag("top", true, 90, 65), tag("next", true, 65), tag("free2", true), tag("a", false, 99)]);
+        expect(Object.fromEntries(at)).toEqual({
+            top: {x: -360, y: 89}, next: {x: -360, y: 47}, low: {x: -360, y: 232},
+            free: {x: -360, y: 274}, free2: {x: -360, y: 316}, a: {x: 820, y: 81},
+        });
+        expect(layoutSides([], [tag("s", true)]).get("s")).toEqual({x: -360, y: 24});
     });
 
     it("takes a line past the boxes between its ends", () => {

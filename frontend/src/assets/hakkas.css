@@ -1243,7 +1243,7 @@ h1, h2, h3 {
 }
 
 /* Process ports (06 §4.8): markers at the process's edge and their lines. */
-#hk-editor .hk-port-node {
+:is(#hk-editor, #hk-map) .hk-port-node {
   box-sizing: border-box;
   width: 260px;
   height: 36px;
@@ -1260,18 +1260,18 @@ h1, h2, h3 {
   user-select: none;
 }
 
-#hk-editor .hk-port-node.in {
+:is(#hk-editor, #hk-map) .hk-port-node.in {
   justify-content: flex-end;
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
   padding-right: 4px;
 }
 
-#hk-editor .hk-port-node.out {
+:is(#hk-editor, #hk-map) .hk-port-node.out {
   clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   padding-left: 4px;
 }
 
-#hk-editor .hk-port-name {
+:is(#hk-editor, #hk-map) .hk-port-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1279,11 +1279,11 @@ h1, h2, h3 {
   white-space: nowrap;
 }
 
-#hk-editor .hk-port-node.in .hk-port-name {
+:is(#hk-editor, #hk-map) .hk-port-node.in .hk-port-name {
   text-align: right;
 }
 
-#hk-editor .hk-port-node .socket {
+:is(#hk-editor, #hk-map) .hk-port-node .socket {
   width: 12px;
   height: 12px;
   margin: 0;
@@ -1307,7 +1307,7 @@ h1, h2, h3 {
 
 /* Environment bindings (06 §4.14): markers like a process port's, in the accent's soft color. */
 /* A bound process port (06 §4.14): its channels at the marker's outer end. */
-#hk-editor .hk-port-binding {
+:is(#hk-editor, #hk-map) .hk-port-binding {
   flex: none;
   max-width: 55%;
   overflow: hidden;
@@ -1321,11 +1321,11 @@ h1, h2, h3 {
   border-radius: 3px;
 }
 
-#hk-editor .hk-port-node.in .hk-port-binding {
+:is(#hk-editor, #hk-map) .hk-port-node.in .hk-port-binding {
   margin-right: auto;
 }
 
-#hk-editor .hk-port-node.out .hk-port-binding {
+:is(#hk-editor, #hk-map) .hk-port-node.out .hk-port-binding {
   margin-left: auto;
 }
 
@@ -1855,7 +1855,7 @@ a.hk-device-part:focus image {
   white-space: nowrap;
 }
 
-#hk-map .hk-map-node:not(.running):not(.hk-map-env) .hk-map-title {
+#hk-map .hk-map-node:not(.running) .hk-map-title {
   background: var(--hk-danger-bg);
 }
 
@@ -1893,18 +1893,23 @@ a.hk-device-part:focus image {
   margin-right: 6px;
 }
 
-/* An I/O module: not opened, so not to be clicked. */
-#hk-map .hk-map-env {
-  cursor: default;
+/* The environment's channels are drawn as process ports in the process editor, at the map's size. */
+#hk-map .hk-port-node {
+  width: 340px;
+  font-size: 20px;
 }
 
-#hk-map .hk-map-env .hk-map-title {
-  color: var(--hk-text);
-  background: var(--hk-surface-2);
+#hk-map .hk-port-binding {
+  max-width: 45%;
 }
 
-#hk-map .hk-map-ports.out {
-  justify-content: flex-end;
+#hk-map .hk-port-node .socket {
+  width: 16px;
+  height: 16px;
+}
+
+#hk-map .hk-port-socket {
+  display: inline-flex;
 }
 
 .hk-map-all {
@@ -1940,10 +1945,23 @@ a.hk-device-part:focus image {
   fill: none;
   stroke: var(--hk-connection);
   stroke-width: 4px;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
-#hk-map svg path.hk-map-measure {
+#hk-map svg.hk-map-link path.hk-map-hit {
+  stroke: transparent;
+  stroke-width: 14px;
+  stroke-dasharray: none;
+  pointer-events: stroke;
+}
+
+/* As a bound process port's line in the process editor. */
+#hk-map svg.binding path {
+  stroke: var(--hk-accent);
+  stroke-dasharray: 10 6;
+}
+
+#hk-map svg.hk-map-link path.hk-map-measure {
   stroke: none;
   pointer-events: none;
 }

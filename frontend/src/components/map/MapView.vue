@@ -29,7 +29,7 @@ import {mapMenuFor, MenuAction, MenuItem} from "@/components/floweditor/menus";
 import {channelLabel, isSensor, parseChannel} from "@/components/bindings";
 import {allChannels, changeLine, lineRoutes, openProcess, processMap, redoLink, setMapNotice, undoLink, watchLinks} from "./map";
 import {EnvNode, LinkConnection, MapSchemes, ProcessNode} from "./nodes";
-import {drawnBindings, envBoxes, layoutMap, layoutSides, MapLine, routeLines} from "./state";
+import {drawnBindings, envTags, layoutMap, layoutSides, MapLine, routeLines} from "./state";
 import MapNodeView from "./MapNodeView.vue";
 import MapEnvView from "./MapEnvView.vue";
 import MapSocketView from "./MapSocketView.vue";
@@ -68,14 +68,14 @@ const lineOf = (c: { source: string, sourceOutput: string | number | symbol, tar
   return undefined;
 };
 
-// The bindings and the I/O modules' boxes as they are drawn.
+// The bindings and the environment's channels as they are drawn.
 const bindings = computed(() => {
   void processMap.version;
   const d = environment.description;
   return d === undefined ? [] : drawnBindings(processMap.state, environment.bindings, env => isSensor(d, env));
 });
-const boxes = computed(() => environment.description === undefined ? []
-    : envBoxes(environment.description, bindings.value, allChannels.value));
+const tags = computed(() => environment.description === undefined ? []
+    : envTags(environment.description, bindings.value, allChannels.value));
 
 // ---- Drawing: the whole map again from the state, laid out and fitted ----------------------
 
@@ -86,21 +86,44 @@ const size = (id: string) => {
   return {width: el?.offsetWidth || node?.width || 340, height: el?.offsetHeight || node?.height || 100};
 };
 
+// A socket's height, where its node is now: a tag's in its middle, a process port's in its row
+// below the title (MapNodeView's sizes).
+const socketY = (id: string, port: string) => {
+  const node = editor?.getNode(id), y = area?.nodeViews.get(id)?.position.y ?? 0;
+  if (!(node instanceof ProcessNode))
+    return y + (node?.height ?? 0) / 2;
+  return y + 65 + 34 * Math.max(node.inports.indexOf(port), node.outports.indexOf(port));
+};
+
 // The lines past the boxes between their ends, where the boxes are now.
 function route() {
   const nodes = editor?.getNodes() ?? [];
   const boxes = nodes.map(n => ({...area?.nodeViews.get(n.id)?.position ?? {x: 0, y: 0}, ...size(n.id)}));
-  // A port's height: the title, then its row (MapNodeView's sizes).
-  const height = (i: number, ports: object, port: string) => boxes[i].y + 65 + 34 * Object.keys(ports).indexOf(port);
   lineRoutes.value = routeLines(boxes, (editor?.getConnections() ?? []).map(c => {
     const from = nodes.findIndex(n => n.id === c.source), to = nodes.findIndex(n => n.id === c.target);
-    return {id: c.id, from, to, y1: height(from, nodes[from].outputs, String(c.sourceOutput)),
-      y2: height(to, nodes[to].inputs, String(c.targetInput))};
+    return {id: c.id, from, to, y1: socketY(c.source, String(c.sourceOutput)), y2: socketY(c.target, String(c.targetInput))};
   }));
 }
 
-// Columns along the links, between the sensors and the actuators (state.ts layoutMap,
-// layoutSides), each box measured as drawn.
+// The environment's channels beside the processes, where those are now (state.ts layoutSides), and
+// the lines. Only this moves them: a move to another place than `sides` is a drag (see onMounted).
+let sides = new Map<string, { x: number, y: number }>();
+async function placeSides() {
+  const nodes = editor?.getNodes() ?? [], lines = editor?.getConnections() ?? [];
+  sides = layoutSides(nodes.filter(n => n instanceof ProcessNode)
+      .map(n => ({...area?.nodeViews.get(n.id)?.position ?? {x: 0, y: 0}, ...size(n.id)})),
+      nodes.filter(n => n instanceof EnvNode).map(n => ({
+        key: n.id, sensor: n.tag.channel.sensor, width: n.width, height: n.height,
+        ports: lines.flatMap(l => l.source === n.id ? socketY(l.target, String(l.targetInput))
+            : l.target === n.id ? socketY(l.source, String(l.sourceOutput)) : []),
+      })));
+  for (const [id, p] of sides)
+    await area?.translate(id, p);
+  route();
+}
+
+// Columns along the links (state.ts layoutMap), each process measured as drawn, between the
+// sensors and the actuators.
 async function layout() {
   const e = editor, a = area;
   if (e === undefined || a === undefined)
@@ -109,12 +132,7 @@ async function layout() {
   const at = layoutMap(processMap.state, graph => size("process:" + graph));
   for (const [graph, p] of at)
     await a.translate("process:" + graph, p);
-  const env = e.getNodes().filter(n => n instanceof EnvNode);
-  const sides = layoutSides([...at].map(([graph, p]) => ({x: p.x, width: size("process:" + graph).width})),
-      env.map(n => ({key: n.id, sensor: n.box.sensor, ...size(n.id)})));
-  for (const [id, p] of sides)
-    await a.translate(id, p);
-  route();
+  await placeSides();
 }
 
 let drawQueue: Promise<void> = Promise.resolve();
@@ -145,18 +163,18 @@ async function draw() {
         await e.addConnection(new LinkConnection(s, l.src.port as never, t, l.tgt.port as never));
     }
     const channels = new Map<string, EnvNode>();
-    for (const box of boxes.value) {
-      const node = new EnvNode(box);
-      box.channels.forEach(c => channels.set(c.label, node));
+    for (const tag of tags.value) {
+      const node = new EnvNode(tag);
+      channels.set(tag.channel.label, node);
       await e.addNode(node);
     }
     for (const b of bindings.value) {
       const label = channelLabel(b.env, b.index), env = channels.get(label), process = nodes.get(b.graph);
       if (env === undefined || process === undefined)
         continue;
-      if (env.box.sensor && process.hasInput(b.port))
+      if (env.tag.channel.sensor && process.hasInput(b.port))
         await e.addConnection(new LinkConnection(env, label as never, process, b.port as never));
-      else if (!env.box.sensor && process.hasOutput(b.port))
+      else if (!env.tag.channel.sensor && process.hasOutput(b.port))
         await e.addConnection(new LinkConnection(process, b.port as never, env, label as never));
     }
     await layout();
@@ -169,7 +187,7 @@ async function draw() {
 
 watch(() => processMap.version, scheduleDraw);
 // Drawn again only if what is drawn of them changed.
-watch(() => JSON.stringify([bindings.value, boxes.value]), scheduleDraw);
+watch(() => JSON.stringify([bindings.value, tags.value]), scheduleDraw);
 
 // ---- Menus and keys ---------------------------------------------------------------------
 
@@ -262,8 +280,12 @@ onMounted(async () => {
   a.addPipe(context => {
     if (context.type === "contextmenu")
       openMenu(context.data.event, context.data.context);
-    else if (context.type === "nodetranslated" && !drawing)
-      route();                      // a box dragged aside
+    else if (context.type === "nodetranslate" && context.data.id.startsWith("environment:")) {
+      const to = sides.get(context.data.id);      // the channels keep to the sides
+      if (to === undefined || to.x !== context.data.position.x || to.y !== context.data.position.y)
+        return undefined;
+    } else if (context.type === "nodetranslated" && !drawing && context.data.id.startsWith("process:"))
+      void placeSides();            // a process dragged aside
     return context;
   });
   setMapNotice(showNotice);

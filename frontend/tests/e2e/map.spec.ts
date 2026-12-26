@@ -236,8 +236,8 @@ test.describe("with an environment", () => {
         engine.environmentSend({value: {port: "io1-ai", index: 1, value: 20.123456}});
         await loggedIn(page, engine.url);
         await openMap(page);
-        await expect(page.getByTestId("map-env-name")).toHaveText(["IO1: C AIV", "IO2: c_aqv"]);
-        await expect(page.getByTestId("map-env-channel")).toHaveText(["io1-ai[1] Boiler", "io2-aq[2]"]);
+        await expect(page.getByTestId("map-env-name")).toHaveText(["Boiler", "io2-aq[2]"]);
+        await expect(channel(page, "io1-ai[1]")).toHaveAttribute("title", "io1-ai[1] Boiler, a sensor of IO1: C AIV");
         await expect(link(page, "io1-ai[1]>q.i")).toHaveAttribute("data-kind", "binding");
         await expect(link(page, "p.o>io2-aq[2]")).toHaveCount(1);
         await expect(value(page, "io1-ai[1]>q.i")).toHaveText("20.1235");
@@ -253,6 +253,23 @@ test.describe("with an environment", () => {
             expect(await x(channel(page, "io1-ai[1]"))).toBeLessThan(await x(node(page, graph)));
             expect(await x(channel(page, "io2-aq[2]"))).toBeGreaterThan(await x(node(page, graph)));
         }
+        // Level with its port, also when the process is dragged; not dragged itself (as §4.8).
+        const middle = async (l: ReturnType<typeof socket>) => { const b = (await l.boundingBox())!; return b.y + b.height / 2; };
+        const level = async () => Math.abs(await middle(channel(page, "io1-ai[1]")) - await middle(socket(page, "q", "in", "i")));
+        await expect.poll(level).toBeLessThan(2);
+        const before = (await channel(page, "io1-ai[1]").boundingBox())!;
+        await page.mouse.move(before.x + 40, before.y + before.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(before.x + 90, before.y + 80, {steps: 4});
+        await page.mouse.up();
+        expect(await channel(page, "io1-ai[1]").boundingBox()).toEqual(before);
+        const title = (await node(page, "q").getByTestId("map-process-name").boundingBox())!;
+        await page.mouse.move(title.x + 5, title.y + 5);
+        await page.mouse.down();
+        await page.mouse.move(title.x + 5, title.y + 75, {steps: 4});
+        await page.mouse.up();
+        await expect.poll(level).toBeLessThan(2);
+        expect((await channel(page, "io1-ai[1]").boundingBox())!.y).toBeGreaterThan(before.y + 50);
     });
 
     test("a binding drawn, undone, pulled off and unbound; another client's", async ({page, engine}) => {
@@ -261,7 +278,7 @@ test.describe("with an environment", () => {
         await processItem(page, "Producer").click();
         await expect(page.getByTestId("editor")).toBeVisible();
         await openMap(page);
-        await expect(page.getByTestId("map-env")).toHaveCount(0);
+        await expect(page.getByTestId("map-env-channel")).toHaveCount(0);
         await page.getByTestId("map-all-channels").click();
         await expect(page.getByTestId("map-env-channel")).toHaveCount(4);
         await settled(page);
@@ -310,12 +327,12 @@ test.describe("with an environment", () => {
         await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
         await settled(page);
         await page.getByTestId("map-all-channels").click();
-        await expect(page.getByTestId("map-env-channel")).toHaveText(["io1-ai[1]"]);
+        await expect(page.getByTestId("map-env-channel")).toHaveText(["→io1-ai[1]"]);
         await settled(page);
         await link(page, "io1-ai[1]>q.i").locator("path").first().click({button: "right"});
         await page.getByTestId("context-menu").locator('[data-action="delete-binding"]').click();
         expect(await bound("unbind")).toEqual(SENSOR);
-        await expect(page.getByTestId("map-env")).toHaveCount(0);
+        await expect(page.getByTestId("map-env-channel")).toHaveCount(0);
 
         // A line dropped on a taken input takes its place, in two steps.
         await other.command("environment", "bind", SENSOR);
@@ -338,6 +355,6 @@ test.describe("with an environment", () => {
         await other.command("graph", "addoutport", {graph: "p", public: "o", node: "s", port: "out"});
         await expect(node(page, "p").getByTestId("map-outport")).toHaveText(["o"]);
         await settled(page);
-        await expect(page.getByTestId("map-env")).toHaveCount(0);
+        await expect(page.getByTestId("map-env-channel")).toHaveCount(0);
     });
 });

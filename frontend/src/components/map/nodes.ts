@@ -1,8 +1,8 @@
 // The process map's Rete nodes (06 §4.17): one per process, its inports as inputs and its
-// outports as outputs, and one per box of an I/O module's channels, sensors as outputs and
-// actuators as inputs; all on one socket (a line joins any of the first to any of the second).
+// outports as outputs, and one per channel of the environment, a sensor as an output and an
+// actuator as an input; all on one socket (a line joins any of the first to any of the second).
 import {ClassicPreset, GetSchemes} from "rete";
-import type {EnvBox} from "./state";
+import type {EnvTag} from "./state";
 
 export const linkSocket = new ClassicPreset.Socket("link");
 
@@ -26,19 +26,18 @@ export class ProcessNode extends ClassicPreset.Node {
     }
 }
 
+// A channel's tag; its size is the style's (hakkas.css).
 export class EnvNode extends ClassicPreset.Node {
-    width = 300;
-    height: number;
+    width = 340;
+    height = 36;
 
-    constructor(readonly box: EnvBox) {
-        super(box.title);
-        this.id = "environment:" + box.key;
-        for (const c of box.channels)
-            if (box.sensor)
-                this.addOutput(c.label, new ClassicPreset.Output(linkSocket, c.label));
-            else
-                this.addInput(c.label, new ClassicPreset.Input(linkSocket, c.label));
-        this.height = 52 + 34 * box.channels.length;
+    constructor(readonly tag: EnvTag) {
+        super(tag.channel.label);
+        this.id = "environment:" + tag.channel.label;
+        if (tag.channel.sensor)
+            this.addOutput(tag.channel.label, new ClassicPreset.Output(linkSocket, tag.channel.label));
+        else
+            this.addInput(tag.channel.label, new ClassicPreset.Input(linkSocket, tag.channel.label));
     }
 }
 
