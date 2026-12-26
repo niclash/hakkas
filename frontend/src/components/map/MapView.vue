@@ -24,6 +24,7 @@ import {canMakeConnection, ClassicFlow, ConnectionPlugin} from "rete-connection-
 import {Presets as VuePresets, VueArea2D, VuePlugin} from "rete-vue-plugin";
 import {can} from "@/components/model";
 import {environment} from "@/components/environment";
+import {setupNavigation} from "@/components/floweditor/selection/navigation";
 import ContextMenu from "@/components/floweditor/ContextMenu.vue";
 import {mapMenuFor, MenuAction, MenuItem} from "@/components/floweditor/menus";
 import {channelLabel, isSensor, parseChannel} from "@/components/bindings";
@@ -45,6 +46,7 @@ const menu = ref<{ items: MenuItem[], x: number, y: number, line?: MapLine, grap
 
 let editor: NodeEditor<MapSchemes> | undefined;
 let area: AreaPlugin<MapSchemes, AreaExtra> | undefined;
+let menus: { destroy(): void } | undefined;
 // The map is being drawn from the state: its own changes, not the user's.
 let drawing = false;
 
@@ -245,6 +247,14 @@ onMounted(async () => {
   e.use(a);
   a.use(render);
   a.use(connection);
+  // Moving around as in the process editor (06 §4.0); a left drag on the empty map pans too.
+  menus = setupNavigation(a, true);
+  // Only the main button draws a line from a socket: a right drag pans from there too.
+  const pick = connection.pick.bind(connection);
+  connection.pick = async (event, type) => {
+    if (type !== "down" || event.button === 0)
+      await pick(event, type);
+  };
   // A sensor cannot drive an actuator without a process between them.
   connection.addPreset(() => new ClassicFlow({
     canMakeConnection: (from, to) => {
@@ -298,6 +308,7 @@ onUnmounted(() => {
   watchLinks(false);
   document.removeEventListener("keydown", onKey);
   clearTimeout(drawTimer);
+  menus?.destroy();
   area?.destroy();
   editor = undefined;
   area = undefined;

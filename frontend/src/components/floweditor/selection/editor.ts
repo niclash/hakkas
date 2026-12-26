@@ -5,10 +5,10 @@
 // one moves; here every move goes to the engine.
 
 import {NodeEditor} from 'rete';
-import {AreaPlugin, Drag} from 'rete-area-plugin';
+import {AreaPlugin} from 'rete-area-plugin';
 import {can, isValueNode, PrimitiveNode, Schemes, vueModel} from '@/components/model';
 import {setupSelection} from './index';
-import {menuOnRelease, PanZoom} from './navigation';
+import {setupNavigation} from './navigation';
 import {BlockSelection, MoveThrottle, Position, SelectionDrag} from './blocks';
 import {inputSources} from '@/components/floweditor/values';
 import * as history from '@/components/floweditor/history';
@@ -87,13 +87,7 @@ export function setupBlockSelection<K>(editor: NodeEditor<Schemes>, area: AreaPl
 
     // A left drag on the canvas draws the marquee, which replaces the selection (with Ctrl/Shift:
     // adds to it); a right drag, anywhere in the editor, pans, and so does a touch's.
-    const pans = (e: PointerEvent) => e.pointerType === 'touch' || e.button === 2;
-    area.area.setDragHandler(new Drag({down: pans, move: () => true}));
-    area.area.setZoomHandler(new PanZoom(0.1, (dx, dy) => {
-        const {x, y} = area.area.transform;
-        void area.area.translate(x - dx, y - dy);
-    }));
-    const menus = menuOnRelease(area.container);
+    const menus = setupNavigation(area, false);
     const marquee = setupSelection(area, {
         starts: event => event.button === 0 && event.pointerType !== 'touch',
         selected: ids => {

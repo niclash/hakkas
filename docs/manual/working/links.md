@@ -67,8 +67,9 @@ bound to, in the editor's place.
 **The layout is automatic.** Among the processes, those that no other process feeds are in the first column,
 and every other one stands right of the processes that feed it. The map arranges itself
 again when a process, a port, a link or a binding comes or goes. You can drag a process aside to see
-better, but the next change puts it back. The channels stay at the sides, level with their ports. Drag the empty map to move around, and use the wheel
-to zoom.
+better, but the next change puts it back. The channels stay at the sides, level with their ports.
+Move around as in the process editor (Section 5.1): drag with the right mouse button or use the
+wheel, and Ctrl+wheel to zoom. Dragging the empty map with the left button works too.
 
 **Making a link.** Drag from an output port's socket to an input port's socket. **Removing
 one**: pull its end off the input port and drop it on the empty map, or right-click it and

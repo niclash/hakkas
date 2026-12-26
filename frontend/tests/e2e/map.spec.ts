@@ -213,6 +213,42 @@ test("links in a backup and a restore; a replaced process keeps its links", asyn
 });
 
 // The I/O on the map: the modules' boxes, and the bindings as lines like the links'.
+test("moves around as the process editor: a right drag from anywhere, the wheel; the menu on release in place", async ({page, engine}) => {
+    await loggedIn(page, engine.url);
+    await openMap(page);
+    await expect(map(page)).toHaveAttribute("data-settled", "true");
+    const p = node(page, "p"), name = p.getByTestId("map-process-name");
+    const canvas = (await map(page).boundingBox())!;
+    const at = async () => (await p.boundingBox())!;
+    const pan = async (x: number, y: number, button: "left" | "right") => {
+        const before = await at();
+        await page.mouse.move(x, y);
+        await page.mouse.down({button});
+        await page.mouse.move(x + 60, y + 40, {steps: 5});
+        await page.mouse.up({button});
+        await expect.poll(async () => { const a = await at(); return [Math.round(a.x - before.x), Math.round(a.y - before.y)]; }).toEqual([60, 40]);
+        await expect(page.getByTestId("context-menu")).toHaveCount(0);
+    };
+    const middle = async (l: ReturnType<typeof node>) => { const b = (await l.boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+    await pan(canvas.x + 20, canvas.y + 20, "right");
+    await pan(canvas.x + 20, canvas.y + 20, "left");
+    await pan(...await middle(name), "right");
+    await pan(...await middle(socket(page, "p", "out", "o")), "right");
+    await expect(page.locator("#hk-map svg")).toHaveCount(0);      // no line in hand
+
+    const before = await at();
+    await page.mouse.wheel(30, 50);
+    await expect.poll(async () => Math.round((await at()).y - before.y)).toBe(-50);
+    expect((await at()).width).toBeCloseTo(before.width, 1);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -100);
+    await page.keyboard.up("Control");
+    await expect.poll(async () => (await at()).width).toBeGreaterThan(before.width * 1.05);
+
+    await name.click({button: "right"});
+    await expect(page.getByTestId("context-menu").locator('[data-action="open-process"]')).toBeVisible();
+});
+
 test.describe("with an environment", () => {
     test.use({environment: {
         name: "sim",

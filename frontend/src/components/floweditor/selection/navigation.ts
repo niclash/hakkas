@@ -2,7 +2,8 @@
 // Ctrl+wheel zooms, and a right press opens the context menu only when released in place, since a
 // right drag pans.
 
-import {Zoom} from 'rete-area-plugin';
+import {BaseSchemes} from 'rete';
+import {AreaPlugin, Drag, Zoom} from 'rete-area-plugin';
 
 // A right press opens the menu when released within this many pixels of where it started.
 const MENU_SLOP = 4;
@@ -101,4 +102,16 @@ export function menuOnRelease(container: HTMLElement) {
             window.removeEventListener('pointerup', up);
         },
     };
+}
+
+// Sets all of it up on an area: the process editor's and the process map's (06 §4.0, §4.17).
+// `left` says whether a left drag on the canvas pans too. Returns the menu's listeners' owner.
+export function setupNavigation<S extends BaseSchemes, K>(area: AreaPlugin<S, K>, left: boolean) {
+    const pans = (e: PointerEvent) => e.pointerType === 'touch' || e.button === 2 || (left && e.button === 0);
+    area.area.setDragHandler(new Drag({down: pans, move: () => true}));
+    area.area.setZoomHandler(new PanZoom(0.1, (dx, dy) => {
+        const {x, y} = area.area.transform;
+        void area.area.translate(x - dx, y - dy);
+    }));
+    return menuOnRelease(area.container);
 }
