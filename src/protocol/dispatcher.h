@@ -191,6 +191,11 @@ bool protocol_create(const ProtocolConfig *cfg, Protocol **out);
  * detached already). NULL is ignored. */
 void protocol_destroy(Protocol *p);
 
+/* The tick hook (a loop_tick_fn, ctx the Protocol): link:watch (02 §3.8)
+ * follows links added or removed outside a client's message (the C API). It
+ * has no deadline of its own. */
+uint64_t protocol_tick(void *ctx, uint64_t now_ms);
+
 /* The WebSocket server's callbacks; their ctx is the Protocol. */
 const WsHandler *protocol_ws_handler(void);
 

@@ -29,8 +29,14 @@ test("the process map", async ({page, engine}) => {
     const other = await engine.client();
     await other.command("link", "add", {src: {graph: "outdoor-station", port: "outdoor_temperature"},
         tgt: {graph: ahu.id, port: "outdoor_temperature"}});
+    // Running, with a reading (a fixed value here, the sensor's in a real one).
+    await other.connectGraph("outdoor-station");
+    await other.command("graph", "addinitial", {graph: "outdoor-station", src: {data: 2.4}, tgt: {node: "outdoor", port: "in"}});
+    other.send("network", "start", {graph: "outdoor-station"});
+    await other.next(m => m.command === "started");
     await loggedIn(page, engine.url);
     await page.getByTestId("process-map").click();
     await expect(page.getByTestId("map")).toHaveAttribute("data-settled", "true");
+    await expect(page.getByTestId("map-link-value")).toHaveText("2.4");
     await shot(page, "process-map");
 });

@@ -1201,8 +1201,11 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   done 2026-12-25): *Link to process…* in the process editor's menus, with the other end shown on
   the markers (06 §4.18); live values on every process port's line, outports through the protocol
   addition `network:edges` without `tgt` (02 §4.2, approved by the user); the bind dialog says
-  what becomes of a value of another type than the block port's (06 §4.14). Not done: live values
-  on the process map's links (06 §4.17).
+  what becomes of a value of another type than the block port's (06 §4.14). Live values
+  on the process map's links: task 90.
+- [x] **90. Live values on the process map's links** (requested, the protocol approved and done
+  2026-12-26): `link:watch`/`unwatch`/`values` (02 §3.8), one watch per linked outport and
+  connection, following links made and removed; the map shows each link's value (06 §4.17).
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

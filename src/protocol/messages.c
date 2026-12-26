@@ -577,16 +577,23 @@ char *proto_msg_env_value(const char *env, uint32_t index, const Linkable *v)
 	return text;
 }
 
-char *proto_msg_env_values(const char *entries, size_t len)
+/* head, the entries (len bytes) and the end of the message. */
+static char *values_msg(const char *head, const char *entries, size_t len)
 {
-	static const char head[] = PROTO_ENV_VALUES_HEAD, tail[] = "]}}";
-	char *m = malloc(sizeof(head) - 1 + len + sizeof(tail));
+	static const char tail[] = "]}}";
+	size_t n = strlen(head);
+	char *m = malloc(n + len + sizeof(tail));
 	if (m == NULL)
 		return NULL;
-	memcpy(m, head, sizeof(head) - 1);
-	memcpy(m + sizeof(head) - 1, entries, len);
-	memcpy(m + sizeof(head) - 1 + len, tail, sizeof(tail));
+	memcpy(m, head, n);
+	memcpy(m + n, entries, len);
+	memcpy(m + n + len, tail, sizeof(tail));
 	return m;
+}
+
+char *proto_msg_env_values(const char *entries, size_t len)
+{
+	return values_msg(PROTO_ENV_VALUES_HEAD, entries, len);
 }
 
 /* {"graph","block","port","env","index"?} of b: index only for an
@@ -630,6 +637,30 @@ static cJSON *end_json(const Graph *g, const char *port)
 		return NULL;
 	}
 	return o;
+}
+
+char *proto_msg_link_value(const char *graph, const char *port, const Linkable *v)
+{
+	cJSON *e = object(), *src = object();
+	bool ok = src != NULL && add_str(src, "graph", graph) && add_str(src, "port", port);
+	if (e == NULL || !ok) {
+		cJSON_Delete(src);
+		cJSON_Delete(e);
+		return NULL;
+	}
+	ok = add(e, "src", src) &&
+	     add(e, "value",
+		 v->type == LINKABLE_STRING ? cJSON_CreateString(v->as.s)
+		 : v->type == LINKABLE_BOOL ? cJSON_CreateBool(v->as.b)
+					    : graph_json_number(linkable_to_f64(v)));
+	char *text = ok ? graph_json_print(e) : NULL;
+	cJSON_Delete(e);
+	return text;
+}
+
+char *proto_msg_link_values(const char *entries, size_t len)
+{
+	return values_msg(PROTO_LINK_VALUES_HEAD, entries, len);
 }
 
 static cJSON *link_json(const ProcessLink *l)

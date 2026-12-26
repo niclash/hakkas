@@ -3811,6 +3811,199 @@ static void test_links(void)
 	teardown();
 }
 
+/* link:watch and unwatch (02 §3.8): the echo, every linked outport's value
+ * (once, whatever its links), then each change; links made and removed
+ * meanwhile followed; the current value after back-pressure. */
+#define VALUE_OF(port, v) "{'src':{'graph':'p','port':'" port "'},'value':" v "}"
+static const char *link_values(const char *entries)
+{
+	static char buf[4][512];
+	static int next;
+	char *p = buf[next++ % 4];
+	snprintf(p, 512, "{'protocol':'link','command':'values','payload':{'values':[%s]}}",
+		 entries);
+	return p;
+}
+
+static void set_p(const char *node, double v)
+{
+	Linkable l = linkable_from_f64(v);
+	CHECK(graphs_add_initial(&gs, "p", node, "in1", &l, NULL) == GRAPH_OK);
+	runtime_drain(&rt, SIZE_MAX);
+}
+
+static void test_link_watch(void)
+{
+	setup();
+	CHECK(graphs_new_graph(&gs, "p", "P", NULL, NULL, NULL, NULL) == GRAPH_OK);
+	CHECK(graphs_new_graph(&gs, "q", "Q", NULL, NULL, NULL, NULL) == GRAPH_OK);
+	CHECK(graphs_add_node(&gs, "p", "s", "math/Add2", NULL, NULL) == GRAPH_OK);
+	CHECK(graphs_add_node(&gs, "p", "u", "math/Add2", NULL, NULL) == GRAPH_OK);
+	CHECK(graphs_add_node(&gs, "q", "t", "math/Add4", NULL, NULL) == GRAPH_OK);
+	CHECK(graphs_add_port(&gs, "p", GRAPH_OUTPORT, "o", "s", "out", NULL) == GRAPH_OK);
+	CHECK(graphs_add_port(&gs, "p", GRAPH_OUTPORT, "o2", "u", "out", NULL) == GRAPH_OK);
+	CHECK(graphs_add_port(&gs, "q", GRAPH_INPORT, "i", "t", "in1", NULL) == GRAPH_OK);
+	CHECK(graphs_add_port(&gs, "q", GRAPH_INPORT, "i2", "t", "in2", NULL) == GRAPH_OK);
+	CHECK(graphs_add_port(&gs, "q", GRAPH_INPORT, "i3", "t", "in3", NULL) == GRAPH_OK);
+	FakeConn f, g;
+	conn_open(&f);
+	conn_open(&g);
+	const char *s = login_as(&f, USER_ROLE_VIEWER); /* live values: a viewer may */
+	const char *t = login_as(&g, USER_ROLE_EDITOR);
+	/* The values reach a connection scoped to another process too. */
+	CHECK(protocol_conn_scope(f.pc, "elsewhere") && protocol_conn_scope(g.pc, "elsewhere"));
+
+	/* No link: an empty list. */
+	command(&f, "link", "watch", "{}", s);
+	CHECK(f.count == 2);
+	CHECK(json_equal(msg(&f, 0), "{'protocol':'link','command':'watch','payload':{}}"));
+	CHECK(json_equal(msg(&f, 1), link_values("")));
+	clear(&f);
+
+	/* A link made: its event, then the value; a second link from the same
+	 * outport adds none. */
+	static const char l1[] = "{'src':{'graph':'p','port':'o'},'tgt':{'graph':'q','port':'i'}}";
+	static const char l2[] = "{'src':{'graph':'p','port':'o'},'tgt':{'graph':'q','port':'i2'}}";
+	command(&g, "link", "add", l1, t);
+	CHECK(f.count == 2 && strstr(msg(&f, 0), "\"add\"") != NULL);
+	CHECK(json_equal(msg(&f, 1), link_values(VALUE_OF("o", "0"))));
+	CHECK(g.count == 1); /* not watching */
+	clear(&f);
+	command(&g, "link", "add", l2, t);
+	CHECK(f.count == 1 && strstr(msg(&f, 0), "\"add\"") != NULL);
+	clear(&f);
+	clear(&g);
+
+	/* Each change once; nothing from an outport without a link. */
+	CHECK(graphs_start(&gs, "p", NULL) == GRAPH_OK);
+	runtime_drain(&rt, SIZE_MAX);
+	clear(&f);
+	clear(&g);
+	set_p("s", 5);
+	expect_one(&f, link_values(VALUE_OF("o", "5")));
+	set_p("u", 1);
+	CHECK(f.count == 0 && g.count == 0);
+
+	/* A link made through the C API, outside a message: at the tick. */
+	CHECK(graphs_add_link(&gs, "p", "o2", "q", "i3", NULL) == GRAPH_OK);
+	CHECK(f.count == 1);
+	clear(&f);
+	CHECK(protocol_tick(proto, 0) == LOOP_NO_DEADLINE);
+	expect_one(&f, link_values(VALUE_OF("o2", "1")));
+	(void)protocol_tick(proto, 0);
+	CHECK(f.count == 0);
+
+	/* Watching again starts over: every value in one message. */
+	command(&f, "link", "watch", "{}", s);
+	CHECK(f.count == 2);
+	CHECK(json_equal(msg(&f, 1), link_values(VALUE_OF("o", "5") "," VALUE_OF("o2", "1"))));
+	clear(&f);
+
+	/* Back-pressure: the current values at the drain, together; then one
+	 * message per value where only one fits. */
+	f.capacity = 4000;
+	size_t reserve = 4000 / PROTO_DATA_RESERVE_DIV;
+	f.pending = 100;
+	f.space = reserve + 10;
+	set_p("s", 6);
+	set_p("s", 7);
+	set_p("u", 2);
+	CHECK(f.count == 0 && !f.closed);
+	f.space = 4000;
+	f.pending = 0;
+	protocol_conn_drained(f.pc);
+	expect_one(&f, link_values(VALUE_OF("o", "7") "," VALUE_OF("o2", "2")));
+	size_t one = strlen(jq(link_values(VALUE_OF("o2", "2"))));
+	f.space = reserve + one;
+	command(&f, "link", "watch", "{}", s);
+	CHECK(f.count == 3);
+	clear(&f);
+	f.space = 4000;
+
+	/* The room for one value only: the pass goes on where it stopped, also
+	 * when the first has changed again. */
+	f.pending = 100;
+	f.space = reserve + 10;
+	set_p("s", 8);
+	set_p("u", 3);
+	f.consume = true;
+	f.space = reserve + one;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 1);
+	const char *first = strstr(msg(&f, 0), "\"o2\"") != NULL ? "o2" : "o";
+	clear(&f);
+	set_p(strcmp(first, "o2") == 0 ? "u" : "s", 9);
+	CHECK(f.count == 0);
+	f.space = reserve + one;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 1 && strstr(msg(&f, 0), strcmp(first, "o2") == 0 ? "\"o\"" : "\"o2\"") !=
+				      NULL);
+	clear(&f);
+	f.consume = false;
+	f.space = 4000;
+	f.pending = 0;
+	protocol_conn_drained(f.pc);
+	CHECK(f.count == 1);
+	clear(&f);
+
+	/* One of the outport's two links gone: still watched; both: not. */
+	command(&g, "link", "remove", l1, t);
+	clear(&f);
+	set_p("s", 10);
+	expect_one(&f, link_values(VALUE_OF("o", "10")));
+	command(&g, "link", "remove", l2, t);
+	clear(&f);
+	set_p("s", 11);
+	CHECK(f.count == 0);
+
+	/* The outport renamed (its link ends), its block removed. */
+	command(&g, "link", "add", l1, t);
+	command(&g, "graph", "renameoutport", "{'graph':'p','from':'o','to':'x'}", t);
+	clear(&f);
+	set_p("s", 12);
+	CHECK(f.count == 0);
+	command(&g, "graph", "removenode", "{'graph':'p','id':'u'}", t);
+	clear(&f);
+	CHECK(runtime_link_count(&rt) == 0);
+
+	/* unwatch, logout. */
+	command(&g, "link", "add",
+		"{'src':{'graph':'p','port':'x'},'tgt':{'graph':'q','port':'i'}}", t);
+	clear(&f);
+	clear(&g);
+	command(&g, "link", "watch", "{}", t);
+	clear(&g);
+	command(&f, "link", "unwatch", "{}", s);
+	expect_one(&f, "{'protocol':'link','command':'unwatch','payload':{}}");
+	set_p("s", 13);
+	expect_one(&g, link_values(VALUE_OF("x", "13")));
+	command(&g, "auth", "logout", "{}", t);
+	clear(&g);
+	set_p("s", 14);
+	CHECK(f.count == 0 && g.count == 0);
+	conn_close(&g);
+	conn_close(&f);
+	teardown();
+}
+
+/* The values' JSON (02 §3.8). */
+static void test_link_value_json(void)
+{
+	Linkable v[] = {linkable_from_bool(true), linkable_from_f64(NAN),
+			linkable_from_bool(false), linkable_from_f64(1.5)};
+	CHECK(linkable_from_string(&v[2], "a \"b\"", 5));
+	static const char *const want[] = {"true", "null", "\"a \\\"b\\\"\"", "1.5"};
+	for (size_t i = 0; i < 4; i++) {
+		char *e = proto_msg_link_value("p", "o", &v[i]);
+		char expected[128];
+		snprintf(expected, sizeof(expected),
+			 "{\"src\":{\"graph\":\"p\",\"port\":\"o\"},\"value\":%s}", want[i]);
+		CHECK(e != NULL && strcmp(e, expected) == 0);
+		free(e);
+		linkable_clear(&v[i]);
+	}
+}
+
 int main(void)
 {
 	CHECK(pal_init() == PAL_OK);
@@ -3855,6 +4048,8 @@ int main(void)
 	RUN(test_group_storage);
 	RUN(test_component_source);
 	RUN(test_links);
+	RUN(test_link_watch);
+	RUN(test_link_value_json);
 
 	block_types_reset();
 	if (nftw(root, remove_entry, 16, FTW_DEPTH | FTW_PHYS) != 0)

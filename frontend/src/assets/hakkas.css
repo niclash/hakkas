@@ -1212,6 +1212,7 @@ h1, h2, h3 {
 }
 
 /* A live value on its connection (06 §4.7). */
+#hk-map .hk-live,
 #hk-editor .hk-live {
   display: flex;
   align-items: center;
@@ -1220,6 +1221,7 @@ h1, h2, h3 {
   pointer-events: none;
 }
 
+#hk-map .hk-live span,
 #hk-editor .hk-live span {
   max-width: 100%;
   overflow: hidden;
@@ -1233,6 +1235,7 @@ h1, h2, h3 {
   border-radius: 20px;
 }
 
+#hk-map .hk-live.stale span,
 #hk-editor .hk-live.stale span {
   color: var(--hk-text-muted);
   background: var(--hk-surface-2);
@@ -1796,6 +1799,11 @@ a.hk-device-part:focus image {
   stroke: var(--hk-connection);
   stroke-width: 4px;
   pointer-events: auto;
+}
+
+/* The size of the map's port names. */
+#hk-map .hk-live span {
+  font-size: 18px;
 }
 
 .hk-map-empty {

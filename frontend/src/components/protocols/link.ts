@@ -19,19 +19,26 @@ export interface ProcessPorts {
     outports: string[];
 }
 
+// A linked outport's live value (link:values): a number (null: not a number), bool or string.
+export interface LinkValue {
+    src: LinkEnd;
+    value: number | boolean | string | null;
+}
+
 // The link group of specifications/02-wire-protocol.md §3.8 (plan task 79): every link and
-// every process's ports, and making and removing a link.
+// every process's ports, making and removing a link, and the links' live values.
 export class LinkProtocol {
     private connection: Connection;
     listeners: {
         onLinks: Function[],    // {links: ProcessLink[], processes: ProcessPorts[]}
         onAdd: Function[],      // ProcessLink
         onRemove: Function[],   // ProcessLink
+        onValues: Function[],   // {values: LinkValue[]}
     };
 
     constructor(connection: Connection) {
         this.connection = connection;
-        this.listeners = {onLinks: [], onAdd: [], onRemove: []};
+        this.listeners = {onLinks: [], onAdd: [], onRemove: [], onValues: []};
     }
 
     addListener(method: keyof LinkProtocol['listeners'], listener: Function): void {
@@ -44,11 +51,21 @@ export class LinkProtocol {
             case "links": fire(this.listeners.onLinks); break;
             case "add": fire(this.listeners.onAdd); break;
             case "remove": fire(this.listeners.onRemove); break;
+            case "values": fire(this.listeners.onValues); break;
         }
     }
 
     request_list() {
         this.connection.send({protocol: "link", command: "list", payload: {}});
+    }
+
+    // Every link's value, then each change; until unwatch.
+    request_watch() {
+        this.connection.send({protocol: "link", command: "watch", payload: {}});
+    }
+
+    request_unwatch() {
+        this.connection.send({protocol: "link", command: "unwatch", payload: {}});
     }
 
     request_add(l: ProcessLink) {

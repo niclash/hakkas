@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {formatLive, pointKey, Watch, Watches} from "@/components/watches";
+import {formatLive, linkValueText, pointKey, Watch, Watches} from "@/components/watches";
 
 // 06 §4.7: the set of watched inputs sent as network:edges, and how a live value is shown.
 
@@ -60,5 +60,15 @@ describe("formatLive", () => {
         expect(formatLive("bool", "true")).toBe("true");
         expect(formatLive("string", "08:00-17:00")).toBe("“08:00-17:00”");
         expect(formatLive("string", "x".repeat(30))).toBe("“" + "x".repeat(23) + "…”");
+    });
+});
+
+describe("a link's value on the map (02 §3.8)", () => {
+    it("is shown by its own type", () => {
+        expect(linkValueText(20.123456)).toBe("20.1235");
+        expect(linkValueText(false)).toBe("false");
+        expect(linkValueText("on")).toBe("“on”");
+        expect(linkValueText("12")).toBe("“12”");
+        expect(linkValueText(null)).toBe("NaN");
     });
 });

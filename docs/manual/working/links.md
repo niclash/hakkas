@@ -57,7 +57,8 @@ place.
   Its input ports are on the left and its output ports on the right. Point at it for its
   description.
 - **A port bound to the I/O** shows its channel (`⇄ io1-ai[1]`).
-- **Each link** is a line from an output port to an input port.
+- **Each link** is a line from an output port to an input port. The value it carries is shown on
+  it, live. A stopped process sends nothing, so its links keep their last value.
 
 **The layout is automatic.** Processes that no other process feeds are in the first column,
 and every other process stands right of the processes that feed it. The map arranges itself

@@ -89,3 +89,11 @@ export function formatLive(portType: string, data: string): string {
         return data;
     return String(Math.round(n * 1e4) / 1e4);
 }
+
+// A link's live value as shown on the process map (06 §4.17): the wire has the value's own type
+// (02 §3.8), null for a number that is none.
+export function linkValueText(value: number | boolean | string | null): string {
+    if (value === null)
+        return "NaN";
+    return formatLive(typeof value === "boolean" ? "bool" : typeof value, String(value));
+}

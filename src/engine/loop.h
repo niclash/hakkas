@@ -90,8 +90,9 @@
  * out (a peer that stopped reading) before the connection is closed anyway. */
 #define LOOP_CLOSE_LINGER_MS 5000
 
-/* Most tick hooks: the web server, the WebSocket server and the sessions of
- * the authorization (plan tasks 13, 14, 16) use one each. */
+/* Most tick hooks: the web server, the WebSocket server, the sessions of
+ * the authorization (plan tasks 13, 14, 16) and the protocol layer use one
+ * each. */
 #define LOOP_TICKS_MAX 8
 
 /* A tick hook's "no deadline". */

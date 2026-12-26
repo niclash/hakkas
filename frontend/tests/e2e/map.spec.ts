@@ -83,6 +83,51 @@ test("shows every process with its ports; a link drawn, followed, undone and del
     await expect(page.getByTestId("map-process")).toHaveCount(4);
 });
 
+// 02 §3.8 link:watch: the values of every process's links, while the map is shown.
+test("each link shows its live value, also of a link made meanwhile", async ({page, engine}) => {
+    const other = await engine.client();
+    const set = async (node: string, graph: string, data: number) => {
+        await other.connectGraph(graph);
+        await other.command("graph", "addinitial", {graph, src: {data}, tgt: {node, port: "in1"}});
+    };
+    const value = (name: string) => page.locator(`[data-testid=map-link-value][data-link="${name}"]`);
+    await other.command("graph", "addoutport", {graph: "q", public: "back", node: "t", port: "out"});
+    await other.command("graph", "addinport", {graph: "p", public: "in", node: "s", port: "in2"});
+    await other.command("link", "add", LINK);
+    for (const graph of ["p", "q"]) {
+        other.send("network", "start", {graph});
+        await other.next(m => m.command === "started" && m.payload.graph === graph);
+    }
+    await set("s", "p", 20.123456);
+    await loggedIn(page, engine.url);
+    await openMap(page);
+    await expect(value("p.o>q.i")).toHaveText("20.1235");
+    // In the middle of its line.
+    const [line, label] = [await link(page, "p.o>q.i").locator("path").boundingBox(), await value("p.o>q.i").locator("span").boundingBox()];
+    expect(Math.abs(line!.x + line!.width / 2 - label!.x - label!.width / 2)).toBeLessThan(3);
+    expect(Math.abs(line!.y + line!.height / 2 - label!.y - label!.height / 2)).toBeLessThan(3);
+
+    await set("s", "p", 3);
+    await expect(value("p.o>q.i")).toHaveText("3");
+    // A stopped process's link keeps its last value.
+    other.send("network", "stop", {graph: "p"});
+    await set("s", "p", 8);
+    await expect(node(page, "p").getByTestId("map-process-state")).not.toHaveClass(/running/);
+    await expect(value("p.o>q.i")).toHaveText("3");
+
+    // Another process's link, made while the map is shown: 3 + 1.
+    await other.command("link", "add", {src: {graph: "q", port: "back"}, tgt: {graph: "p", port: "in"}});
+    await expect(value("q.back>p.in")).toHaveText("4");
+
+    // Closed and opened again.
+    await processItem(page, "Consumer").click();
+    await expect(map(page)).toHaveCount(0);
+    await openMap(page);
+    await expect(value("p.o>q.i")).toHaveText("3");
+    await expect(value("q.back>p.in")).toHaveText("4");
+    await expect(page.getByTestId("error")).toHaveCount(0);
+});
+
 test("a double-click opens a process; back returns to the map", async ({page, engine}) => {
     await loggedIn(page, engine.url);
     await openMap(page);

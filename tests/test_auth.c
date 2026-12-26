@@ -604,6 +604,8 @@ static void test_command_rules(void)
 		{"link", "list", true, 0},
 		{"link", "add", true, 1},
 		{"link", "remove", true, 1},
+		{"link", "watch", true, AUTH_CAP_NETWORK_DATA},
+		{"link", "unwatch", true, AUTH_CAP_NETWORK_DATA},
 		{"runtime", "getruntime", false, 0},
 		{"runtime", "new_graph", true, AUTH_CAP_PROTOCOL_RUNTIME},
 		{"runtime", "delete_graph", true, AUTH_CAP_PROTOCOL_RUNTIME},

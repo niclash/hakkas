@@ -4,7 +4,7 @@
 
 import {reactive, ref} from "vue";
 import {Connection} from "@/components/protocols/websocket";
-import type {ProcessLink, ProcessPorts} from "@/components/protocols/link";
+import type {LinkEnd, LinkValue, ProcessLink, ProcessPorts} from "@/components/protocols/link";
 import {can, openGraph, vueModel} from "@/components/model";
 import {refreshBindings} from "@/components/environment";
 import {
@@ -18,10 +18,33 @@ export const mapOpen = ref(false);
 
 const changed = () => processMap.version++;
 
+// The links' live values, by their outport (endKey), while the map is shown; `stale` once the
+// connection to the engine is lost.
+export const linkValues = reactive(new Map<string, { value: LinkValue["value"], stale: boolean }>());
+export const endKey = (e: LinkEnd) => JSON.stringify([e.graph, e.port]);
+
+let watching: Connection | undefined;
+
+// Called while the map is shown (MapView.vue), for the connection it is shown on.
+export function watchLinks(on: boolean) {
+    const conn = vueModel.connection.value;
+    if (on) {
+        linkValues.clear();
+        watching = conn;
+        conn?.proto.link.request_watch();
+    } else {
+        if (watching !== undefined && watching === conn)
+            conn.proto.link.request_unwatch();
+        watching = undefined;
+        linkValues.clear();
+    }
+}
+
 // Feeds the map from a connection (called for every connection, before its login).
 export function attachMap(conn: Connection) {
     processMap.state = emptyMap();
     processMap.loaded = false;
+    linkValues.clear();
     changed();
     const link = conn.proto.link, graph = conn.proto.graph, runtime = conn.proto.runtime;
     link.addListener("onLinks", (p: { links: ProcessLink[], processes: ProcessPorts[] }) => {
@@ -36,8 +59,19 @@ export function attachMap(conn: Connection) {
     });
     link.addListener("onRemove", (l: ProcessLink) => {
         removeLink(processMap.state, l);
+        if (!processMap.state.links.some(x => endKey(x.src) === endKey(l.src)))
+            linkValues.delete(endKey(l.src));
         changed();
         settled();
+    });
+    link.addListener("onValues", (p: { values?: LinkValue[] }) => {
+        if (watching === conn)
+            for (const v of p.values ?? [])
+                linkValues.set(endKey(v.src), {value: v.value, stale: false});
+    });
+    conn.addClosedListener(() => {
+        if (watching === conn)
+            linkValues.forEach((v, key) => linkValues.set(key, {...v, stale: true}));
     });
     // The links are shown in the process editor too (06 §4.18): read once the login's long reply is
     // in, before a process's snapshot is asked for (App.vue attaches the map first), so that the

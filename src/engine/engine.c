@@ -112,6 +112,10 @@ static bool open_servers(Engine *e)
 	ProtocolConfig pc = {&e->gs, &e->gf, &e->cfg, auth_authorizer(e->auth), &e->env};
 	if (!protocol_create(&pc, &e->proto))
 		return false;
+	if (!loop_add_tick(&e->loop, protocol_tick, e->proto)) {
+		log_error("cannot add the protocol layer's tick hook");
+		return false;
+	}
 	enum pal_err err;
 	if (e->params.ephemeral_ports)
 		err = web_server_open_config_at(&e->loop, &e->cfg, 0, &e->web);
@@ -292,6 +296,7 @@ void engine_stop(Engine *e)
 	 * shutdown did already), then the layer above them. */
 	web_server_close(e->web);
 	ws_server_close(e->ws);
+	loop_remove_tick(&e->loop, protocol_tick, e->proto); /* if it was added */
 	protocol_destroy(e->proto);
 	if (e->tick_added)
 		loop_remove_tick(&e->loop, auth_tick, e->auth);

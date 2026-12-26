@@ -24,6 +24,7 @@ enum {
 	PENDING_DATA = 1u << 3,	      /* network:data of a dirty link-value watch */
 	PENDING_ENV = 1u << 4,	      /* environment:values of a catch-up pass */
 	PENDING_DESCRIBE = 1u << 5,   /* the environment:describe reply */
+	PENDING_LINKS = 1u << 6,      /* link:values of the dirty link watches */
 };
 
 /* The deferred bursts, which take precedence over lossy messages. */
@@ -45,6 +46,19 @@ typedef struct {
 	const char *src_node, *src_port, *tgt_node, *tgt_port;
 	char *names;
 } EdgeWatch;
+
+/* One linked outport of link:watch (02 §3.8): a live watch on its output,
+ * whatever the number of links from it. */
+typedef struct {
+	InputWatch w; /* first: the callbacks get &w */
+	ProtoConn *c;
+	Block *block; /* NULL once detached (the block was removed) */
+	uint32_t port;
+	bool dirty; /* its value is to be sent (links_run) */
+	bool linked; /* links_sync: a link from it is still there */
+	const char *graph, *name; /* the process's id and the outport's name */
+	char names[];		  /* their text */
+} LinkWatch;
 
 struct ProtoConn {
 	Protocol *p;
@@ -79,6 +93,14 @@ struct ProtoConn {
 	uint32_t env_sent;
 	uint32_t env_pass_seq;
 	uint32_t env_cursor;
+	/* link:watch (02 §3.8): a watch per linked outport, in the order of the
+	 * links. links_run sends the dirty ones' values, from link_cursor on;
+	 * link_hold: they are being attached, their values only marked. */
+	bool link_watch;
+	bool link_hold;
+	LinkWatch **links;
+	size_t link_count;
+	size_t link_cursor;
 	ProtoConn *prev, *next;
 };
 
@@ -112,6 +134,10 @@ struct Protocol {
 	GraphsSubscriber links_sub;
 	bool handling;
 	bool links_changed;
+	/* A link was added or removed, by whomever: the link:watch sets are
+	 * brought up to date after the event (links_sync), not inside it,
+	 * where a watch may not be attached (graphs/graph.h "Reentrancy"). */
+	bool links_dirty;
 };
 
 /* A parsed envelope (02 §1); valid while its tree lives. */
@@ -487,6 +513,7 @@ static void invalid_field(ProtoConn *c, const char *name, const char *graph)
 
 static void edges_clear(ProtoConn *c);
 static void env_unwatch(ProtoConn *c);
+static void links_unwatch(ProtoConn *c);
 
 /* The session ended (logout, expiry): no more events, no link values
  * (02 §4.2, §3.7), no deferred snapshot. */
@@ -495,6 +522,7 @@ static void end_delivery(ProtoConn *c)
 	unsubscribe(c);
 	edges_clear(c);
 	env_unwatch(c);
+	links_unwatch(c);
 	c->pending &= ~(PENDING_CONNECT | PENDING_DESCRIBE);
 }
 
@@ -890,7 +918,7 @@ static void cmd_unbind(ProtoConn *c, const Envelope *env)
 
 /* ---- environment:watch, every channel's live value (02 §3.7, plan task 76) ---------- */
 
-/* Entries of environment:values being joined. */
+/* Entries of environment:values or link:values being joined. */
 typedef struct {
 	char *text;
 	size_t len, cap;
@@ -1197,13 +1225,237 @@ static void cmd_link_remove(ProtoConn *c, const Envelope *env)
 	link_command(c, env, false);
 }
 
-/* The layer's own subscriber: a link added or removed while a message is
- * handled (also ended by a port's removal or rename, or a deletion). */
+/* ---- link:watch, the links' live values (02 §3.8) ---------------------------------- */
+
+/* Sends the entries as one link:values and empties them; false if memory
+ * runs out. */
+static bool link_entries_flush(ProtoConn *c, Entries *e)
+{
+	char *m = proto_msg_link_values(e->text != NULL ? e->text : "", e->len);
+	if (m == NULL)
+		return false;
+	send_raw(c, m, strlen(m));
+	free(m);
+	e->len = 0;
+	return true;
+}
+
+/* Sends the current value of every dirty watch, in as many link:values as
+ * the room above the reserve takes, each filled up to it; when the room is
+ * used up it goes on at on_drained (PENDING_LINKS), with the watch it came
+ * to, so a fast link cannot starve the others. first: a message even without
+ * any value. */
+static void links_run(ProtoConn *c, bool first)
+{
+	Entries e = {0};
+	size_t room = lossy_room(c);
+	for (size_t left = c->link_count; left > 0 && !c->closing;) {
+		if (c->link_cursor >= c->link_count)
+			c->link_cursor = 0;
+		LinkWatch *lw = c->links[c->link_cursor];
+		if (!lw->dirty || lw->block == NULL) {
+			c->link_cursor++;
+			left--;
+			continue;
+		}
+		char *entry = proto_msg_link_value(lw->graph, lw->name,
+						   block_output_propagated(lw->block, lw->port));
+		if (entry == NULL)
+			goto no_memory;
+		size_t need = PROTO_LINK_VALUES_OVERHEAD + e.len + (e.len > 0) + strlen(entry);
+		if (need > room && e.len > 0) {
+			free(entry);
+			if (!link_entries_flush(c, &e))
+				goto no_memory;
+			first = false;
+			room = lossy_room(c);
+			continue; /* this watch again, in the next message */
+		}
+		if (need > room && drain_follows(c)) {
+			free(entry);
+			c->pending |= PENDING_LINKS;
+			free(e.text);
+			return;
+		}
+		bool ok = need > room || entries_add(&e, entry); /* else dropped: too large */
+		free(entry);
+		if (!ok)
+			goto no_memory;
+		lw->dirty = false;
+		c->link_cursor++;
+		left--;
+	}
+	if (!c->closing && (e.len > 0 || first) && !link_entries_flush(c, &e))
+		goto no_memory;
+	free(e.text);
+	return;
+no_memory:
+	free(e.text);
+	reply(c, NULL);
+}
+
+/* The outport propagated v: sent at once, unless its watch is being attached
+ * or values wait for on_drained already. */
+static void link_value(InputWatch *w, const Block *b, uint32_t output, const Linkable *v)
+{
+	(void)b;
+	(void)output;
+	(void)v;
+	LinkWatch *lw = (LinkWatch *)w;
+	ProtoConn *c = lw->c;
+	if (c->closing || caps_of(c) == 0)
+		return;
+	lw->dirty = true;
+	if (!c->link_hold && !(c->pending & PENDING_LINKS))
+		links_run(c, false);
+}
+
+static void link_detached(InputWatch *w)
+{
+	((LinkWatch *)w)->block = NULL;
+}
+
+static void link_watch_free(LinkWatch *lw)
+{
+	if (lw->block != NULL)
+		block_unwatch_output(lw->block, lw->port, &lw->w);
+	free(lw);
+}
+
+static void links_unwatch(ProtoConn *c)
+{
+	for (size_t i = 0; i < c->link_count; i++)
+		link_watch_free(c->links[i]);
+	free(c->links);
+	c->links = NULL;
+	c->link_count = 0;
+	c->link_cursor = 0;
+	c->link_watch = false;
+	c->pending &= ~PENDING_LINKS;
+}
+
+/* c's watch on the outport l leaves from, or NULL. */
+static LinkWatch *link_watch_of(const ProtoConn *c, const ProcessLink *l)
+{
+	for (size_t i = 0; i < c->link_count; i++) {
+		LinkWatch *lw = c->links[i];
+		if (lw->block == l->src_block && lw->port == l->src_output &&
+		    strcmp(lw->graph, l->src_graph->id) == 0 && strcmp(lw->name, l->src_port) == 0)
+			return lw;
+	}
+	return NULL;
+}
+
+/* Makes c's watches those of the outports linked now; a new one is dirty.
+ * False if memory runs out. */
+static bool links_attach(ProtoConn *c)
+{
+	const Runtime *rt = c->p->graphs->rt;
+	uint32_t n = runtime_link_count(rt);
+	for (size_t i = 0; i < c->link_count; i++)
+		c->links[i]->linked = false;
+	for (uint32_t i = 0; i < n; i++) {
+		LinkWatch *lw = link_watch_of(c, runtime_link_at(rt, i));
+		if (lw != NULL)
+			lw->linked = true;
+	}
+	size_t kept = 0;
+	for (size_t i = 0; i < c->link_count; i++) {
+		if (c->links[i]->linked)
+			c->links[kept++] = c->links[i];
+		else
+			link_watch_free(c->links[i]);
+	}
+	c->link_count = kept;
+	if (n == 0)
+		return true;
+	LinkWatch **links = realloc(c->links, (kept + n) * sizeof(LinkWatch *));
+	if (links == NULL)
+		return false;
+	c->links = links;
+	for (uint32_t i = 0; i < n; i++) {
+		const ProcessLink *l = runtime_link_at(rt, i);
+		if (link_watch_of(c, l) != NULL)
+			continue;
+		size_t graph = strlen(l->src_graph->id) + 1, name = strlen(l->src_port) + 1;
+		LinkWatch *lw = calloc(1, sizeof(*lw) + graph + name);
+		if (lw == NULL)
+			return false;
+		memcpy(lw->names, l->src_graph->id, graph);
+		memcpy(lw->names + graph, l->src_port, name);
+		lw->graph = lw->names;
+		lw->name = lw->names + graph;
+		lw->w.on_value = link_value;
+		lw->w.on_detach = link_detached;
+		lw->c = c;
+		lw->block = l->src_block;
+		lw->port = l->src_output;
+		c->links[c->link_count++] = lw;
+		c->link_hold = true;
+		block_watch_output(lw->block, lw->port, &lw->w); /* marks it dirty */
+		c->link_hold = false;
+	}
+	return true;
+}
+
+/* After links were added or removed: every link:watch follows, and the values
+ * of the outports linked first now go out. */
+static void links_sync(Protocol *p)
+{
+	if (!p->links_dirty)
+		return;
+	p->links_dirty = false;
+	for (ProtoConn *c = p->conns; c != NULL; c = c->next) {
+		if (!c->link_watch || c->closing)
+			continue;
+		if (!links_attach(c))
+			log_error("protocol: out of memory, a link's live value is not sent");
+		if (!(c->pending & PENDING_LINKS))
+			links_run(c, false);
+	}
+}
+
+uint64_t protocol_tick(void *ctx, uint64_t now_ms)
+{
+	(void)now_ms;
+	links_sync(ctx);
+	return LOOP_NO_DEADLINE;
+}
+
+/* watch {}: the echo, then the value of every linked outport; changes follow.
+ * Watching again starts over. */
+static void cmd_link_watch(ProtoConn *c, const Envelope *env)
+{
+	(void)env;
+	links_unwatch(c);
+	reply(c, proto_msg_build("link", "watch", cJSON_CreateObject()));
+	if (c->closing)
+		return;
+	c->link_watch = true;
+	if (!links_attach(c)) {
+		reply(c, NULL);
+		return;
+	}
+	links_run(c, true);
+}
+
+static void cmd_link_unwatch(ProtoConn *c, const Envelope *env)
+{
+	(void)env;
+	links_unwatch(c);
+	reply(c, proto_msg_build("link", "unwatch", cJSON_CreateObject()));
+}
+
+/* The layer's own subscriber: a link added or removed (also ended by a port's
+ * removal or rename, or a deletion); while a message is handled, links.json is
+ * written after it. */
 static void on_links_event(void *ctx, const GraphEvent *ev)
 {
 	Protocol *p = ctx;
-	if (p->handling &&
-	    (ev->type == GRAPH_EVENT_LINK_ADDED || ev->type == GRAPH_EVENT_LINK_REMOVED))
+	if (ev->type != GRAPH_EVENT_LINK_ADDED && ev->type != GRAPH_EVENT_LINK_REMOVED)
+		return;
+	p->links_dirty = true;
+	if (p->handling)
 		p->links_changed = true;
 }
 
@@ -2024,6 +2276,8 @@ static const ProtoCommand commands[] = {
 	{"link", "list", cmd_link_list},
 	{"link", "add", cmd_link_add},
 	{"link", "remove", cmd_link_remove},
+	{"link", "watch", cmd_link_watch},
+	{"link", "unwatch", cmd_link_unwatch},
 	{"component", "list", cmd_component_list},
 	{"component", "getsource", cmd_getsource},
 	{"component", "source", cmd_source},
@@ -2144,6 +2398,7 @@ void protocol_conn_message(ProtoConn *c, const char *text, size_t len)
 	 * stand. */
 	if (p->links_changed)
 		(void)graph_files_save_links(p->files);
+	links_sync(p);
 }
 
 void protocol_conn_drained(ProtoConn *c)
@@ -2162,6 +2417,8 @@ void protocol_conn_drained(ProtoConn *c)
 		send_dirty(c);
 	if ((pending & PENDING_ENV) && c->env_watch && !c->closing)
 		env_pass_run(c);
+	if ((pending & PENDING_LINKS) && c->link_watch && !c->closing)
+		links_run(c, false);
 	drop_event_cache(c->p);
 }
 
@@ -2203,6 +2460,7 @@ void protocol_conn_close(ProtoConn *c)
 	unsubscribe(c);
 	edges_clear(c);
 	env_unwatch(c);
+	links_unwatch(c);
 	p->auth.ops->close(p->auth.self, c->ac);
 	free(c);
 }

@@ -180,6 +180,19 @@ char *proto_msg_env_value(const char *env, uint32_t index, const Linkable *v);
  * of proto_msg_env_value joined by commas. */
 char *proto_msg_env_values(const char *entries, size_t len);
 
+/* One entry of link:values (02 §3.8), as JSON text: {"src":{"graph","port"},
+ * "value"} — a linked outport and its value: a JSON number (NaN: null),
+ * true/false or a string. */
+char *proto_msg_link_value(const char *graph, const char *port, const Linkable *v);
+
+/* The bytes link:values adds around its entries. */
+#define PROTO_LINK_VALUES_OVERHEAD (sizeof(PROTO_LINK_VALUES_HEAD) - 1 + 3)
+#define PROTO_LINK_VALUES_HEAD                                                                     \
+	"{\"protocol\":\"link\",\"command\":\"values\",\"payload\":{\"values\":["
+
+/* link:values {"values":[entries]}, as proto_msg_env_values. */
+char *proto_msg_link_values(const char *entries, size_t len);
+
 /* The wire message of ev (see "Event mapping" above), or NULL. */
 char *proto_msg_event(const GraphEvent *ev);
 

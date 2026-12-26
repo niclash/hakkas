@@ -80,6 +80,9 @@ static const CommandDef link_commands[] = {
 	{"list", true, READ_CAPS},
 	{"add", true, AUTH_CAP_PROTOCOL_GRAPH},
 	{"remove", true, AUTH_CAP_PROTOCOL_GRAPH},
+	/* The linked outports' live values. */
+	{"watch", true, AUTH_CAP_NETWORK_DATA},
+	{"unwatch", true, AUTH_CAP_NETWORK_DATA},
 	{NULL, false, 0},
 };
 

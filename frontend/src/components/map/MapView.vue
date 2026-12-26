@@ -23,7 +23,7 @@ import {environment} from "@/components/environment";
 import ContextMenu from "@/components/floweditor/ContextMenu.vue";
 import {mapMenuFor, MenuAction, MenuItem} from "@/components/floweditor/menus";
 import type {ProcessLink} from "@/components/protocols/link";
-import {changeLink, openProcess, processMap, redoLink, setMapNotice, undoLink} from "./map";
+import {changeLink, openProcess, processMap, redoLink, setMapNotice, undoLink, watchLinks} from "./map";
 import {LinkConnection, MapSchemes, ProcessNode} from "./nodes";
 import {layoutMap} from "./state";
 import MapNodeView from "./MapNodeView.vue";
@@ -202,9 +202,11 @@ onMounted(async () => {
   setMapNotice(showNotice);
   document.addEventListener("keydown", onKey);
   scheduleDraw();
+  watchLinks(true);
 });
 
 onUnmounted(() => {
+  watchLinks(false);
   document.removeEventListener("keydown", onKey);
   clearTimeout(drawTimer);
   area?.destroy();

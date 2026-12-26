@@ -976,10 +976,17 @@ static void test_links(void)
 	QUIET(&wire);
 	CHECK(hakkas_link_count(h) == 0);
 
-	/* Made again from the stopped source: no value until it starts. */
+	/* Made again from the stopped source: no value until it starts. Its
+	 * live value (link:watch) follows a link made by the host. */
 	clear_events();
+	e2e_send(&wire, "link", "watch", "{}");
+	EXPECT(&wire, "link", "watch", "{}");
+	EXPECT(&wire, "link", "values", "{'values':[]}");
 	OK(hakkas_link_add(h, "p", "o", "q", "i", &m));
 	EXPECT(&wire, "link", "add", NULL);
+	EXPECT(&wire, "link", "values", "{'values':[{'src':{'graph':'p','port':'o'},'value':5}]}");
+	e2e_send(&wire, "link", "unwatch", "{}");
+	EXPECT(&wire, "link", "unwatch", "{}");
 	QUIET(&wire);
 	OK(hakkas_process_start(h, "p", &m));
 	EXPECT(&wire, "network", "started", NULL);
