@@ -6,7 +6,9 @@ to bind, and how to carry bindings from one controller to another.
 
 ## 8.1 The Environment panel
 
-The panel below *Block types* describes the controller's I/O.
+The panel above the inspector, on the right, describes the controller's I/O. Click its title to
+collapse it and give the inspector the room; click again to open it. Your browser remembers the
+choice.
 
 ![The Environment panel of the air handling unit's Colibri 8](../images/screenshots/environment-panel.png)
 

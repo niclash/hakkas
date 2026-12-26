@@ -416,11 +416,16 @@ h1, h2, h3 {
   border-color: var(--hk-accent);
 }
 
+/* The right column: the environment above the inspector, each scrolling by itself. */
+.hk-sidebar-right {
+  width: 260px;
+  overflow: visible;
+}
+
 /* ---- The inspector (06 §4.2) ----------------------------------------------------- */
 
 .hk-inspector {
-  width: 260px;
-  flex-shrink: 0;
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
   align-self: stretch;
@@ -1294,7 +1299,52 @@ h1, h2, h3 {
   padding: 5px 8px;
 }
 
-/* The environment panel (06 §4.14). */
+/* The environment panel (06 §4.14): at most half of the column above the inspector. */
+.hk-env {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: 50%;
+}
+
+.hk-env:only-child {
+  max-height: 100%;
+}
+
+.hk-env > .hk-panel-header:has([aria-expanded="false"]) {
+  margin-bottom: 0;
+}
+
+.hk-env-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hk-env-toggle {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 2px 4px 2px 0;
+  cursor: pointer;
+}
+
+.hk-env-toggle::before {
+  content: "▾";
+  display: inline-block;
+  width: 1.3em;
+}
+
+.hk-env-toggle[aria-expanded="false"]::before {
+  content: "▸";
+}
+
+.hk-env-toggle:hover {
+  color: var(--hk-text);
+}
+
 .hk-env .hk-group > summary {
   text-transform: none;
 }

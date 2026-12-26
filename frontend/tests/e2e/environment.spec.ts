@@ -248,6 +248,37 @@ test("the process's bindings are saved as a bindings file", async ({page, engine
         .toEqual({environment: "sim", bindings: [{port: "in2", env: "io1-ai", index: 1}]});
 });
 
+test("the panel is above the inspector and collapses to its header, remembered by the browser", async ({page, engine}) => {
+    await openExample(page, engine.url);
+    const panel = page.getByTestId("env-panel"), toggle = page.getByTestId("env-toggle"), body = page.getByTestId("env-body");
+    const inspector = page.getByTestId("inspector");
+    const [p, i, e] = [await panel.boundingBox(), await inspector.boundingBox(), await page.getByTestId("editor").boundingBox()];
+    expect(p!.x).toBeGreaterThanOrEqual(e!.x + e!.width);
+    expect(p!.x).toBe(i!.x);
+    expect(p!.y + p!.height).toBeLessThanOrEqual(i!.y);
+    // With every module open it scrolls by itself: the inspector keeps half of the column.
+    for (const s of await page.getByTestId("env-module").locator("summary").all())
+        await s.click();
+    expect((await inspector.boundingBox())!.height).toBeGreaterThan((p!.height + i!.height) * 0.4);
+
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(body).toBeHidden();
+    // The device window opens from the header all the same.
+    await page.getByTestId("env-device").click();
+    await expect(page.getByTestId("device-title")).toBeVisible();
+    await page.reload();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(body).toBeHidden();
+    await toggle.click();
+    await expect(page.getByTestId("env-name")).toBeVisible();
+    // On the process map it stays, without the inspector.
+    await page.getByTestId("process-map").click();
+    await expect(inspector).toHaveCount(0);
+    await expect(panel).toBeVisible();
+});
+
 test.describe("without an environment", () => {
     test.use({environment: undefined});
 

@@ -63,7 +63,7 @@ one. Click a type to add a block of it, or drag it to where you want it.
 
 **④ The environment** describes the controller's I/O: its name (here `thermostat`), the carrier board
 and each slot with its module and channels. *Device* opens a picture of the controller with every
-channel's live value (Section 8.2).
+channel's live value (Section 8.2). Click the panel's title to collapse it.
 
 **⑤ The editor** shows the open process: its blocks, their connections, the fixed values beside
 inputs, and the process ports at its edges. You pan it by dragging the background with the right

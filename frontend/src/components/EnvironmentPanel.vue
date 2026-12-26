@@ -3,41 +3,46 @@
        channel is bound to, and the open process's bindings file. -->
   <section v-if="d" class="hk-panel hk-env" data-testid="env-panel">
     <div class="hk-panel-header">
-      <h2 class="hk-panel-title">Environment</h2>
+      <h2 class="hk-panel-title">
+        <button type="button" class="hk-env-toggle" data-testid="env-toggle" :aria-expanded="!collapsed"
+                aria-controls="hk-env-body" @click="toggle">Environment</button>
+      </h2>
       <button v-if="d.carrier" type="button" class="hk-button" data-testid="env-device"
               :aria-pressed="device.open" @click="device.open = !device.open">Device</button>
     </div>
-    <p class="hk-env-name" data-testid="env-name" :title="d.description">{{ d.name }}</p>
-    <p v-if="d.carrier" class="hk-env-carrier" data-testid="env-carrier" :title="d.carrier.name && d.carrier.type">{{ carrierText }}</p>
-    <p v-if="d.carrier?.mcu" class="hk-env-carrier" data-testid="env-mcu" :title="d.carrier.mcu.name && d.carrier.mcu.type">{{ mcuText }}</p>
-    <ul v-if="d.carrier && d.carrier.comm.length > 0" class="hk-env-comm">
-      <li v-for="c in d.carrier.comm" :key="c.slot" data-testid="env-comm" :title="c.name && c.type">{{ commText(c) }}</li>
-    </ul>
-    <details v-for="group in groups" :key="group.key" class="hk-group" data-testid="env-module" :data-slot="group.slot">
-      <summary :title="group.title">{{ group.label }}</summary>
-      <ul class="hk-env-channels">
-        <li v-for="c in group.channels" :key="c.label" data-testid="env-channel" :data-channel="c.label"
-            :data-bound="c.bound" :class="{bound: c.bound !== ''}">
-          <span class="hk-env-channel">{{ c.label }}</span>
-          <span class="hk-env-kind">{{ c.sensor ? "in" : "out" }}{{ c.unit ? ", " + c.unit : "" }}</span>
-          <span class="hk-env-bound">{{ c.bound || "free" }}</span>
-          <button v-if="can.edit" type="button" class="hk-env-rename" data-testid="env-rename"
-                  :title="'Name what is connected to ' + c.label" :aria-label="'Name ' + c.label" @click="edit(c)">✎</button>
-          <input v-if="editing === c.label" class="hk-input hk-env-user" data-testid="env-name-input" v-model="draft"
-                 maxlength="64" spellcheck="false" autocomplete="off" :aria-label="'Name of ' + c.label"
-                 :ref="focus" @keydown.enter.prevent="saveName(c)" @keydown.escape.stop="editing = ''" @blur="saveName(c)"/>
-          <span v-else-if="c.name" class="hk-env-user" data-testid="env-channel-name">{{ c.name }}</span>
-        </li>
+    <div v-show="!collapsed" id="hk-env-body" class="hk-env-body" data-testid="env-body">
+      <p class="hk-env-name" data-testid="env-name" :title="d.description">{{ d.name }}</p>
+      <p v-if="d.carrier" class="hk-env-carrier" data-testid="env-carrier" :title="d.carrier.name && d.carrier.type">{{ carrierText }}</p>
+      <p v-if="d.carrier?.mcu" class="hk-env-carrier" data-testid="env-mcu" :title="d.carrier.mcu.name && d.carrier.mcu.type">{{ mcuText }}</p>
+      <ul v-if="d.carrier && d.carrier.comm.length > 0" class="hk-env-comm">
+        <li v-for="c in d.carrier.comm" :key="c.slot" data-testid="env-comm" :title="c.name && c.type">{{ commText(c) }}</li>
       </ul>
-    </details>
-    <div v-if="process !== ''" class="hk-env-actions">
-      <button v-if="can.edit" type="button" class="hk-button" data-testid="env-load" @click="fileInput?.click()">
-        Load bindings file…</button>
-      <button type="button" class="hk-button" data-testid="env-save" @click="save">Save bindings file…</button>
-      <input ref="fileInput" type="file" accept=".json,application/json" class="hk-hidden" data-testid="env-file"
-             @change="load"/>
+      <details v-for="group in groups" :key="group.key" class="hk-group" data-testid="env-module" :data-slot="group.slot">
+        <summary :title="group.title">{{ group.label }}</summary>
+        <ul class="hk-env-channels">
+          <li v-for="c in group.channels" :key="c.label" data-testid="env-channel" :data-channel="c.label"
+              :data-bound="c.bound" :class="{bound: c.bound !== ''}">
+            <span class="hk-env-channel">{{ c.label }}</span>
+            <span class="hk-env-kind">{{ c.sensor ? "in" : "out" }}{{ c.unit ? ", " + c.unit : "" }}</span>
+            <span class="hk-env-bound">{{ c.bound || "free" }}</span>
+            <button v-if="can.edit" type="button" class="hk-env-rename" data-testid="env-rename"
+                    :title="'Name what is connected to ' + c.label" :aria-label="'Name ' + c.label" @click="edit(c)">✎</button>
+            <input v-if="editing === c.label" class="hk-input hk-env-user" data-testid="env-name-input" v-model="draft"
+                   maxlength="64" spellcheck="false" autocomplete="off" :aria-label="'Name of ' + c.label"
+                   :ref="focus" @keydown.enter.prevent="saveName(c)" @keydown.escape.stop="editing = ''" @blur="saveName(c)"/>
+            <span v-else-if="c.name" class="hk-env-user" data-testid="env-channel-name">{{ c.name }}</span>
+          </li>
+        </ul>
+      </details>
+      <div v-if="process !== ''" class="hk-env-actions">
+        <button v-if="can.edit" type="button" class="hk-button" data-testid="env-load" @click="fileInput?.click()">
+          Load bindings file…</button>
+        <button type="button" class="hk-button" data-testid="env-save" @click="save">Save bindings file…</button>
+        <input ref="fileInput" type="file" accept=".json,application/json" class="hk-hidden" data-testid="env-file"
+               @change="load"/>
+      </div>
+      <p v-if="message" class="hk-inspector-note" role="status" data-testid="env-message">{{ message }}</p>
     </div>
-    <p v-if="message" class="hk-inspector-note" role="status" data-testid="env-message">{{ message }}</p>
     <DeviceWindow v-if="device.open"/>
     <MappingDialog v-if="mapping" :file="mapping.file" :rows="mapping.rows" :context="mapping.context"
                    :mismatch="mapping.mismatch" @close="mapping = undefined" @apply="applyMapped"/>
@@ -58,6 +63,25 @@ import DeviceWindow from "@/components/DeviceWindow.vue";
 import {device} from "@/components/device";
 
 const d = computed(() => environment.description);
+
+// Whether the panel shows its header only: the viewer's choice, kept by the browser (06 §4.14).
+const COLLAPSED_KEY = "hakkas.environment.collapsed";
+const storedCollapsed = () => {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "true";
+  } catch {
+    return false;   // no storage: the choice lasts as long as the page
+  }
+};
+const collapsed = ref(storedCollapsed());
+const toggle = () => {
+  collapsed.value = !collapsed.value;
+  try {
+    localStorage.setItem(COLLAPSED_KEY, String(collapsed.value));
+  } catch {
+    // see storedCollapsed
+  }
+};
 // The open process (a component graph has no bindings).
 const process = computed(() =>
     vueModel.currentComponent.value?.id === vueModel.currentGraphId.value ? "" : vueModel.currentGraphId.value);

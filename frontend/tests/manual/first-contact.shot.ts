@@ -30,8 +30,6 @@ test("the main screen", async ({page, engine}) => {
     await openProcess(page, "Thermostat");
     await block(page, "heating").getByTestId("title").click();
     await expect(page.getByTestId("inspector-type")).toBeVisible();
-    // The block type families collapsed, so that the Environment panel below them shows.
-    await page.locator("details.hk-group").evaluateAll(groups => groups.forEach(g => g.removeAttribute("open")));
     await expect(page.getByTestId("env-panel")).toBeInViewport();
     await mark(page, [
         {at: page.getByTestId("user"), n: 1},

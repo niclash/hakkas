@@ -1,5 +1,5 @@
 <template>
-  <aside ref="panel" class="hk-panel hk-inspector" data-testid="inspector" aria-label="Inspector">
+  <section ref="panel" class="hk-panel hk-inspector" data-testid="inspector" aria-label="Inspector">
     <div class="hk-panel-header">
       <h2 class="hk-panel-title">Inspector</h2>
     </div>
@@ -64,7 +64,7 @@
         </button>
       </div>
     </template>
-  </aside>
+  </section>
 </template>
 
 <script lang="ts" setup>

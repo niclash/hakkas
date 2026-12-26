@@ -8,6 +8,7 @@ import Inspector from "@/components/Inspector.vue";
 import EnvironmentPanel from "@/components/EnvironmentPanel.vue";
 import MapView from "@/components/map/MapView.vue";
 import {mapOpen} from "@/components/map/map";
+import {environment} from "@/components/environment";
 import {can, openGraph, vueModel} from "@/components/model";
 import {editor as reteEditor} from "@/components/floweditor/viewmodel/default";
 import {RuntimeEvent} from "@/components/protocols/runtime";
@@ -58,12 +59,14 @@ onMounted(() => {
       <Processes ref="procs" :current="mapOpen ? '' : vueModel.currentGraphId.value" @onSelection="(processName:string) => {openProcess(processName)}"/>
       <Components v-if="can.edit" ref="comps" @onSelection="(compType:string) => {addComponent(compType)}"
                   @openType="(type: string) => openProcess(type)"/>
-      <EnvironmentPanel/>
     </aside>
     <!-- The process map (06 §4.17) in the editor's place; the editor stays, hidden. -->
     <ReteEditor ref="editor" v-show="!mapOpen"/>
     <MapView v-if="mapOpen"/>
-    <Inspector v-if="!mapOpen"/>
+    <aside v-if="!mapOpen || environment.description" class="hk-sidebar hk-sidebar-right">
+      <EnvironmentPanel/>
+      <Inspector v-if="!mapOpen"/>
+    </aside>
   </div>
 </template>
 
