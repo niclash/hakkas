@@ -21,10 +21,11 @@
  * Events (01 §4, 02 §1.1): every applied change is reported synchronously,
  * after the mutation is complete, in applied order, to every subscriber
  * whose scope admits it: graph-specific events (blocks, edges, initials,
- * ports, groups, graph renamed/started/stopped) go to subscribers with no
- * scope or scoped to that graph; system-wide events (graph created/deleted,
- * status, errors, component, and the links between processes, which concern
- * two graphs) go to every subscriber (02 §4.1). Events are GraphEvents
+ * groups, graph renamed/started/stopped) go to subscribers with no scope or
+ * scoped to that graph; system-wide events (graph created/deleted, status,
+ * errors, component, the links between processes, which concern two graphs,
+ * the graph ports and the environment bindings) go to every subscriber
+ * (02 §4.1). Events are GraphEvents
  * (graphs/graph.h); turning them into wire messages is the protocol layer's
  * job, and so is withholding them from connections that are not
  * authenticated (02 §2.5 item 6).

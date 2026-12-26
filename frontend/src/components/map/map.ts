@@ -88,6 +88,9 @@ export function attachMap(conn: Connection) {
     // in, before a process's snapshot is asked for (App.vue attaches the map first), so that the
     // answer never has to fit behind either in an MCU's outgoing buffer (02 §0).
     conn.proto.component.addListener("onComponentsReady", () => link.request_list());
+    // The bindings are the environment's (environment.ts); a step may wait for their events.
+    conn.proto.environment.addListener("onBind", settled);
+    conn.proto.environment.addListener("onUnbind", settled);
     // The port events of every process (system-wide since plan task 79, 02 §4.1).
     const port = (apply: (p: any) => void) => (p: any) => {
         apply(p);
@@ -95,17 +98,8 @@ export function attachMap(conn: Connection) {
     };
     graph.addListener("onGraphAddInport", port(p => addPort(processMap.state, p.graph, "in", p.name)));
     graph.addListener("onGraphAddOutport", port(p => addPort(processMap.state, p.graph, "out", p.name)));
-    // A binding made or ended is told only to the process's subscribers (02 §4.1), and the map
-    // follows no one process: read again where something says that bindings may have changed.
-    const reread = () => {
-        if (mapOpen.value && environment.description !== undefined)
-            void refreshBindings(conn);
-    };
     graph.addListener("onGraphRemoveInport", port(p => removePort(processMap.state, p.graph, "in", p.name)));
     graph.addListener("onGraphRemoveOutport", port(p => removePort(processMap.state, p.graph, "out", p.name)));
-    graph.addListener("onGraphRemoveInport", reread);
-    graph.addListener("onGraphRemoveOutport", reread);
-    conn.proto.network.addListener("onNetworkStatus", reread);      // e.g. become unsaved
     graph.addListener("onGraphRenameInport", port(p => renamePort(processMap.state, p.graph, "in", p.from, p.to)));
     graph.addListener("onGraphRenameOutport", port(p => renamePort(processMap.state, p.graph, "out", p.from, p.to)));
     runtime.addListener("onNewGraphPacket", (p: { graph: string }) => {
@@ -172,8 +166,6 @@ function send(step: MapStep, forward: boolean) {
         conn.proto.environment.request_bind(step.binding);
     else
         conn.proto.environment.request_unbind(step.binding);
-    // Its event may not come here (02 §4.1): what the engine made of it.
-    void refreshBindings(conn).then(settled);
 }
 
 // A line made or removed by the user: sent, and recorded as a step.

@@ -168,7 +168,7 @@ async function draw() {
 }
 
 watch(() => processMap.version, scheduleDraw);
-// The bindings are read again now and then: drawn again only if they, or the channels, changed.
+// Drawn again only if what is drawn of them changed.
 watch(() => JSON.stringify([bindings.value, boxes.value]), scheduleDraw);
 
 // ---- Menus and keys ---------------------------------------------------------------------

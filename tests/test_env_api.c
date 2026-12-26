@@ -465,9 +465,12 @@ static void test_wire(void)
 	       "'builtin':[{'slot':0}],'comm':[]}}");
 	QUIET(&ed);
 
-	/* bind: an event to every client viewing the process, the sender too;
-	 * the process becomes unsaved. */
-	e2e_send(&other, "graph", "connect", "{'id':'p'}");
+	/* bind: an event to every client, whatever process it views (plan task
+	 * 92), the sender too; the process becomes unsaved. */
+	CHECK(hakkas_process_create(h, "view", "View", NULL, NULL, NULL, NULL) == HAKKAS_OK);
+	drain(&ed);
+	drain(&viewer);
+	e2e_send(&other, "graph", "connect", "{'id':'view'}");
 	drain(&other);
 	e2e_send(&ed, "environment", "bind",
 		 "{'graph':'p','port':'a.in1','env':'ain','index':2}");
@@ -480,6 +483,8 @@ static void test_wire(void)
 	e2e_send(&ed, "environment", "bind", "{'graph':'p','port':'a.out','env':'relay',"
 					     "'index':1}");
 	EXPECT(&ed, "environment", "bind",
+	       "{'graph':'p','port':'a.out','env':'relay','index':1}");
+	EXPECT(&other, "environment", "bind",
 	       "{'graph':'p','port':'a.out','env':'relay','index':1}");
 	drain(&ed);
 	drain(&other);

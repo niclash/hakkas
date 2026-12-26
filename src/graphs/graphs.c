@@ -19,7 +19,8 @@
 /* ---- Event delivery (01 §4, 02 §4.1) ----------------------------------- */
 
 /* System-wide events reach every subscriber, whatever its scope (02 §4.1):
- * also the process port events, for the process map (plan task 79). */
+ * also the process port events and the bindings, for the process map (plan
+ * tasks 79 and 92). */
 static bool system_wide(enum graph_event_type type)
 {
 	switch (type) {
@@ -36,6 +37,8 @@ static bool system_wide(enum graph_event_type type)
 	case GRAPH_EVENT_OUTPORT_ADDED:
 	case GRAPH_EVENT_OUTPORT_REMOVED:
 	case GRAPH_EVENT_OUTPORT_RENAMED:
+	case GRAPH_EVENT_BINDING_ADDED:
+	case GRAPH_EVENT_BINDING_REMOVED:
 		return true;
 	default:
 		return false;

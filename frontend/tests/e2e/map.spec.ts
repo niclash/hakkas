@@ -257,7 +257,7 @@ test.describe("with an environment", () => {
 
     test("a binding drawn, undone, pulled off and unbound; another client's", async ({page, engine}) => {
         await loggedIn(page, engine.url);
-        // From a process: the map is then told of that process's bindings only.
+        // From a process: the bindings of the others are told all the same (02 §4.1).
         await processItem(page, "Producer").click();
         await expect(page.getByTestId("editor")).toBeVisible();
         await openMap(page);
@@ -306,9 +306,6 @@ test.describe("with an environment", () => {
         await expect(page.getByTestId("map-link")).toHaveCount(0);
 
         // Another client's, of a process this tab does not follow; unbound from its menu.
-        // (its status says that it became unsaved).
-        other.send("network", "persist", {graph: "q"});
-        await other.next(m => m.command === "status" && m.payload.graph === "q" && m.payload.unsaved === false);
         await other.command("environment", "bind", SENSOR);
         await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
         await settled(page);
@@ -321,8 +318,6 @@ test.describe("with an environment", () => {
         await expect(page.getByTestId("map-env")).toHaveCount(0);
 
         // A line dropped on a taken input takes its place, in two steps.
-        other.send("network", "persist", {graph: "q"});
-        await other.next(m => m.command === "status" && m.payload.graph === "q" && m.payload.unsaved === false);
         await other.command("environment", "bind", SENSOR);
         await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
         await settled(page);

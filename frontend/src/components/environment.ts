@@ -68,8 +68,7 @@ export function attachEnvironment(conn: Connection) {
     };
     conn.proto.graph.addListener("onGraphRenameInport", renamed("in"));
     conn.proto.graph.addListener("onGraphRenameOutport", renamed("out"));
-    // Bindings of a process this connection does not view come with no event (02 §4.1): read
-    // them all again whenever a process is opened.
+    // Every process's, read when one is opened; then their events, system-wide (02 §4.1).
     conn.proto.graph.addListener("onGraphClear", () => conn.proto.environment.request_getbindings());
     attachDevice(conn);
 }

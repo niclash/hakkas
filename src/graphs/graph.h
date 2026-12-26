@@ -405,8 +405,8 @@ enum graph_event_type {
 	 * link's source process. On the wire link:add/remove (02 §3.8). */
 	GRAPH_EVENT_LINK_ADDED,
 	GRAPH_EVENT_LINK_REMOVED,
-	/* Environment bindings (plan task 22): graph-specific. No wire message
-	 * (the environment is not on the wire yet, 04 §1; 02 §6). */
+	/* Environment bindings (plan task 22): system-wide (plan task 92). On
+	 * the wire environment:bind/unbind (02 §3.7). */
 	GRAPH_EVENT_BINDING_ADDED,
 	GRAPH_EVENT_BINDING_REMOVED,
 };

@@ -1209,8 +1209,11 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
 - [x] **91. The I/O on the process map** (requested and done 2026-12-26; no protocol change):
   bindings are drawn like links, between the processes and boxes of the I/O modules in use, with
   their live values, made and ended by drawing; long lines go past the boxes between their ends
-  (06 §4.17). Left as it is: a binding event reaches only its process's subscribers (02 §4.1),
-  so another client's binding can show late.
+  (06 §4.17).
+- [x] **92. Binding events to every client** (the protocol change decided with the user and done
+  2026-12-26): `environment:bind`/`unbind` are system-wide like the process port events (02 §4.1),
+  so the map shows every binding at once. Same messages; a client that shows one process ignores
+  the others'.
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.
