@@ -48,33 +48,42 @@ in the same menus removes the link. Ctrl+Z undoes both.
 
 ## 11.3 The process map
 
-*Map* above the process list shows every process and the links between them, in the editor's
-place.
+*Map* above the process list shows every process, the links between them and the I/O they are
+bound to, in the editor's place.
 
-![The process map: an outdoor station linked into the air handling unit](../images/screenshots/process-map.png)
+![The process map: sensors on the left, processes in the middle, actuators on the right](../images/screenshots/process-map.png)
 
 - **Each process** is a box with its name, its running mark and a red tint while it is stopped.
   Its input ports are on the left and its output ports on the right. Point at it for its
   description.
-- **A port bound to the I/O** shows its channel (`⇄ io1-ai[1]`).
+- **Each I/O module in use** is a box too: sensors on the far left, actuators on the far right,
+  with the channels that are bound and the names you gave them (Chapter 8).
+- **Each binding** is a line between a channel and a process port, with the channel's live value.
+  *All channels*, in the map's corner, shows the free channels as well.
 - **Each link** is a line from an output port to an input port. The value it carries is shown on
   it, live. A stopped process sends nothing, so its links keep their last value.
 
-**The layout is automatic.** Processes that no other process feeds are in the first column,
-and every other process stands right of the processes that feed it. The map arranges itself
-again when a process, a port or a link comes or goes. You can drag a process aside to see
+**The layout is automatic.** Among the processes, those that no other process feeds are in the first column,
+and every other one stands right of the processes that feed it. The map arranges itself
+again when a process, a port, a link or a binding comes or goes. You can drag a process aside to see
 better, but the next change puts it back. Drag the empty map to move around, and use the wheel
 to zoom.
 
 **Making a link.** Drag from an output port's socket to an input port's socket. **Removing
 one**: pull its end off the input port and drop it on the empty map, or right-click it and
-choose *Delete link*. Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y) undo and redo your own link changes,
+choose *Delete link*. If you drop a line on an input that already has one, the new line takes its
+place. Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y) undo and redo your own link changes,
 while the map is shown. As in the editor, a change someone else has made since is not undone.
+
+**Binding.** Turn on *All channels*, and drag from a sensor to an input port, or from an output port
+to an actuator. Pull the line off, or right-click it and choose *Unbind*, to end the binding. A
+sensor cannot be joined straight to an actuator: a process goes between them. A binding belongs to
+its process, so save the process afterwards (Section 11.4).
 
 **Opening a process.** Double-click it, or right-click it and choose *Open*. The browser's back
 button returns to the map, whose address is `/?map`.
 
-Editors and admins make and remove links. Viewers and operators see the map but do not change
+Editors and admins make and remove links and bindings. Viewers and operators see the map but do not change
 it.
 
 ## 11.4 Saving and moving links

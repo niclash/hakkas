@@ -1726,7 +1726,7 @@ a.hk-device-part:focus image {
   white-space: nowrap;
 }
 
-#hk-map .hk-map-node:not(.running) .hk-map-title {
+#hk-map .hk-map-node:not(.running):not(.hk-map-env) .hk-map-title {
   background: var(--hk-danger-bg);
 }
 
@@ -1764,12 +1764,25 @@ a.hk-device-part:focus image {
   margin-right: 6px;
 }
 
-#hk-map .hk-map-channel {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 12px;
-  color: var(--hk-accent);
-  background: var(--hk-accent-soft);
+/* An I/O module: not opened, so not to be clicked. */
+#hk-map .hk-map-env {
+  cursor: default;
+}
+
+#hk-map .hk-map-env .hk-map-title {
+  color: var(--hk-text);
+  background: var(--hk-surface-2);
+}
+
+#hk-map .hk-map-ports.out {
+  justify-content: flex-end;
+}
+
+.hk-map-all {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
 }
 
 #hk-map .hk-map-socket {
@@ -1799,6 +1812,11 @@ a.hk-device-part:focus image {
   stroke: var(--hk-connection);
   stroke-width: 4px;
   pointer-events: auto;
+}
+
+#hk-map svg path.hk-map-measure {
+  stroke: none;
+  pointer-events: none;
 }
 
 /* The size of the map's port names. */

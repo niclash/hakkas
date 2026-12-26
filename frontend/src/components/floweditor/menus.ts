@@ -35,7 +35,7 @@ export type MenuAction =
     | "expose-input" | "expose-output" | "rename-port" | "remove-port"
     | "create-composite" | "cut" | "copy" | "duplicate" | "paste"
     | "bind" | "unbind" | "link" | "unlink"
-    | "open-process" | "delete-link";
+    | "open-process" | "delete-link" | "delete-binding";
 
 export interface MenuItem {
     action: MenuAction;
@@ -140,13 +140,16 @@ export function menuFor(target: MenuTarget): MenuItem[] {
     }
 }
 
-// The process map's menus (06 §4.17): a process opens; a link is removed by who may edit.
-export type MapMenuTarget = { kind: "process" } | { kind: "link", edit: boolean };
+// The process map's menus (06 §4.17): a process opens; a link or a binding is removed by who
+// may edit.
+export type MapMenuTarget = { kind: "process" } | { kind: "link" | "binding", edit: boolean };
 
 export function mapMenuFor(target: MapMenuTarget): MenuItem[] {
     if (target.kind === "process")
         return [{action: "open-process", label: "Open"}];
-    return target.edit ? [{action: "delete-link", label: "Delete link"}] : [];
+    if (!target.edit)
+        return [];
+    return [target.kind === "link" ? {action: "delete-link", label: "Delete link"} : {action: "delete-binding", label: "Unbind"}];
 }
 
 // The type names that match a search in the block list, the closest first: a name that starts

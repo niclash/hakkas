@@ -3,6 +3,8 @@
 // that it can be unit tested. Applying a message is idempotent: a link or port that is already
 // there (or already gone) changes nothing.
 
+import {Channel, channelsOfPort} from "@/components/bindings";
+import type {Binding, EnvDescription} from "@/components/protocols/environment";
 import type {ProcessLink, ProcessPorts} from "@/components/protocols/link";
 
 export interface MapState {
@@ -73,16 +75,58 @@ export function renamePort(s: MapState, graph: string, dir: "in" | "out", from: 
 
 // ---- Undo (06 §4.13, §4.17): the map's own steps ----------------------------------------------
 
-// A step: a link made (add) or removed by this tab.
-export interface MapStep {
-    add: boolean;
-    link: ProcessLink;
+// What a line on the map stands for: a link between processes, or a process port's binding to
+// the environment.
+export type MapLine = { link: ProcessLink } | { binding: Binding };
+
+// A step: a line made (add) or removed by this tab.
+export type MapStep = { add: boolean } & MapLine;
+
+export const sameBinding = (a: Binding, b: Binding) =>
+    a.graph === b.graph && a.port === b.port && a.env === b.env && (a.index ?? 0) === (b.index ?? 0);
+
+// Whether the map still is as the step left it (the line there after an add, gone after a
+// remove), so that undoing it is this tab's own change; redo the reverse.
+export const stepHolds = (s: MapState, bindings: Binding[], step: MapStep, undoing: boolean) =>
+    ("link" in step ? s.links.some(l => sameLink(l, step.link)) : bindings.some(b => sameBinding(b, step.binding)))
+        === (step.add === undoing);
+
+// ---- The environment (06 §4.17): its modules beside the processes -------------------------------
+
+// A box of an I/O module's sensors, or of its actuators; one with both has two boxes.
+export interface EnvBox {
+    key: string;
+    title: string;
+    sensor: boolean;
+    channels: Channel[];
 }
 
-// Whether the map still is as the step left it (the link there after an add, gone after a
-// remove), so that undoing it is this tab's own change; redo the reverse.
-export const stepHolds = (s: MapState, step: MapStep, undoing: boolean) =>
-    s.links.some(l => sameLink(l, step.link)) === (step.add === undoing);
+// The bindings the map can draw: those whose process has the port (a removed port's binding ends
+// with an event that only the process's subscribers get, 02 §4.1).
+export const drawnBindings = (s: MapState, bindings: Binding[], sensor: (env: string) => boolean | undefined) =>
+    bindings.filter(b => {
+        const p = s.processes.get(b.graph), isSensor = sensor(b.env);
+        return p !== undefined && isSensor !== undefined && (isSensor ? p.inports : p.outports).includes(b.port);
+    });
+
+// The modules' boxes in the description's order (the slots'), then one of the ports no module
+// lists: the channels in use, or all of them. A box without channels is left out.
+export function envBoxes(d: EnvDescription, bindings: Binding[], all: boolean): EnvBox[] {
+    const used = (c: Channel) => all || bindings.some(b => b.env === c.env && (b.index ?? 0) === (c.index ?? 0));
+    const listed = new Set(d.modules.flatMap(m => m.ports));
+    const rest = [...d.outPorts, ...d.inPorts].map(p => p.id).filter(id => !listed.has(id));
+    const parts = d.modules.map(m => ({
+        title: (m.slot !== undefined ? `IO${m.slot}: ` : "") + (m.name ?? m.type ?? "module"), ports: m.ports,
+    }));
+    parts.push({title: d.modules.length > 0 ? "Other ports" : d.name, ports: rest});
+    return parts.flatMap(({title, ports}, i) => {
+        const channels = ports.flatMap(id => channelsOfPort(d, id)).filter(used);
+        return [true, false].map(sensor => ({
+            key: (sensor ? "sensors:" : "actuators:") + i, title, sensor,
+            channels: channels.filter(c => c.sensor === sensor),
+        })).filter(b => b.channels.length > 0);
+    });
+}
 
 // ---- Layout (06 §4.17): columns by the links, left to right -----------------------------------
 
@@ -138,4 +182,98 @@ export function layoutMap(s: MapState, size: (graph: string) => Size): Map<strin
         x += width + COLUMN_GAP;
     }
     return at;
+}
+
+// Where the environment's boxes go: the sensors' in a column left of the processes, the
+// actuators' in one right of them. `processes` are the processes' places and sizes, `boxes` the
+// boxes' in their order.
+export function layoutSides(processes: { x: number, width: number }[], boxes: (Size & { key: string, sensor: boolean })[]) {
+    const left = Math.min(0, ...processes.map(p => p.x));
+    const right = Math.max(0, ...processes.map(p => p.x + p.width));
+    const at = new Map<string, { x: number, y: number }>();
+    for (const sensor of [true, false]) {
+        const column = boxes.filter(b => b.sensor === sensor);
+        const width = Math.max(0, ...column.map(b => b.width));
+        let y = 0;
+        for (const b of column) {
+            at.set(b.key, {x: sensor ? left - COLUMN_GAP - width : right + COLUMN_GAP, y});
+            y += b.height + ROW_GAP;
+        }
+    }
+    return at;
+}
+
+// ---- Lines past boxes (06 §4.17) ----------------------------------------------------------------
+
+export interface Box extends Size {
+    x: number;
+    y: number;
+}
+
+// A stretch a line runs level at, past the boxes between its ends.
+export interface Pass {
+    x1: number;
+    x2: number;
+    y: number;
+}
+
+const CLEAR = 14, LANE = 12;
+
+// How each line gets past the boxes that stand between its two: level through the gap between
+// them (or above or below them all) that is nearest its way; lines through the same gap side by
+// side. `from` and `to` index `boxes`; y1 and y2 are the ends' heights. A line to the left or to a
+// neighbour passes nothing.
+export function routeLines(boxes: Box[], lines: { id: string, from: number, to: number, y1: number, y2: number }[]): Map<string, Pass[]> {
+    const taken = new Map<string, number>();
+    const routes = new Map<string, Pass[]>();
+    for (const l of lines) {
+        const left = boxes[l.from].x + boxes[l.from].width, right = boxes[l.to].x;
+        const between = boxes.filter(b => b.x > left && b.x + b.width < right).sort((a, b) => a.x - b.x);
+        // Boxes above one another are passed together.
+        const columns: Box[][] = [];
+        let end = -Infinity;
+        for (const b of between) {
+            if (b.x > end)
+                columns.push([]);
+            columns[columns.length - 1].push(b);
+            end = Math.max(end, b.x + b.width);
+        }
+        const passes = columns.map(column => {
+            const x1 = Math.min(...column.map(b => b.x)), x2 = Math.max(...column.map(b => b.x + b.width));
+            const wanted = l.y1 + (l.y2 - l.y1) * ((x1 + x2) / 2 - left) / (right - left);
+            column.sort((a, b) => a.y - b.y);
+            // The free heights, from the top: above the first, between, below the last.
+            const gaps: { at: number, side: number }[] = [{at: column[0].y - 2 * CLEAR, side: -1}];
+            let bottom = column[0].y + column[0].height;
+            for (const b of column.slice(1)) {
+                if (b.y - bottom >= 2 * CLEAR)
+                    gaps.push({at: (bottom + b.y) / 2, side: 0});
+                bottom = Math.max(bottom, b.y + b.height);
+            }
+            gaps.push({at: bottom + 2 * CLEAR, side: 1});
+            const gap = gaps.reduce((a, b) => Math.abs(b.at - wanted) < Math.abs(a.at - wanted) ? b : a);
+            const key = x1 + ":" + gap.at, n = taken.get(key) ?? 0;
+            taken.set(key, n + 1);
+            const lane = gap.side !== 0 ? gap.side * n : [0, 1, -1][n % 3];
+            return {x1, x2, y: gap.at + lane * LANE};
+        });
+        if (passes.length > 0)
+            routes.set(l.id, passes);
+    }
+    return routes;
+}
+
+// A line's drawing: curves between its ends and the passes, level at each end of a curve. `last`
+// is the last curve alone, for the value on it.
+export function routedPath(start: { x: number, y: number }, end: { x: number, y: number }, passes: Pass[]) {
+    const curve = (a: { x: number, y: number }, b: { x: number, y: number }) => {
+        const middle = (a.x + b.x) / 2;
+        return `C ${middle} ${a.y} ${middle} ${b.y} ${b.x} ${b.y}`;
+    };
+    let at = start, path = `M ${start.x} ${start.y}`;
+    for (const p of passes) {
+        path += ` ${curve(at, {x: p.x1, y: p.y})} L ${p.x2} ${p.y}`;
+        at = {x: p.x2, y: p.y};
+    }
+    return {path: `${path} ${curve(at, end)}`, last: `M ${at.x} ${at.y} ${curve(at, end)}`};
 }

@@ -67,7 +67,7 @@ test("shows every process with its ports; a link drawn, followed, undone and del
     await expect(page.locator("[data-testid=map-link]")).toHaveCount(1);
 
     // Deleted from its menu.
-    await link(page, "p.o>q.i").locator("path").click({button: "right"});
+    await link(page, "p.o>q.i").locator("path").first().click({button: "right"});
     await page.getByTestId("context-menu").locator('[data-action="delete-link"]').click();
     await other.next(m => m.protocol === "link" && m.command === "remove");
     await expect(link(page, "p.o>q.i")).toHaveCount(0);
@@ -103,7 +103,7 @@ test("each link shows its live value, also of a link made meanwhile", async ({pa
     await openMap(page);
     await expect(value("p.o>q.i")).toHaveText("20.1235");
     // In the middle of its line.
-    const [line, label] = [await link(page, "p.o>q.i").locator("path").boundingBox(), await value("p.o>q.i").locator("span").boundingBox()];
+    const [line, label] = [await link(page, "p.o>q.i").locator("path").first().boundingBox(), await value("p.o>q.i").locator("span").boundingBox()];
     expect(Math.abs(line!.x + line!.width / 2 - label!.x - label!.width / 2)).toBeLessThan(3);
     expect(Math.abs(line!.y + line!.height / 2 - label!.y - label!.height / 2)).toBeLessThan(3);
 
@@ -160,7 +160,7 @@ test.describe("a viewer", () => {
         await drag(page, socket(page, "p", "out", "o"), socket(page, "q", "in", "i2"));
         await page.waitForTimeout(300);
         await expect(page.locator("[data-testid=map-link]")).toHaveCount(1);
-        await link(page, "p.o>q.i").locator("path").click({button: "right"});
+        await link(page, "p.o>q.i").locator("path").first().click({button: "right"});
         await expect(page.getByTestId("context-menu")).toHaveCount(0);
     });
 });
@@ -210,4 +210,139 @@ test("links in a backup and a restore; a replaced process keeps its links", asyn
     expect(await links()).toEqual([]);
     await upload(backup);
     expect(await links()).toEqual([LINK]);
+});
+
+// The I/O on the map: the modules' boxes, and the bindings as lines like the links'.
+test.describe("with an environment", () => {
+    test.use({environment: {
+        name: "sim",
+        outPorts: [{id: "io1-ai", type: "number", addressable: true, count: 2, unit: "V"}],
+        inPorts: [{id: "io2-aq", type: "number", addressable: true, count: 2}],
+        modules: [{slot: 1, name: "C AIV", type: "c_aiv", ports: ["io1-ai"]}, {slot: 2, type: "c_aqv", ports: ["io2-aq"]}],
+    }});
+
+    const SENSOR = {graph: "q", port: "i", env: "io1-ai", index: 1};
+    const ACTUATOR = {graph: "p", port: "o", env: "io2-aq", index: 2};
+    const channel = (page: Page, label: string) => page.locator(`[data-testid=map-env-channel][data-channel="${label}"]`);
+    const channelSocket = (page: Page, label: string) => channel(page, label).getByTestId("map-socket");
+    const value = (page: Page, name: string) => page.locator(`[data-testid=map-link-value][data-link="${name}"]`);
+    const settled = (page: Page) => expect(map(page)).toHaveAttribute("data-settled", "true");
+
+    test("the bound channels and their values, drawn like links, on either side", async ({page, engine}) => {
+        const other = await engine.client();
+        await other.command("environment", "bind", SENSOR);
+        await other.command("environment", "bind", ACTUATOR);
+        await other.command("environment", "setname", {env: "io1-ai", index: 1, name: "Boiler"});
+        engine.environmentSend({value: {port: "io1-ai", index: 1, value: 20.123456}});
+        await loggedIn(page, engine.url);
+        await openMap(page);
+        await expect(page.getByTestId("map-env-name")).toHaveText(["IO1: C AIV", "IO2: c_aqv"]);
+        await expect(page.getByTestId("map-env-channel")).toHaveText(["io1-ai[1] Boiler", "io2-aq[2]"]);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveAttribute("data-kind", "binding");
+        await expect(link(page, "p.o>io2-aq[2]")).toHaveCount(1);
+        await expect(value(page, "io1-ai[1]>q.i")).toHaveText("20.1235");
+        engine.environmentSend({value: {port: "io1-ai", index: 1, value: 3}});
+        await expect(value(page, "io1-ai[1]>q.i")).toHaveText("3");
+        // The value written to the actuator, once the process runs.
+        other.send("network", "start", {graph: "p"});
+        await other.connectGraph("p");
+        await other.command("graph", "addinitial", {graph: "p", src: {data: 7}, tgt: {node: "s", port: "in1"}});
+        await expect(value(page, "p.o>io2-aq[2]")).toHaveText("7");
+        const x = async (l: ReturnType<typeof socket>) => (await l.boundingBox())!.x;
+        for (const graph of ["p", "q"]) {
+            expect(await x(channel(page, "io1-ai[1]"))).toBeLessThan(await x(node(page, graph)));
+            expect(await x(channel(page, "io2-aq[2]"))).toBeGreaterThan(await x(node(page, graph)));
+        }
+    });
+
+    test("a binding drawn, undone, pulled off and unbound; another client's", async ({page, engine}) => {
+        await loggedIn(page, engine.url);
+        // From a process: the map is then told of that process's bindings only.
+        await processItem(page, "Producer").click();
+        await expect(page.getByTestId("editor")).toBeVisible();
+        await openMap(page);
+        await expect(page.getByTestId("map-env")).toHaveCount(0);
+        await page.getByTestId("map-all-channels").click();
+        await expect(page.getByTestId("map-env-channel")).toHaveCount(4);
+        await settled(page);
+
+        const other = await engine.client();
+        const bound = async (command: string) => (await other.next(m => m.protocol === "environment" && m.command === command)).payload;
+        await drag(page, channelSocket(page, "io1-ai[1]"), socket(page, "q", "in", "i"));
+        expect(await bound("bind")).toEqual(SENSOR);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
+        await settled(page);
+        await drag(page, socket(page, "p", "out", "o"), channelSocket(page, "io2-aq[2]"));
+        expect(await bound("bind")).toEqual(ACTUATOR);
+        await expect(link(page, "p.o>io2-aq[2]")).toHaveCount(1);
+        await settled(page);
+
+        await page.keyboard.press("Control+z");
+        expect(await bound("unbind")).toEqual(ACTUATOR);
+        await expect(link(page, "p.o>io2-aq[2]")).toHaveCount(0);
+        await page.keyboard.press("Control+z");
+        expect(await bound("unbind")).toEqual(SENSOR);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(0);
+        await page.keyboard.press("Control+Shift+z");
+        expect(await bound("bind")).toEqual(SENSOR);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
+        await settled(page);
+
+        // Refused by the engine: the input has a fixed value.
+        await drag(page, channelSocket(page, "io1-ai[1]"), socket(page, "q", "in", "i2"));
+        await expect(page.getByTestId("error")).toContainText("Input already connected: i2");
+        // Not a line at all: a sensor straight to an actuator.
+        await drag(page, channelSocket(page, "io1-ai[2]"), channelSocket(page, "io2-aq[1]"));
+        await expect(page.getByTestId("map-notice")).toHaveText("A sensor drives an actuator only through a process");
+        await expect(page.getByTestId("map-link")).toHaveCount(1);
+
+        // Pulled off its input and dropped on the empty map.
+        await socket(page, "q", "in", "i").hover();
+        await page.mouse.down();
+        const box = (await map(page).boundingBox())!;
+        await page.mouse.move(box.x + 30, box.y + box.height - 30, {steps: 5});
+        await page.mouse.up();
+        expect(await bound("unbind")).toEqual(SENSOR);
+        await expect(page.getByTestId("map-link")).toHaveCount(0);
+
+        // Another client's, of a process this tab does not follow; unbound from its menu.
+        // (its status says that it became unsaved).
+        other.send("network", "persist", {graph: "q"});
+        await other.next(m => m.command === "status" && m.payload.graph === "q" && m.payload.unsaved === false);
+        await other.command("environment", "bind", SENSOR);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
+        await settled(page);
+        await page.getByTestId("map-all-channels").click();
+        await expect(page.getByTestId("map-env-channel")).toHaveText(["io1-ai[1]"]);
+        await settled(page);
+        await link(page, "io1-ai[1]>q.i").locator("path").first().click({button: "right"});
+        await page.getByTestId("context-menu").locator('[data-action="delete-binding"]').click();
+        expect(await bound("unbind")).toEqual(SENSOR);
+        await expect(page.getByTestId("map-env")).toHaveCount(0);
+
+        // A line dropped on a taken input takes its place, in two steps.
+        other.send("network", "persist", {graph: "q"});
+        await other.next(m => m.command === "status" && m.payload.graph === "q" && m.payload.unsaved === false);
+        await other.command("environment", "bind", SENSOR);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
+        await settled(page);
+        await drag(page, socket(page, "p", "out", "o"), socket(page, "q", "in", "i"));
+        expect(await bound("unbind")).toEqual(SENSOR);
+        expect((await other.next(m => m.protocol === "link" && m.command === "add")).payload).toEqual(LINK);
+        await expect(link(page, "p.o>q.i")).toHaveCount(1);
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(0);
+        await page.keyboard.press("Control+z");
+        await expect(link(page, "p.o>q.i")).toHaveCount(0);
+        await page.keyboard.press("Control+z");
+        await expect(link(page, "io1-ai[1]>q.i")).toHaveCount(1);
+        await other.command("environment", "unbind", SENSOR);
+
+        // A removed port takes its binding with it, and does not bring it back.
+        await other.command("environment", "bind", ACTUATOR);
+        await other.command("graph", "removeoutport", {graph: "p", public: "o"});
+        await other.command("graph", "addoutport", {graph: "p", public: "o", node: "s", port: "out"});
+        await expect(node(page, "p").getByTestId("map-outport")).toHaveText(["o"]);
+        await settled(page);
+        await expect(page.getByTestId("map-env")).toHaveCount(0);
+    });
 });

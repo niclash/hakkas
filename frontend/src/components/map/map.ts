@@ -2,19 +2,26 @@
 // link:add/remove, process port events (system-wide, 02 §4.1) and new and deleted processes;
 // opening and closing it; and the map's own undo history (06 §4.13). The view is MapView.vue.
 
-import {reactive, ref} from "vue";
+import {reactive, ref, shallowRef} from "vue";
 import {Connection} from "@/components/protocols/websocket";
 import type {LinkEnd, LinkValue, ProcessLink, ProcessPorts} from "@/components/protocols/link";
 import {can, openGraph, vueModel} from "@/components/model";
-import {refreshBindings} from "@/components/environment";
+import {environment, refreshBindings} from "@/components/environment";
+import {watchEnvironment} from "@/components/device";
 import {
-    addLink, addPort, addProcess, emptyMap, loadLinks, MapStep, removeLink, removePort, removeProcess, renamePort,
+    addLink, addPort, addProcess, emptyMap, loadLinks, MapLine, MapStep, Pass, removeLink, removePort, removeProcess, renamePort,
     stepHolds
 } from "./state";
 
 // The map's state; `version` changes with every applied message, for the view to follow.
 export const processMap = reactive({state: emptyMap(), version: 0, loaded: false});
 export const mapOpen = ref(false);
+// The environment's channels that are bound to nothing are shown too (06 §4.17).
+export const allChannels = ref(false);
+// How the drawn lines get past the boxes between their ends, by the connection's id.
+export const lineRoutes = shallowRef(new Map<string, Pass[]>());
+// The connection to the engine is lost: the channels' values are not current.
+export const mapOffline = ref(false);
 
 const changed = () => processMap.version++;
 
@@ -28,6 +35,7 @@ let watching: Connection | undefined;
 // Called while the map is shown (MapView.vue), for the connection it is shown on.
 export function watchLinks(on: boolean) {
     const conn = vueModel.connection.value;
+    watchEnvironment(conn, "map", on);      // the bound channels' values
     if (on) {
         linkValues.clear();
         watching = conn;
@@ -45,6 +53,7 @@ export function attachMap(conn: Connection) {
     processMap.state = emptyMap();
     processMap.loaded = false;
     linkValues.clear();
+    mapOffline.value = false;
     changed();
     const link = conn.proto.link, graph = conn.proto.graph, runtime = conn.proto.runtime;
     link.addListener("onLinks", (p: { links: ProcessLink[], processes: ProcessPorts[] }) => {
@@ -70,6 +79,8 @@ export function attachMap(conn: Connection) {
                 linkValues.set(endKey(v.src), {value: v.value, stale: false});
     });
     conn.addClosedListener(() => {
+        if (conn === vueModel.connection.value)
+            mapOffline.value = true;
         if (watching === conn)
             linkValues.forEach((v, key) => linkValues.set(key, {...v, stale: true}));
     });
@@ -84,8 +95,17 @@ export function attachMap(conn: Connection) {
     };
     graph.addListener("onGraphAddInport", port(p => addPort(processMap.state, p.graph, "in", p.name)));
     graph.addListener("onGraphAddOutport", port(p => addPort(processMap.state, p.graph, "out", p.name)));
+    // A binding made or ended is told only to the process's subscribers (02 §4.1), and the map
+    // follows no one process: read again where something says that bindings may have changed.
+    const reread = () => {
+        if (mapOpen.value && environment.description !== undefined)
+            void refreshBindings(conn);
+    };
     graph.addListener("onGraphRemoveInport", port(p => removePort(processMap.state, p.graph, "in", p.name)));
     graph.addListener("onGraphRemoveOutport", port(p => removePort(processMap.state, p.graph, "out", p.name)));
+    graph.addListener("onGraphRemoveInport", reread);
+    graph.addListener("onGraphRemoveOutport", reread);
+    conn.proto.network.addListener("onNetworkStatus", reread);      // e.g. become unsaved
     graph.addListener("onGraphRenameInport", port(p => renamePort(processMap.state, p.graph, "in", p.from, p.to)));
     graph.addListener("onGraphRenameOutport", port(p => renamePort(processMap.state, p.graph, "out", p.from, p.to)));
     runtime.addListener("onNewGraphPacket", (p: { graph: string }) => {
@@ -138,18 +158,29 @@ function save() {
 }
 
 function send(step: MapStep, forward: boolean) {
-    const proto = vueModel.connection.value?.proto.link;
-    if (step.add === forward)
-        proto?.request_add(step.link);
+    const conn = vueModel.connection.value, add = step.add === forward;
+    if (conn === undefined)
+        return;
+    if ("link" in step) {
+        if (add)
+            conn.proto.link.request_add(step.link);
+        else
+            conn.proto.link.request_remove(step.link);
+        return;
+    }
+    if (add)
+        conn.proto.environment.request_bind(step.binding);
     else
-        proto?.request_remove(step.link);
+        conn.proto.environment.request_unbind(step.binding);
+    // Its event may not come here (02 §4.1): what the engine made of it.
+    void refreshBindings(conn).then(settled);
 }
 
-// A link made or removed by the user: sent, and recorded as a step.
-export function changeLink(add: boolean, link: ProcessLink) {
+// A line made or removed by the user: sent, and recorded as a step.
+export function changeLine(add: boolean, line: MapLine) {
     if (!can.value.edit)
         return;
-    const step: MapStep = {add, link: {src: {...link.src}, tgt: {...link.tgt}}};
+    const step: MapStep = {add, ...line};
     history.undo.push(step);
     if (history.undo.length > HISTORY_SIZE)
         history.undo.shift();
@@ -169,15 +200,15 @@ function apply(undoing: boolean) {
     const step = (undoing ? history.undo : history.redo).pop();
     if (step === undefined)
         return;
-    if (!stepHolds(processMap.state, step, undoing)) {
+    if (!stepHolds(processMap.state, environment.bindings, step, undoing)) {
         save();
         tell(undoing ? "Not undone: changed since by someone else" : "Not redone: changed since by someone else");
         return;
     }
     (undoing ? history.redo : history.undo).push(step);
     save();
-    send(step, !undoing);
     waiting = setTimeout(settled, 3000);
+    send(step, !undoing);
 }
 
 export const undoLink = () => apply(true);
