@@ -26,12 +26,12 @@ are created). Your **role** decides what you may do:
 |---|---|
 | viewer | see every process, its values and the I/O; change nothing |
 | operator | also start and stop processes |
-| editor | also change, create, delete, save and upload processes, make bindings and composite types |
-| admin | the same as an editor, for now |
+| programmer | also change, create, delete, save and upload processes, make bindings and composite types |
+| admin | the same as a programmer, for now |
 
 The editor only offers what your role allows: a viewer sees no *New…* and no block types to add.
 The top bar shows your user name and role, and for a viewer or an operator a reminder of what that
-means.
+means. Section 10.1 lists every permission.
 
 **Sessions.** You stay logged in while you work, also over a reload of the page. A session ends
 after 30 minutes without activity or after 12 hours in all (an administrator can change both),
@@ -54,7 +54,7 @@ in your browser.
 or is stopped, its name, how long it has been running, its description, and whether it has unsaved
 changes. Click one to open it. Its actions — *Start* or *Stop*, *Save*, *Download*, *Rename*,
 *Delete* — show on the open process and when you point at another. Above the list, *New…* creates
-a process, *Upload…* and *Back up* move processes between controllers and files (Chapter 9), and
+a process, *Upload…* and *Download…* move processes between controllers and files (Chapter 9), and
 *Map* shows how the processes are linked (Chapter 11).
 
 **③ The block types** are every type you can add, grouped in families: *Math*, *Compare*,

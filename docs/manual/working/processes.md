@@ -18,11 +18,11 @@ Its actions, shown on the open process and on the one you point at:
 
 | Button | Action | Who |
 |---|---|---|
-| ▶ / ■ | start / stop | operators, editors, admins |
-| disk | save (Ctrl+S for the open process) | editors, admins |
+| ▶ / ■ | start / stop | operators, programmers, admins |
+| disk | save (Ctrl+S for the open process) | programmers, admins |
 | ⤓ | download (Chapter 9) | everyone |
-| ✎ | rename | editors, admins |
-| × | delete | editors, admins |
+| ✎ | rename | programmers, admins |
+| × | delete | programmers, admins |
 
 **The open process** is highlighted. It also shows how long it has been running ("Running for 5
 min") or *Stopped*, and its description. While it is stopped its row is tinted red: a stopped
@@ -34,7 +34,7 @@ choice.
 
 Above the list:
 - *New…* creates a process;
-- *Upload…* and *Back up* move processes between controllers and files (Chapter 9);
+- *Upload…* and *Download…* move processes between controllers and files (Chapter 9);
 - *Map* shows every process and the links between them (Chapter 11).
 
 **Addresses.** The browser's address names the open process (`/?process=…`), so you can

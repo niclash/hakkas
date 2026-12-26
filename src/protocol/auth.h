@@ -151,8 +151,8 @@ const char *auth_capability_name(unsigned i);
 
 /* The capabilities of a role (02 §2.4): viewer protocol:component,
  * network:status, network:data, graph:readonly; operator also
- * network:control; editor also protocol:graph, protocol:runtime,
- * network:persist; admin the same as editor. 0 for an invalid role. */
+ * network:control; programmer also protocol:graph, protocol:runtime,
+ * network:persist; admin the same as programmer. 0 for an invalid role. */
 uint32_t auth_role_capabilities(enum user_role role);
 
 /* What a client command needs (02 §2.4, §2.5 item 5). */

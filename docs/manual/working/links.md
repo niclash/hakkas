@@ -83,7 +83,7 @@ its process, so save the process afterwards (Section 11.4).
 **Opening a process.** Double-click it, or right-click it and choose *Open*. The browser's back
 button returns to the map, whose address is `/?map`.
 
-Editors and admins make and remove links and bindings. Viewers and operators see the map but do not change
+Programmers and admins make and remove links and bindings. Viewers and operators see the map but do not change
 it.
 
 ## 11.4 Saving and moving links

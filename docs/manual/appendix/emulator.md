@@ -75,6 +75,12 @@ The module types are the emulator's catalog (`emulators/colibri/data/modules/`):
 - **Others**: `colibri_dp1` (differential pressure), `colibri_pid1` (a module with its own PID);
   `colibri_rs485i` and `colibri_rs485u` are described, but not emulated.
 
+**From a device**, you need not write the file:
+- *Download…* in hakkas' editor, with *Environment* ticked, saves it (Section 9.2). Put it into
+  `~/.local/share/colibri-emulator/environments/`.
+- Or let the emulator fetch it over the network: *Copy from device…* in the environment library
+  of the emulator's page.
+
 Name the file after the environment, and name the controller the same in hakkas' bindings.
 Describe the device you will deploy to, slot by slot, and the bindings will apply there as
 they are (Section 9.1).

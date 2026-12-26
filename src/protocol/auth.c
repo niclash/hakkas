@@ -27,7 +27,7 @@ const char *auth_capability_name(unsigned i)
 	(AUTH_CAP_PROTOCOL_COMPONENT | AUTH_CAP_NETWORK_STATUS | AUTH_CAP_NETWORK_DATA |           \
 	 AUTH_CAP_GRAPH_READONLY)
 #define CAPS_OPERATOR (CAPS_VIEWER | AUTH_CAP_NETWORK_CONTROL)
-#define CAPS_EDITOR                                                                                \
+#define CAPS_PROGRAMMER                                                                            \
 	(CAPS_OPERATOR | AUTH_CAP_PROTOCOL_GRAPH | AUTH_CAP_PROTOCOL_RUNTIME |                     \
 	 AUTH_CAP_NETWORK_PERSIST | AUTH_CAP_COMPONENT_SETSOURCE)
 
@@ -38,9 +38,9 @@ uint32_t auth_role_capabilities(enum user_role role)
 		return CAPS_VIEWER;
 	case USER_ROLE_OPERATOR:
 		return CAPS_OPERATOR;
-	case USER_ROLE_EDITOR:
+	case USER_ROLE_PROGRAMMER:
 	case USER_ROLE_ADMIN: /* reserved for remote user management (02 §2.4) */
-		return CAPS_EDITOR;
+		return CAPS_PROGRAMMER;
 	}
 	return 0;
 }

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import SidePane from "@/components/SidePane.vue";
 import Processes from "@/components/Processes.vue";
 import Components from "@/components/floweditor/Components.vue";
 import {Connection as WsConnection, Connection, Packet} from "@/components/protocols/websocket";
@@ -55,18 +56,18 @@ onMounted(() => {
 
 <template>
   <div class="hk-workspace">
-    <aside class="hk-sidebar">
+    <SidePane side="left">
       <Processes ref="procs" :current="mapOpen ? '' : vueModel.currentGraphId.value" @onSelection="(processName:string) => {openProcess(processName)}"/>
       <Components v-if="can.edit" ref="comps" @onSelection="(compType:string) => {addComponent(compType)}"
                   @openType="(type: string) => openProcess(type)"/>
-    </aside>
+    </SidePane>
     <!-- The process map (06 §4.17) in the editor's place; the editor stays, hidden. -->
     <ReteEditor ref="editor" v-show="!mapOpen"/>
     <MapView v-if="mapOpen"/>
-    <aside v-if="!mapOpen || environment.description" class="hk-sidebar hk-sidebar-right">
+    <SidePane v-if="!mapOpen || environment.description" side="right">
       <EnvironmentPanel/>
       <Inspector v-if="!mapOpen"/>
-    </aside>
+    </SidePane>
   </div>
 </template>
 

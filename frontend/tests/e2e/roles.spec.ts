@@ -85,7 +85,7 @@ test("an operator starts and stops, and edits nothing", async ({page, engine}) =
     await expect(page.getByTestId("error")).toHaveCount(0);
 });
 
-test("an editor gets everything, without a role mark", async ({page, engine}) => {
+test("a programmer gets everything, without a role mark", async ({page, engine}) => {
     await loggedIn(page, engine.url);
     await expect(page.getByTestId("role")).toHaveCount(0);
     await expect(page.getByTestId("process-new")).toBeVisible();

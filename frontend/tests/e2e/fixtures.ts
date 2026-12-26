@@ -21,7 +21,7 @@ export interface TestUser {
 }
 
 // The users every engine has.
-export const EDITOR: TestUser = {user: "alice", password: "alice-password", role: "editor"};
+export const PROGRAMMER: TestUser = {user: "alice", password: "alice-password", role: "programmer"};
 export const VIEWER: TestUser = {user: "victor", password: "victor-password", role: "viewer"};
 export const OPERATOR: TestUser = {user: "olga", password: "olga-password", role: "operator"};
 
@@ -161,7 +161,7 @@ export const test = base.extend<Options & { engine: Engine, pageErrors: string[]
         const settings = env !== undefined ? {...config, auth, environment: environmentSettings} : {...config, auth};
         writeFileSync(join(dir, "conf", "hakkas.json"), JSON.stringify(settings));
         writeFileSync(join(dir, "conf", "users.json"), JSON.stringify(
-            [EDITOR, VIEWER, OPERATOR].map(u => makeUser(u.user, u.password, u.role))));
+            [PROGRAMMER, VIEWER, OPERATOR].map(u => makeUser(u.user, u.password, u.role))));
         for (const source of graphs) {
             const graph = graphFile(source);
             writeFileSync(join(dir, "data", "graphs", graph.id + ".json"), JSON.stringify(graph));
@@ -174,7 +174,7 @@ export const test = base.extend<Options & { engine: Engine, pageErrors: string[]
             port,
             dataDir: join(dir, "data"),
             log: () => log.join("\n"),
-            client: async (user = EDITOR) => {
+            client: async (user = PROGRAMMER) => {
                 const client = await ProtocolClient.connect(port, user.user, user.password);
                 clients.push(client);
                 return client;

@@ -25,6 +25,21 @@ to zoom.
 A right-click that does not move opens the context menu instead (5.3). The menu opens when you
 release the button, so a right drag never opens it.
 
+**More room.** The panes to the left and the right of the canvas each have a narrow edge at the
+side of the page, with two buttons:
+
+| Button | The pane is |
+|---|---|
+| ‹ or › | **collapsed** into the side of the page, or **open** again; a click anywhere on the edge opens it too |
+| ↔ | **automatic**: hidden until the mouse is at the edge, then shown over the canvas until the mouse leaves it |
+
+![The left pane out over the canvas, the right one collapsed](../images/screenshots/side-panes.png)
+
+With both panes hidden, two browser windows fit side by side, for example to edit two processes at
+once. Each window remembers its own choice. An automatic pane stays while you type in one of its
+fields. A block type dragged out of it can be dropped where the pane was: it goes away as you
+leave it.
+
 ## 5.2 Selecting
 
 | To | Do |

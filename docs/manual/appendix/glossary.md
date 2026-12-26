@@ -59,7 +59,7 @@ an outport. Bound to channels or linked to other processes. Section 5.12.
 **Resting value** — what an input fed by nothing holds: 0, false or an empty text. The inspector
 calls it *Default*. Section 2.3.
 
-**Role** — what a user may do: viewer, operator, editor or admin. Section 10.1.
+**Role** — what a user may do: viewer, operator, programmer or admin. Section 10.1.
 
 **Selector** — the setting of a calendar block: a value, a range or a list, such as `1-5` or
 `6,7`. Section 14.4.

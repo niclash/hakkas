@@ -6,20 +6,20 @@ import {menuFor} from "@/components/floweditor/menus";
 
 const viewer = ["protocol:component", "network:status", "network:data", "graph:readonly"];
 const operator = [...viewer, "network:control"];
-const editor = [...operator, "protocol:graph", "protocol:runtime", "network:persist"];
+const programmer = [...operator, "protocol:graph", "protocol:runtime", "network:persist"];
 
 describe("permissions", () => {
     it("per role", () => {
         expect(permissions(viewer)).toEqual({edit: false, control: false, persist: false, manage: false, watch: true});
         expect(permissions(operator)).toEqual({edit: false, control: true, persist: false, manage: false, watch: true});
-        expect(permissions(editor)).toEqual({edit: true, control: true, persist: true, manage: true, watch: true});
+        expect(permissions(programmer)).toEqual({edit: true, control: true, persist: true, manage: true, watch: true});
         expect(permissions([]).watch).toBe(false);
     });
 
     it("the top bar's label", () => {
         expect(roleLabel(permissions(viewer))).toBe("Viewer — read only");
         expect(roleLabel(permissions(operator))).toBe("Operator — starts and stops, no editing");
-        expect(roleLabel(permissions(editor))).toBe("");
+        expect(roleLabel(permissions(programmer))).toBe("");
     });
 
     it("a viewer's menus keep only what does not change anything", () => {
@@ -29,8 +29,8 @@ describe("permissions", () => {
         expect(offered({kind: "block", id: "a", selected: 1})).toEqual(["watch-inputs", "copy"]);
         expect(offered({kind: "connection"})).toEqual(["watch"]);
         expect(offered({kind: "port", direction: "in", name: "x"})).toEqual([]);
-        // An editor is offered everything.
-        const all = permissions(editor);
+        // An programmer is offered everything.
+        const all = permissions(programmer);
         expect(menuFor({kind: "block", id: "a", selected: 1}).every(i => allowed(i.action, all))).toBe(true);
     });
 });

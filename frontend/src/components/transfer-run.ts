@@ -26,8 +26,9 @@ function bindingsEntry(environmentName: string | undefined, bindings: Binding[] 
 }
 
 // The processes (all of them: a backup) with their bindings, and the composite types: for a
-// backup every one, else those the processes use (and the types those use).
-export async function readFile(ids: string[] | "all"): Promise<TransferFile> {
+// backup every one, else those the processes use (and the types those use). Without the bindings
+// the channel names are left out too.
+export async function readFile(ids: string[] | "all", withBindings = true): Promise<TransferFile> {
     const t = await TransferConnection.open();
     try {
         const all = ids === "all";
@@ -38,7 +39,7 @@ export async function readFile(ids: string[] | "all"): Promise<TransferFile> {
         for (const id of wanted) {
             const graph = await t.read(id);
             graph.started = vueModel.graphs.value.get(id)?.started ?? false;
-            const b = bindingsEntry(envName, bindings, id);
+            const b = withBindings ? bindingsEntry(envName, bindings, id) : undefined;
             processes.push(b !== undefined ? {graph, bindings: b} : {graph});
         }
         const known = composites();
@@ -63,7 +64,7 @@ export async function readFile(ids: string[] | "all"): Promise<TransferFile> {
             if (links.length > 0)
                 file.links = links;
             // And the names of the environment's channels.
-            const names = environment.description !== undefined ? channelNamesOf(environment.description) : undefined;
+            const names = withBindings && environment.description !== undefined ? channelNamesOf(environment.description) : undefined;
             if (names !== undefined)
                 file.channelNames = names;
         }

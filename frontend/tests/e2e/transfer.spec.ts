@@ -3,7 +3,7 @@ import {existsSync, readFileSync} from "node:fs";
 import {join} from "node:path";
 import {expect, test} from "./fixtures";
 import {LIBRARY_DIR} from "./paths";
-import {blocks, loggedIn, openProcess, processItem} from "./ui";
+import {backUp, blocks, loggedIn, openProcess, processItem} from "./ui";
 
 // 06 §4.16: a process downloaded with its bindings and the composite types it uses, uploaded
 // again (replacing it, its bindings applied or mapped), a backup restored; over a second
@@ -123,7 +123,7 @@ test.describe("with an environment", () => {
         await name(2, "Room");
         await loggedIn(page, engine.url);
         await expect(shown(2)).toHaveText("Room");
-        const {file} = await downloaded(page, () => page.getByTestId("process-backup").click());
+        const {file} = await downloaded(page, () => backUp(page));
         expect(file.channelNames).toEqual({environment: "sim",
             names: [{env: "io1-ai", index: 1, name: "Boiler"}, {env: "io1-ai", index: 2, name: "Room"}]});
         const one = await downloaded(page, () => processItem(page, "Simple Example").getByTestId("process-download").click());
@@ -154,7 +154,7 @@ test.describe("with an environment", () => {
 test("back up, then restore a deleted process; a block type the engine lacks is refused, the rest made",
     async ({page, engine}) => {
     await loggedIn(page, engine.url);
-    const {name, file} = await downloaded(page, () => page.getByTestId("process-backup").click());
+    const {name, file} = await downloaded(page, () => backUp(page));
     expect(name).toMatch(/^Hakkas \d{4}-\d\d-\d\d\.backup\.json$/);
     expect(file.processes.map((p: any) => p.graph.id)).toEqual([G]);
     expect(file.processes[0].bindings).toBeUndefined();
@@ -219,6 +219,6 @@ test("a file that is none is said; a viewer may download but not upload", async 
     await page.getByTestId("logout").click();
     await loggedIn(page, engine.url, {user: "victor", password: "victor-password", role: "viewer"});
     await expect(page.getByTestId("process-upload")).toHaveCount(0);
-    const {file} = await downloaded(page, () => page.getByTestId("process-backup").click());
+    const {file} = await downloaded(page, () => backUp(page));
     expect(file.processes).toHaveLength(1);
 });

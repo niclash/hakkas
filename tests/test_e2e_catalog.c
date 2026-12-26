@@ -27,7 +27,7 @@
 #include "platform/pal.h"
 #include "protocol/messages.h"
 
-#define EDITOR_CAPS                                                                                \
+#define PROGRAMMER_CAPS                                                                            \
 	"['protocol:runtime','protocol:graph','protocol:component','graph:readonly',"             \
 	"'network:status','network:persist','network:data','network:control',"                   \
 	"'component:setsource']"
@@ -168,7 +168,7 @@ static void test_login(void)
 	/* The login reply: secret, role, capabilities, server signature. */
 	CHECK(e2e_login(&c, "alice"));
 	CHECK(e2e_match(c.text, "auth", "login",
-			"{'secret':'*','role':'editor','capabilities':" EDITOR_CAPS
+			"{'secret':'*','role':'programmer','capabilities':" PROGRAMMER_CAPS
 			",'server_signature':'*','resume':'*'}"));
 	/* A challenge on an authenticated connection: "Login failed". */
 	e2e_send_secret(&c, "auth", "challenge",
@@ -440,7 +440,7 @@ static void test_runtime(void)
 	CHECK(e2e_connect(&c));
 	e2e_send(&c, "runtime", "getruntime", "{}");
 	snprintf(want, sizeof(want),
-		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" EDITOR_CAPS
+		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" PROGRAMMER_CAPS
 		 ",'capabilities':[]%s",
 		 cfg->engine_id, hakkas_version(), rest);
 	EXPECT(&c, "runtime", "runtime", want);
@@ -454,8 +454,8 @@ static void test_runtime(void)
 	CHECK(e2e_login(&c, "alice"));
 	e2e_send(&c, "runtime", "getruntime", "{}");
 	snprintf(want, sizeof(want),
-		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" EDITOR_CAPS
-		 ",'capabilities':" EDITOR_CAPS "%s",
+		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" PROGRAMMER_CAPS
+		 ",'capabilities':" PROGRAMMER_CAPS "%s",
 		 cfg->engine_id, hakkas_version(), rest);
 	EXPECT(&c, "runtime", "runtime", want);
 	size_t types = block_types_count();

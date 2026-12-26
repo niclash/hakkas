@@ -34,7 +34,7 @@
  * where no request may be sent, by running iterations (e2e_silent).
  *
  * The test users (02 §2.2, provisioned in <confdir>/users.json with a low
- * iteration count so a login is fast): alice and bob (editor), oscar
+ * iteration count so a login is fast): alice and bob (programmer), oscar
  * (operator), vera (viewer), all with the password E2E_PASSWORD.
  *
  * Checks inside the helpers count in the test's failures (test.h,

@@ -9,10 +9,10 @@
         <button v-if="can.manage" class="hk-button small" type="button" data-testid="process-new" @click="openNewProcessPopup()">New…</button>
         <button v-if="mayUpload" class="hk-button small" type="button" data-testid="process-upload"
                 title="Upload process files, a backup or type files" @click="uploadInput?.click()">Upload…</button>
+        <button class="hk-button small" type="button" data-testid="process-downloads"
+                title="Download the processes (a backup), their bindings or the environment" @click="showDownload = true">Download…</button>
         <button class="hk-button small" type="button" data-testid="process-map" :aria-pressed="mapOpen"
                 title="The processes and the links between them" @click="openMap()">Map</button>
-        <button class="hk-button small" type="button" data-testid="process-backup" :disabled="downloading"
-                title="Download every process, its bindings and the composite types" @click="download('all')">Back up</button>
       </span>
       <input ref="uploadInput" type="file" accept=".json,application/json" multiple class="hk-hidden" data-testid="process-upload-file"
              @change="pickUpload"/>
@@ -24,7 +24,7 @@
                    :active="id === current" :now="now"
                    @open="$emit('onSelection', id)" @start="network()?.request_start(id); refresh(id)"
                    @stop="network()?.request_stop(id); refresh(id)" @save="save(id)" @delete="deleting = id"
-                   @download="download([id])"
+                   @download="download(id)"
                    @rename="to => rename(id, graph.name, to)"/>
       <li v-if="vueModel.graphs.value.size === 0" class="hk-empty">No processes</li>
     </ul>
@@ -58,6 +58,8 @@
   <TransferDialog v-if="uploading" :file="uploading.set.file" :sources="uploading.set.sources" :fileName="uploading.name"
                   @close="uploaded"/>
 
+  <DownloadDialog v-if="showDownload" :current="current" @close="showDownload = false"/>
+
   <div v-if="notice !== ''" class="hk-notice" role="status" data-testid="notice">{{ notice }}</div>
 </template>
 
@@ -65,6 +67,8 @@
 import {computed, onMounted, onUnmounted, ref, watch} from "vue";
 import {can, errorClaims, vueModel} from './model';
 import {mapOpen, openMap} from "@/components/map/map";
+import DownloadDialog from "@/components/DownloadDialog.vue";
+import {saveFile} from "@/components/save-file";
 import TransferDialog from "@/components/TransferDialog.vue";
 import {fileName, parseUpload, transferText, UploadSet} from "@/components/transfer";
 import {readFile} from "@/components/transfer-run";
@@ -140,36 +144,21 @@ const keydown = (event: KeyboardEvent) => {
   }
 };
 
-// ---- Download, back up, upload (06 §4.16) --------------------------------------------------
+// ---- Download, upload (06 §4.16) --------------------------------------------------
 
 const transferMessage = ref("");
-const downloading = ref(false);
+const showDownload = ref(false);
 const uploadInput = ref<HTMLInputElement | null>(null);
 const uploading = ref<{ set: UploadSet, name: string } | undefined>();
 const mayUpload = computed(() => can.value.manage && can.value.edit && can.value.persist);
 
-const saveFile = (text: string, name: string) => {
-  const url = URL.createObjectURL(new Blob([text], {type: "application/json"}));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
-const download = async (ids: string[] | "all") => {
+const download = async (id: string) => {
   transferMessage.value = "";
-  downloading.value = true;
   try {
-    const file = await readFile(ids);
-    const name = ids === "all"
-        ? fileName(`${String(vueModel.runtime.value?.label ?? "hakkas")} ${file.saved.substring(0, 10)}`, ".backup.json")
-        : fileName(vueModel.graphs.value.get(ids[0])?.name ?? ids[0], ".process.json");
-    saveFile(transferText(file), name);
+    const file = await readFile([id]);
+    saveFile(transferText(file), fileName(vueModel.graphs.value.get(id)?.name ?? id, ".process.json"));
   } catch (e) {
-    transferMessage.value = (ids === "all" ? "Back up: " : "Download: ") + (e instanceof Error ? e.message : String(e));
-  } finally {
-    downloading.value = false;
+    transferMessage.value = "Download: " + (e instanceof Error ? e.message : String(e));
   }
 };
 

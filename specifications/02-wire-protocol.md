@@ -104,7 +104,7 @@ One record per user:
 | Field | Content |
 |---|---|
 | `user` | user name (UTF-8, 1–32 bytes) |
-| `role` | `admin`, `editor`, `operator`, or `viewer` (§2.4) |
+| `role` | `admin`, `programmer`, `operator`, or `viewer` (§2.4) |
 | `salt` | 16 random bytes, base64 |
 | `iterations` | PBKDF2 iteration count chosen when the password was set (default `100000`) |
 | `stored_key` | `SHA256(ClientKey)`, base64 |
@@ -158,7 +158,7 @@ The server recomputes `ClientSignature` from its `stored_key`, recovers `ClientK
 
 Success reply:
 ```json
-{"protocol":"auth","command":"login","payload":{"secret":"<token>","role":"editor","capabilities":["..."],"server_signature":"<base64 HMAC(server_key, AuthMessage)>"}}
+{"protocol":"auth","command":"login","payload":{"secret":"<token>","role":"programmer","capabilities":["..."],"server_signature":"<base64 HMAC(server_key, AuthMessage)>"}}
 ```
 The client should check `server_signature`, which proves the device knows the user's `server_key` and isn't an impostor.
 
@@ -197,8 +197,10 @@ The role in the user's record determines which FBP capabilities (upstream `fbp-p
 |---|---|---|
 | `viewer` | `protocol:component`, `network:status`, `network:data`, `graph:readonly` | see graphs, components, status, live values |
 | `operator` | viewer + `network:control` | also start/stop graphs |
-| `editor` | operator + `protocol:graph`, `protocol:runtime`, `network:persist`, `component:setsource` | also edit/create/delete/persist graphs, register type files |
-| `admin` | editor (reserved for future remote user management) | same as editor for now |
+| `programmer` | operator + `protocol:graph`, `protocol:runtime`, `network:persist`, `component:setsource` | also edit/create/delete/persist graphs, register type files |
+| `admin` | programmer (reserved for future remote user management) | same as programmer for now |
+
+`programmer` was called `editor` until 2026-12-26 (decided with the user: the editor is the web page; the role is who programs). The old name is not accepted: a users file that has it is malformed (§2.2).
 
 Command → required capability: `graph:connect`/`graph:list`, `component:list`/`getsource`, `trace:*` → `graph:readonly` or `protocol:graph`; `component:source` → `component:setsource` (§3.5); `network:getstatus` → `network:status`; `network:edges` → `network:data`; `network:start`/`stop` → `network:control`; `network:persist` → `network:persist`; graph-mutating `graph:*` → `protocol:graph`; `runtime:new_graph`/`delete_graph` → `protocol:runtime`; `environment:describe`/`getbindings` → `graph:readonly` or `protocol:graph`; `environment:bind`/`unbind` → `protocol:graph`, `environment:watch`/`unwatch` → `network:data` (§3.7); `link:list` → `graph:readonly` or `protocol:graph`, `link:add`/`remove` → `protocol:graph`, `link:watch`/`unwatch` → `network:data` (§3.8); `runtime:getruntime` → none. A command whose capability the session lacks → `network:error` `"Not permitted: <protocol>:<command>"`.
 

@@ -10,8 +10,35 @@ controller itself (Section 16.3). There is no user management in the editor.
 |---|---|
 | **viewer** | see every process, its values, the I/O and the device window; select and copy blocks; download processes and make backups |
 | **operator** | everything a viewer may, and start and stop processes |
-| **editor** | everything an operator may, and change processes; create, rename, save, delete and upload them; bind to the I/O; create composite types and upload type files |
-| **admin** | the same as an editor, for now; reserved for managing users from the editor later |
+| **programmer** | everything an operator may, and change processes; create, rename, save, delete and upload them; bind to the I/O; create composite types and upload type files |
+| **admin** | the same as a programmer, for now; reserved for managing users from the editor later |
+
+The permissions one by one:
+
+| Permission | viewer | operator | programmer | admin |
+|---|:-:|:-:|:-:|:-:|
+| See processes, their blocks, connections and fixed values | ✓ | ✓ | ✓ | ✓ |
+| See the process map, the links and the bindings | ✓ | ✓ | ✓ | ✓ |
+| See the block types and the composite types' contents | ✓ | ✓ | ✓ | ✓ |
+| See the environment and the device window | ✓ | ✓ | ✓ | ✓ |
+| Watch live values | ✓ | ✓ | ✓ | ✓ |
+| See the controller's messages | ✓ | ✓ | ✓ | ✓ |
+| Copy blocks to the clipboard | ✓ | ✓ | ✓ | ✓ |
+| Download processes, bindings and the environment | ✓ | ✓ | ✓ | ✓ |
+| Start and stop processes |  | ✓ | ✓ | ✓ |
+| Add, move, rename and delete blocks |  |  | ✓ | ✓ |
+| Make and remove connections, and change fixed values |  |  | ✓ | ✓ |
+| Add, rename and remove process ports |  |  | ✓ | ✓ |
+| Bind to the I/O, and link processes |  |  | ✓ | ✓ |
+| Name the I/O channels |  |  | ✓ | ✓ |
+| Create, rename and delete processes |  |  | ✓ | ✓ |
+| Save processes |  |  | ✓ | ✓ |
+| Create, change and delete composite types |  |  | ✓ | ✓ |
+| Upload processes, backups and type files |  |  | ✓ | ✓ |
+
+An operator starts and stops, but does not save. Whether a process starts after a power cut is
+part of what is saved (Section 6.4), so an operator's start or stop lasts until the controller
+restarts, unless a programmer saves the process.
 
 **The editor offers only what your role allows.** A viewer sees no *New…*, no block types and no
 editing items in the menus. The inspector is read-only, and dragging a block or a line does
@@ -32,7 +59,7 @@ your user, role and permissions in the controller's own terms.
 **Choosing roles.** Give each person the least role that lets them do their job:
 - a viewer for those who follow the plant;
 - an operator for those who run it;
-- an editor for those who change its programs.
+- a programmer for those who change its programs.
 
 An operator's stop is a powerful action (Section 6.3).
 

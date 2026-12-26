@@ -1214,6 +1214,17 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   2026-12-26): `environment:bind`/`unbind` are system-wide like the process port events (02 §4.1),
   so the map shows every binding at once. Same messages; a client that shows one process ignores
   the others'.
+- [x] **93. Collapsible side panes** (requested and done 2026-12-26; 06 §4.19): each pane open,
+  collapsed into the page's side, or automatic, coming out over the canvas while the mouse is at
+  the edge.
+- [x] **94. The Download dialog** (requested and done 2026-12-26; 06 §4.16, no protocol change):
+  *Download…* beside *Upload…*, in the place of *Back up*, asks for processes, bindings and the
+  environment, the last as a file for the Colibri emulator.
+- [ ] **95. Managing users from the editor** (requested 2026-12-26; the protocol to be decided
+  with the user): add and remove users, change roles.
+- [x] **96. The role `editor` is `programmer`** (decided by the user and done 2026-12-26; 02 §2.4):
+  in the users file, on the wire, in the commands and in the texts. The manual has the full list
+  of permissions (10.1).
 - [x] **87. Renames** (decided with the user and done 2026-12-24, 03 §3):
   `process/Delay` is `timing/Delay`, and `milliseconds` of it and of `timing/Interval` is `ms`.
   The examples and the manual use the current names.

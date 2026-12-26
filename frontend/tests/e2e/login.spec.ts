@@ -1,4 +1,4 @@
-import {EDITOR, expect, type Page, test, VIEWER} from "./fixtures";
+import {PROGRAMMER, expect, type Page, test, VIEWER} from "./fixtures";
 import {loggedIn, login, processItem} from "./ui";
 
 // 06 §2: connection and login.
@@ -22,14 +22,14 @@ test("logging in shows every block type and every process", async ({page, engine
 });
 
 test("a wrong password is refused, and a retry succeeds", async ({page, engine}) => {
-    await login(page, engine.url, {...EDITOR, password: "wrong"});
+    await login(page, engine.url, {...PROGRAMMER, password: "wrong"});
     await expect(page.getByTestId("login-message")).toHaveText("Login failed");
     await expect(page.locator("button[type=submit]")).toHaveText("Log in");
     await loggedIn(page, engine.url);
 });
 
 test("an unknown user is refused like a wrong password", async ({page, engine}) => {
-    await login(page, engine.url, {...EDITOR, user: "mallory"});
+    await login(page, engine.url, {...PROGRAMMER, user: "mallory"});
     await expect(page.getByTestId("login-message")).toHaveText("Login failed");
 });
 
@@ -73,7 +73,7 @@ test("nothing secret reaches the browser's console", async ({page, engine}) => {
     expect(lines.length).toBeGreaterThan(0);
     const kept = JSON.parse(await page.evaluate(() => localStorage.getItem("hakkas.session") ?? "{}"));
     for (const line of lines) {
-        expect(line).not.toContain(EDITOR.password);
+        expect(line).not.toContain(PROGRAMMER.password);
         expect(line).not.toMatch(/proof|nonce|"secret"|resume/);
         expect(line).not.toContain(kept.key);
     }
@@ -96,7 +96,7 @@ test("a reload stays logged in, again and again", async ({page, engine}) => {
     const now = JSON.parse((await kept(page))!);
     expect(now.id).not.toBe(JSON.parse(first!).id);
     expect(now.key).toBe(JSON.parse(first!).key);
-    expect(await kept(page)).not.toContain(EDITOR.password);
+    expect(await kept(page)).not.toContain(PROGRAMMER.password);
 });
 
 test("a viewer's session resumes too", async ({page, engine}) => {

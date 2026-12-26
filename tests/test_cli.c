@@ -160,11 +160,11 @@ static void test_parse_commands(void)
 	CHECK(opts.command == CLI_DESCRIBE_TOPOLOGY);
 	CHECK_STREQ(opts.arg, "g.json");
 
-	CHECK(parse("user", "add", "alice", "--role", "editor", NULL) == CLI_EXIT_OK);
+	CHECK(parse("user", "add", "alice", "--role", "programmer", NULL) == CLI_EXIT_OK);
 	CHECK(opts.command == CLI_USER);
 	CHECK_STREQ(opts.arg, "add");
 	CHECK_STREQ(opts.user, "alice");
-	CHECK_STREQ(opts.role, "editor");
+	CHECK_STREQ(opts.role, "programmer");
 	CHECK(parse("user", "add", "--role", "viewer", "bob", NULL) == CLI_EXIT_OK);
 	CHECK_STREQ(opts.user, "bob");
 	CHECK_STREQ(opts.role, "viewer");
@@ -853,7 +853,7 @@ static void test_user_commands(void)
 
 	/* add: the password from in (not a terminal: one line). */
 	input = "correct horse\n";
-	CHECK(run("--confdir", conf, "user", "add", "alice", "--role", "editor", NULL) ==
+	CHECK(run("--confdir", conf, "user", "add", "alice", "--role", "programmer", NULL) ==
 	      CLI_EXIT_OK);
 	CHECK_STREQ(output, "");
 	CHECK(pal_storage_exists(users));
@@ -868,7 +868,7 @@ static void test_user_commands(void)
 	CHECK(run("--confdir", conf, "user", "add", "--role", "viewer", "bob", NULL) ==
 	      CLI_EXIT_OK);
 	CHECK(run("--confdir", conf, "user", "list", NULL) == CLI_EXIT_OK);
-	CHECK_STREQ(output, "alice editor\nbob viewer\n");
+	CHECK_STREQ(output, "alice programmer\nbob viewer\n");
 
 	/* Refusals leave the file as it was. */
 	char before[USERS_FILE_MAX + 1];
@@ -904,12 +904,12 @@ static void test_user_commands(void)
 	CHECK(can_login(users, "alice", "battery staple"));
 	CHECK(!can_login(users, "alice", "correct horse"));
 	CHECK(run("--confdir", conf, "user", "list", NULL) == CLI_EXIT_OK);
-	CHECK_STREQ(output, "alice editor\nbob viewer\n");
+	CHECK_STREQ(output, "alice programmer\nbob viewer\n");
 
 	/* del. */
 	CHECK(run("--confdir", conf, "user", "del", "bob", NULL) == CLI_EXIT_OK);
 	CHECK(run("--confdir", conf, "user", "list", NULL) == CLI_EXIT_OK);
-	CHECK_STREQ(output, "alice editor\n");
+	CHECK_STREQ(output, "alice programmer\n");
 	CHECK(run("--confdir", conf, "user", "del", "alice", NULL) == CLI_EXIT_OK);
 	CHECK(run("--confdir", conf, "user", "list", NULL) == CLI_EXIT_OK);
 	CHECK_STREQ(output, "");

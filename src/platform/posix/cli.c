@@ -36,8 +36,8 @@ void cli_usage(FILE *out)
 	      "  list types                     print every registered block type name\n"
 	      "  describe type <typename>       print a block type's JSON descriptor\n"
 	      "  describe topology <filename>   load a graph file and print its JSON\n"
-	      "  user add <name> --role <role>  add a user (role: admin, editor, operator,\n"
-	      "                                 viewer); the password is asked for\n"
+	      "  user add <name> --role <role>  add a user (role: admin, programmer,\n"
+	      "                                 operator, viewer); the password is asked for\n"
 	      "  user passwd <name>             set a user's password\n"
 	      "  user del <name>                remove a user\n"
 	      "  user list                      print every user's name and role\n"
@@ -177,8 +177,8 @@ static int parse_user(Args *a, CliOptions *o)
 		return CLI_EXIT_USAGE;
 	}
 	if (!users_role_parse(o->role, &role)) {
-		log_error("user add: invalid role '%s': expected admin, editor, operator or "
-			  "viewer" HINT,
+		log_error("user add: invalid role '%s': expected admin, programmer, "
+			  "operator or viewer" HINT,
 			  o->role);
 		return CLI_EXIT_USAGE;
 	}

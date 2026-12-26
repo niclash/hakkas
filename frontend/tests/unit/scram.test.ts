@@ -4,7 +4,7 @@ import {challengeReply, makeUser, resumeKey, verifyProof, verifyResumeProof} fro
 
 describe("scram", () => {
     it("computes a proof the server accepts, and the server's signature", async () => {
-        const record = makeUser("alice", "correct horse", "editor", 4096);
+        const record = makeUser("alice", "correct horse", "programmer", 4096);
         const challenge = challengeReply(record, clientNonce());
         const result = await computeProof("alice", "correct horse", challenge);
         expect(verifyProof(record, challenge.nonce, result.proof)).toBe(result.serverSignature);

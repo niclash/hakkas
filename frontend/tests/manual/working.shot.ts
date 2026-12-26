@@ -1,4 +1,4 @@
-// Part III, Working with hakkas (Chapters 5-10): the editor's menus and selection, a composite
+// The side panes, and Part III, Working with hakkas (Chapters 5-10): the editor's menus and selection, a composite
 // type, the process list, the environment, the device window, the mapping and upload dialogs, and
 // a viewer's view. The thermostat (examples/thermostat) and the air handling unit (examples/ahu)
 // on their emulated Colibri 8s.
@@ -17,11 +17,28 @@ const THERMOSTAT_FILE = fileURLToPath(new URL("../../../examples/thermostat/Ther
 test.describe("the editor", () => {
     test.use({graphs: [thermostat.graph], environment: read("environments/thermostat.json")});
 
+    test("the side panes", async ({page, engine}) => {
+        await page.setViewportSize({width: 960, height: 640});
+        await lightTheme(page);
+        await loggedIn(page, engine.url);
+        await openProcess(page, "Thermostat");
+        await page.getByTestId("pane-toggle-right").click();
+        await page.getByTestId("pane-auto-left").click();
+        await page.getByTestId("process-map").hover();
+        await shot(page, "side-panes");
+    });
+
     test("menus, the marquee and a composite type", async ({page, engine}) => {
         await lightTheme(page);
         await loggedIn(page, engine.url);
         await openProcess(page, "Thermostat");
         const editor = page.getByTestId("editor");
+
+        await page.getByTestId("process-downloads").click();
+        await page.getByTestId("download-environment").check();
+        await shot(page, "download-dialog", page.locator(".hk-dialog"));
+        await page.getByTestId("dialog-cancel").click();
+
         const contextMenu = page.getByTestId("context-menu");
         const box = (await editor.boundingBox())!;
         const empty = {x: 40, y: box.height - 60};

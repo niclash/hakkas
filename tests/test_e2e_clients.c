@@ -589,7 +589,7 @@ static void test_users_edit(void)
 	static UserStore users;
 	CHECK(users_load(&users, file) == USERS_OK);
 	CHECK(users_remove(&users, "bob") == USERS_OK);
-	CHECK(users_add(&users, "carol", USER_ROLE_EDITOR, E2E_PASSWORD, strlen(E2E_PASSWORD),
+	CHECK(users_add(&users, "carol", USER_ROLE_PROGRAMMER, E2E_PASSWORD, strlen(E2E_PASSWORD),
 			E2E_ITERATIONS, pal_random_bytes) == USERS_OK);
 	CHECK(users_save(&users, file) == USERS_OK);
 
@@ -832,7 +832,7 @@ static void test_log_mirror(void)
 		const char *line = e2e_payload_str(msgs[i], "message");
 		CHECK(strncmp(line, "info ", 5) == 0 || strncmp(line, "warn ", 5) == 0);
 		CHECK(strstr(msgs[i], b.secret) == NULL);
-		logins += strstr(line, "login: user 'bob' from 127.0.0.1 as editor") != NULL;
+		logins += strstr(line, "login: user 'bob' from 127.0.0.1 as programmer") != NULL;
 	}
 	CHECK(logins == 1);
 	e2e_free_msgs(msgs, n);

@@ -36,7 +36,7 @@ const char *users_status_str(enum users_status st)
 	return "?";
 }
 
-static const char *const role_names[] = {"viewer", "operator", "editor", "admin"};
+static const char *const role_names[] = {"viewer", "operator", "programmer", "admin"};
 
 const char *users_role_name(enum user_role role)
 {
@@ -147,7 +147,7 @@ static bool parse_record(const cJSON *obj, size_t index, UserRecord *r, const ch
 		problem = "expected 1-32 bytes of UTF-8 without control characters";
 	} else if (!cJSON_IsString(item[1]) || !users_role_parse(item[1]->valuestring, &r->role)) {
 		member = "role";
-		problem = "expected \"admin\", \"editor\", \"operator\" or \"viewer\"";
+		problem = "expected \"admin\", \"programmer\", \"operator\" or \"viewer\"";
 	} else if (!decode_exact(item[2], r->salt, USERS_SALT_SIZE)) {
 		member = "salt";
 		problem = "expected the base64 of 16 bytes";

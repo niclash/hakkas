@@ -292,7 +292,136 @@ h1, h2, h3 {
   flex: 1;
   min-height: 0;
   gap: 12px;
-  padding: 12px 16px 16px;
+  padding: 12px 0 16px;   /* the sides are the panes' edges */
+}
+
+/* No right pane (the map without an environment). */
+.hk-workspace > :last-child:not(.hk-side) {
+  margin-right: 16px;
+}
+
+/* ---- The side panes (06 §4.19) --------------------------------------------------- */
+
+.hk-side {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.hk-side.right {
+  flex-direction: row-reverse;
+}
+
+.hk-edge {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 16px;
+  flex-shrink: 0;
+}
+
+/* Hidden or automatic, the canvas has the room. */
+.hk-side.away .hk-edge,
+.hk-side.over .hk-edge {
+  background: var(--hk-surface);
+  border-block: var(--hk-border-width) solid var(--hk-border);
+}
+
+/* Not under the pane's surround. */
+.hk-side.over .hk-edge {
+  position: relative;
+  z-index: 31;
+}
+
+.hk-side.left.away,
+.hk-side.left.over {
+  margin-right: -8px;
+}
+
+.hk-side.right.away,
+.hk-side.right.over {
+  margin-left: -8px;
+}
+
+.hk-edge-button {
+  width: 16px;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--hk-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.hk-edge-button:hover {
+  color: var(--hk-text);
+  background: var(--hk-surface);
+}
+
+.hk-edge-button[aria-pressed="true"] {
+  color: var(--hk-accent-text);
+  background: var(--hk-accent);
+}
+
+/* Beside the edge, over the canvas. */
+.hk-side.away .hk-sidebar,
+.hk-side.over .hk-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.hk-side.left.away .hk-sidebar,
+.hk-side.left.over .hk-sidebar {
+  left: 16px;
+}
+
+.hk-side.right.away .hk-sidebar,
+.hk-side.right.over .hk-sidebar {
+  right: 16px;
+}
+
+.hk-side.over:not(.away) .hk-sidebar {
+  z-index: 30;
+  background: var(--hk-bg);
+  box-shadow: 0 0 0 8px var(--hk-bg), var(--hk-shadow);
+}
+
+.hk-side.away .hk-sidebar {
+  visibility: hidden;
+}
+
+/* What floats over the page stays when its pane goes in. */
+.hk-side.away .hk-overlay,
+.hk-side.away .hk-notice,
+.hk-side.away .hk-device {
+  visibility: visible;
+}
+
+/* The download dialog (06 §4.16). */
+.hk-download {
+  max-width: 400px;
+}
+
+.hk-download-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.hk-download-choice small {
+  display: block;
+  color: var(--hk-text-muted);
+}
+
+.hk-download-choice.disabled {
+  opacity: 0.6;
 }
 
 .hk-sidebar {

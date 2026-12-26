@@ -62,18 +62,18 @@ static void test_names_and_roles(void)
 	CHECK(!users_name_valid("new\nline"));
 	CHECK(!users_name_valid("del\x7f"));
 
-	const char *names[] = {"viewer", "operator", "editor", "admin"};
+	const char *names[] = {"viewer", "operator", "programmer", "admin"};
 	for (int i = 0; i < 4; i++) {
 		enum user_role r = USER_ROLE_ADMIN;
 		CHECK(users_role_parse(names[i], &r));
 		CHECK(r == (enum user_role)i);
 		CHECK_STREQ(users_role_name((enum user_role)i), names[i]);
 	}
-	enum user_role r = USER_ROLE_EDITOR;
+	enum user_role r = USER_ROLE_PROGRAMMER;
 	CHECK(!users_role_parse("Admin", &r));
 	CHECK(!users_role_parse("root", &r));
 	CHECK(!users_role_parse(NULL, &r));
-	CHECK(r == USER_ROLE_EDITOR);
+	CHECK(r == USER_ROLE_PROGRAMMER);
 	CHECK_STREQ(users_role_name((enum user_role)7), "?");
 }
 
@@ -95,11 +95,11 @@ static void test_changes(void)
 	users_init(&store);
 	CHECK(store.count == 0);
 	rnd_next = 0;
-	CHECK(users_add(&store, "alice", USER_ROLE_EDITOR, "pencil", 6, 7, fake_random) ==
+	CHECK(users_add(&store, "alice", USER_ROLE_PROGRAMMER, "pencil", 6, 7, fake_random) ==
 	      USERS_OK);
 	CHECK(store.count == 1);
 	const UserRecord *r = users_find(&store, "alice");
-	CHECK(r != NULL && r->role == USER_ROLE_EDITOR && r->iterations == 7);
+	CHECK(r != NULL && r->role == USER_ROLE_PROGRAMMER && r->iterations == 7);
 	for (int i = 0; r != NULL && i < USERS_SALT_SIZE; i++)
 		CHECK(r->salt[i] == i); /* the random source's bytes */
 	if (r != NULL)
@@ -133,7 +133,7 @@ static void test_changes(void)
 	UserRecord before = *users_find(&store, "alice");
 	CHECK(users_passwd(&store, "alice", "secret", 6, 3, fake_random) == USERS_OK);
 	r = users_find(&store, "alice");
-	CHECK(r->role == USER_ROLE_EDITOR && r->iterations == 3);
+	CHECK(r->role == USER_ROLE_PROGRAMMER && r->iterations == 3);
 	CHECK(memcmp(r->salt, before.salt, USERS_SALT_SIZE) != 0);
 	check_keys(r, "secret");
 	CHECK(users_passwd(&store, "nobody", "x", 1, 1, fake_random) == USERS_ERR_NOT_FOUND);
@@ -363,7 +363,7 @@ static void test_file(void)
 
 	users_init(&store);
 	rnd_next = 0;
-	CHECK(users_add(&store, "alice", USER_ROLE_EDITOR, "pencil", 6, 16, fake_random) ==
+	CHECK(users_add(&store, "alice", USER_ROLE_PROGRAMMER, "pencil", 6, 16, fake_random) ==
 	      USERS_OK);
 	CHECK(users_add(&store, "bob", USER_ROLE_VIEWER, "pw", 2, 16, fake_random) == USERS_OK);
 	CHECK(users_save(&store, path) == USERS_OK);

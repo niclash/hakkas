@@ -86,7 +86,7 @@ static const AuthEvents events = {on_expired, on_challenge};
 static void setup(void)
 {
 	users_init(&users);
-	CHECK(users_add(&users, "alice", USER_ROLE_EDITOR, "pencil", 6, ITERATIONS,
+	CHECK(users_add(&users, "alice", USER_ROLE_PROGRAMMER, "pencil", 6, ITERATIONS,
 			fake_random) == USERS_OK);
 	CHECK(users_add(&users, "victor", USER_ROLE_VIEWER, "seeing", 6, ITERATIONS,
 			fake_random) == USERS_OK);
@@ -220,8 +220,8 @@ static void test_login(void)
 	client_proof("alice", "pencil", &ch, proof, sig);
 	AuthProof p;
 	CHECK(az.ops->verify_proof(az.self, c, "alice", ch.nonce, NULL, proof, &p) == AUTH_OK);
-	CHECK(p.role == USER_ROLE_EDITOR);
-	CHECK(p.capabilities == auth_role_capabilities(USER_ROLE_EDITOR));
+	CHECK(p.role == USER_ROLE_PROGRAMMER);
+	CHECK(p.capabilities == auth_role_capabilities(USER_ROLE_PROGRAMMER));
 	CHECK_STREQ(p.server_signature, sig);
 	CHECK(az.ops->state(az.self, c) == AUTH_STATE_VERIFIED);
 	CHECK(az.ops->capabilities_for(az.self, c) == 0); /* no session yet */
@@ -236,7 +236,7 @@ static void test_login(void)
 	uint8_t raw[18];
 	CHECK(crypto_base64url_decode(secret, 22, raw, sizeof(raw), &n) && n == 16);
 	CHECK(az.ops->state(az.self, c) == AUTH_STATE_AUTHENTICATED);
-	CHECK(az.ops->capabilities_for(az.self, c) == auth_role_capabilities(USER_ROLE_EDITOR));
+	CHECK(az.ops->capabilities_for(az.self, c) == auth_role_capabilities(USER_ROLE_PROGRAMMER));
 	CHECK(az.ops->validate_secret(az.self, c, secret));
 	char other[AUTH_SECRET_SIZE];
 	memcpy(other, secret, sizeof(other));
@@ -572,13 +572,13 @@ static void test_capabilities(void)
 	uint32_t viewer = AUTH_CAP_PROTOCOL_COMPONENT | AUTH_CAP_NETWORK_STATUS |
 			  AUTH_CAP_NETWORK_DATA | AUTH_CAP_GRAPH_READONLY;
 	uint32_t oper = viewer | AUTH_CAP_NETWORK_CONTROL;
-	uint32_t editor = oper | AUTH_CAP_PROTOCOL_GRAPH | AUTH_CAP_PROTOCOL_RUNTIME |
+	uint32_t prog = oper | AUTH_CAP_PROTOCOL_GRAPH | AUTH_CAP_PROTOCOL_RUNTIME |
 			  AUTH_CAP_NETWORK_PERSIST | AUTH_CAP_COMPONENT_SETSOURCE;
 	CHECK(auth_role_capabilities(USER_ROLE_VIEWER) == viewer);
 	CHECK(auth_role_capabilities(USER_ROLE_OPERATOR) == oper);
-	CHECK(auth_role_capabilities(USER_ROLE_EDITOR) == editor);
-	CHECK(auth_role_capabilities(USER_ROLE_ADMIN) == editor);
-	CHECK(editor == AUTH_CAPS_ALL);
+	CHECK(auth_role_capabilities(USER_ROLE_PROGRAMMER) == prog);
+	CHECK(auth_role_capabilities(USER_ROLE_ADMIN) == prog);
+	CHECK(prog == AUTH_CAPS_ALL);
 	CHECK(auth_role_capabilities((enum user_role)9) == 0);
 }
 
@@ -680,10 +680,10 @@ static void test_command_rules(void)
 	/* Who may do what. */
 	uint32_t viewer = auth_role_capabilities(USER_ROLE_VIEWER);
 	uint32_t oper = auth_role_capabilities(USER_ROLE_OPERATOR);
-	uint32_t editor = auth_role_capabilities(USER_ROLE_EDITOR);
+	uint32_t prog = auth_role_capabilities(USER_ROLE_PROGRAMMER);
 	struct {
 		const char *protocol, *command;
-		bool none, viewer, op, editor;
+		bool none, viewer, op, prog;
 	} who[] = {
 		{"runtime", "getruntime", true, true, true, true},
 		{"graph", "connect", false, true, true, true},
@@ -706,7 +706,7 @@ static void test_command_rules(void)
 		CHECK(auth_permits(0, &r) == who[i].none);
 		CHECK(auth_permits(viewer, &r) == who[i].viewer);
 		CHECK(auth_permits(oper, &r) == who[i].op);
-		CHECK(auth_permits(editor, &r) == who[i].editor);
+		CHECK(auth_permits(prog, &r) == who[i].prog);
 	}
 	/* protocol:graph alone also reads. */
 	r = auth_command_rule("graph", "connect");

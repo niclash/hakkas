@@ -18,6 +18,10 @@ defineProps({
     type: [String, null],
     default: "Cancel"
   },
+  okDisabled: {
+    type: Boolean,
+    default: false
+  },
   danger: {
     type: Boolean,
     default: false
@@ -32,7 +36,7 @@ defineEmits({})
       <slot/>
       <div class="hk-actions">
         <button v-if="cancelLabel !== null" class="hk-button" data-testid="dialog-cancel" @click="onCancel()">{{ cancelLabel }}</button>
-        <button class="hk-button primary" :class="{danger}" data-testid="dialog-ok" @click="onOk()">{{ okLabel }}</button>
+        <button class="hk-button primary" :class="{danger}" :disabled="okDisabled" data-testid="dialog-ok" @click="onOk()">{{ okLabel }}</button>
       </div>
     </div>
   </div>

@@ -31,7 +31,7 @@ test.describe("with the log mirrored", () => {
 
 test("a refusal is listed too; who is logged in; About", async ({page, engine}) => {
     await loggedIn(page, engine.url);
-    await expect(page.getByTestId("user")).toHaveText("alice · editor");
+    await expect(page.getByTestId("user")).toHaveText("alice · programmer");
     await openProcess(page, "Simple Example");
     await expect(blocks(page)).toHaveCount(8);
     const clip = {format: "hakkas/blocks", version: 1, links: [],
@@ -49,7 +49,7 @@ test("a refusal is listed too; who is logged in; About", async ({page, engine}) 
 
     await page.getByTestId("about-open").click();
     await expect(page.getByTestId("about-version")).not.toHaveText("—");
-    await expect(page.getByTestId("about-user")).toHaveText("alice (editor)");
+    await expect(page.getByTestId("about-user")).toHaveText("alice (programmer)");
     await expect(page.getByTestId("about-capabilities")).toContainText("protocol:graph");
     await page.getByTestId("dialog-ok").click();
     await expect(page.getByTestId("about")).toHaveCount(0);

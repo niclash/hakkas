@@ -6,7 +6,7 @@ import {createHash, createHmac, pbkdf2Sync, randomBytes, timingSafeEqual} from "
 // A users.json record (02 §2.2).
 export interface UserRecord {
     user: string;
-    role: "admin" | "editor" | "operator" | "viewer";
+    role: "admin" | "programmer" | "operator" | "viewer";
     salt: string;
     iterations: number;
     stored_key: string;
@@ -17,7 +17,7 @@ const hmac = (key: Buffer, text: string) => createHmac("sha256", key).update(tex
 const sha256 = (data: Buffer) => createHash("sha256").update(data).digest();
 
 // Few iterations keep the tests fast; the engine accepts any count from 1 (02 §2.2).
-export function makeUser(user: string, password: string, role: UserRecord["role"] = "editor",
+export function makeUser(user: string, password: string, role: UserRecord["role"] = "programmer",
                          iterations = 1024): UserRecord {
     const salt = randomBytes(16);
     const salted = pbkdf2Sync(Buffer.from(password, "utf8"), salt, iterations, 32, "sha256");

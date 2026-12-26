@@ -84,13 +84,13 @@ The `TZ` documentation of any Linux system lists the forms.
 Users are created on the controller itself, never over the network:
 
 ```sh
-hakkas --confdir /etc/hakkas user add alice --role editor     # asks for the password twice
+hakkas --confdir /etc/hakkas user add alice --role programmer   # asks for the password twice
 hakkas --confdir /etc/hakkas user passwd alice                # a new password
 hakkas --confdir /etc/hakkas user del alice
 hakkas --confdir /etc/hakkas user list                        # name and role per line
 ```
 
-The roles are `viewer`, `operator`, `editor` and `admin` (Section 10.1).
+The roles are `viewer`, `operator`, `programmer` and `admin` (Section 10.1).
 
 The file keeps no password, only what a login needs to check one. A change takes effect at the
 next login, without a restart. Sessions already open go on until they end.
@@ -131,7 +131,7 @@ for f in library/schedules/*.json; do cp "$f" "/var/lib/hakkas/types/schedule%2F
 
 Or upload them with *Upload…* in the editor (Section 9.2), which needs no restart.
 
-**Backups**: *Back up* in the editor (Section 9.3) is the usual way. A copy of the data directory
+**Backups**: *Download…* in the editor (Section 9.3) is the usual way. A copy of the data directory
 also works, made while hakkas is stopped.
 
 ## 16.5 Logs

@@ -37,7 +37,7 @@
  * The user commands (02 §2.2; decided in plan task 16, recorded in 05
  * §1.2) edit the users file auth.users_file (default <confdir>/users.json;
  * a missing file is no users): add creates a user with a role (admin,
- * editor, operator, viewer; a name that exists is refused), passwd sets an
+ * programmer, operator, viewer; a name that exists is refused), passwd sets an
  * existing user's password (the role stays), del removes a user, list prints
  * "<name> <role>" per user, nothing else. add and passwd read the password
  * from in (platform/posix/password.h: a terminal with echo off and asked

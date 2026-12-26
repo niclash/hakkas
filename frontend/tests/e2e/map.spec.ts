@@ -2,7 +2,7 @@ import type {Page} from "@playwright/test";
 import {readFileSync} from "node:fs";
 import {expect, test, VIEWER} from "./fixtures";
 import {EXAMPLE_GRAPH} from "./paths";
-import {loggedIn, processItem} from "./ui";
+import {backUp, loggedIn, processItem} from "./ui";
 
 // 06 §4.17 (plan task 79): the process map — every process with its ports, the links between
 // them (02 §3.8), drawn, pulled and deleted through the engine, undone, followed from another
@@ -190,7 +190,7 @@ test("links in a backup and a restore; a replaced process keeps its links", asyn
         return (await other.next(m => m.protocol === "link" && m.command === "links")).payload.links;
     };
 
-    const backup = await downloaded(() => page.getByTestId("process-backup").click());
+    const backup = await downloaded(() => backUp(page));
     expect(backup.links).toEqual([LINK]);
     const consumer = await downloaded(async () => {
         await processItem(page, "Consumer").hover();

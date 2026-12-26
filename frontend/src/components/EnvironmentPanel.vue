@@ -62,6 +62,7 @@ import MappingDialog from "@/components/floweditor/MappingDialog.vue";
 import DeviceWindow from "@/components/DeviceWindow.vue";
 import {useCollapsed} from "@/components/collapsed";
 import {device} from "@/components/device";
+import {saveFile} from "@/components/save-file";
 
 const d = computed(() => environment.description);
 
@@ -165,13 +166,8 @@ const save = () => {
   const desc = d.value;
   if (desc === undefined || process.value === "")
     return;
-  const text = bindingsFileText(desc.name, bindingsOf(process.value));
-  const url = URL.createObjectURL(new Blob([text], {type: "application/json"}));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = processName(process.value).replace(/[^A-Za-z0-9_.-]+/g, "_") + ".bindings.json";
-  a.click();
-  URL.revokeObjectURL(url);
+  saveFile(bindingsFileText(desc.name, bindingsOf(process.value)),
+      processName(process.value).replace(/[^A-Za-z0-9_.-]+/g, "_") + ".bindings.json");
 };
 
 // The process's bindings replaced by entries: one step (06 §4.13), the engine's events show it.

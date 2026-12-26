@@ -39,9 +39,9 @@ describe("login", () => {
         t.receive("auth", "challenge", reply);
         await until(() => t.sent.length === 2);
         const signature = verifyProof(record, reply.nonce, t.sent[1].payload.proof);
-        t.receive("auth", "login", {secret: "s3cr3t", role: "editor", capabilities: ["protocol:graph"],
+        t.receive("auth", "login", {secret: "s3cr3t", role: "programmer", capabilities: ["protocol:graph"],
                                            server_signature: signature});
-        expect(t.logins).toEqual([{user: "alice", secret: "s3cr3t", role: "editor", capabilities: ["protocol:graph"]}]);
+        expect(t.logins).toEqual([{user: "alice", secret: "s3cr3t", role: "programmer", capabilities: ["protocol:graph"]}]);
         expect(t.failures).toEqual([]);
     });
 
@@ -50,7 +50,7 @@ describe("login", () => {
         const reply = challengeReply(record, t.sent[0].payload.cnonce);
         t.receive("auth", "challenge", reply);
         await until(() => t.sent.length === 2);
-        t.receive("auth", "login", {secret: "s3cr3t", role: "editor", capabilities: [],
+        t.receive("auth", "login", {secret: "s3cr3t", role: "programmer", capabilities: [],
                                            server_signature: Buffer.alloc(32).toString("base64")});
         expect(t.logins).toEqual([]);
         expect(t.failures).toEqual(["The server could not prove its identity"]);
@@ -66,7 +66,7 @@ describe("login", () => {
     it("refuses a login reply without a challenge", () => {
         const t = startLogin("secret");
         t.conn.proto.auth.abandon_login();
-        t.receive("auth", "login", {secret: "x", role: "editor", capabilities: [], server_signature: ""});
+        t.receive("auth", "login", {secret: "x", role: "programmer", capabilities: [], server_signature: ""});
         expect(t.logins).toEqual([]);
     });
 
@@ -76,7 +76,7 @@ describe("login", () => {
         t.receive("auth", "challenge", reply);
         await until(() => t.sent.length === 2);
         const signature = verifyProof(record, reply.nonce, t.sent[1].payload.proof);
-        t.receive("auth", "login", {secret: "s", role: "editor", capabilities: [],
+        t.receive("auth", "login", {secret: "s", role: "programmer", capabilities: [],
                                            server_signature: signature, resume: "aWQx"});
         const login = t.logins[0] as { resume: KeptSession };
         expect(login.resume.user).toBe("alice");
@@ -120,7 +120,7 @@ describe("resume", () => {
                                          payload: {user: "alice", nonce, resume: "aWQx"}});
         const signature = verifyResumeProof(key, "alice", nonce, "aWQx", t.sent[1].payload.proof);
         expect(signature).toBeDefined();
-        t.receive("auth", "login", {secret: "s", role: "editor", capabilities: [],
+        t.receive("auth", "login", {secret: "s", role: "programmer", capabilities: [],
                                            server_signature: signature, resume: "aWQy"});
         expect(t.failures).toEqual([]);
         expect(t.logins[0].resume?.id).toBe("aWQy");
@@ -130,7 +130,7 @@ describe("resume", () => {
     it("refuses a reply whose server signature does not match", () => {
         const t = startResume();
         t.receive("auth", "challenge", {nonce: t.sent[0].payload.cnonce + "c2VydmVy"});
-        t.receive("auth", "login", {secret: "s", role: "editor", capabilities: [],
+        t.receive("auth", "login", {secret: "s", role: "programmer", capabilities: [],
                                            server_signature: Buffer.alloc(32).toString("base64"), resume: "aWQy"});
         expect(t.logins).toEqual([]);
         expect(t.failures).toEqual(["The server could not prove its identity"]);

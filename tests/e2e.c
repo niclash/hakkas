@@ -104,8 +104,8 @@ void e2e_setup(const char *name)
 		const char *name;
 		enum user_role role;
 	} test_users[] = {
-		{"alice", USER_ROLE_EDITOR},
-		{"bob", USER_ROLE_EDITOR},
+		{"alice", USER_ROLE_PROGRAMMER},
+		{"bob", USER_ROLE_PROGRAMMER},
 		{"oscar", USER_ROLE_OPERATOR},
 		{"vera", USER_ROLE_VIEWER},
 	};

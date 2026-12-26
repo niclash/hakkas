@@ -9,8 +9,9 @@ not.
 The safe way to build a control program is away from the plant:
 
 1. **Describe the controller** as an environment file for the Colibri emulator: the carrier and
-   its modules, slot by slot (Appendix D). The examples' files, such as
-   `examples/thermostat/thermostat.json`, are a start.
+   its modules, slot by slot (Appendix D). If you have the device, *Download…* on it makes the file
+   (9.2). Otherwise the examples' files, such as `examples/thermostat/thermostat.json`, are a
+   start.
 2. **Build and test** the process on your desktop, against the emulator. Set the sensors by hand
    in the emulator's page, and watch the actuators in the device window. The examples are tested
    this way automatically, too (Section 13.10).
@@ -32,6 +33,20 @@ It holds:
 - the process, as the controller has it (also unsaved changes);
 - its bindings, with the environment's name;
 - every composite type it uses, and the types those use.
+
+**Download…** (above the process list) asks what to take:
+
+![The Download dialog](../images/screenshots/download-dialog.png)
+
+- **From**: every process, or only the open one.
+- **Processes**: from every process, this is a backup (9.3).
+- **Bindings**: with the processes, in the same file. Without them, a bindings file for each
+  process that has any (Section 8.4).
+- **Environment**: the carrier board and the module in each slot, as `<environment>.json`, for the
+  Colibri emulator (Appendix D). The emulator then has the same modules in the same slots, and the
+  same name, so that the bindings apply there as they do on the controller.
+
+Your browser may ask once whether the page may save several files.
 
 Downloading changes nothing on the controller, and every role may download.
 
@@ -77,12 +92,12 @@ At the end, a report lists each process and type with anything that was refused 
 applied. For example, a block whose type the controller does not have is refused, and the rest
 of the process is made. Closing the report opens the uploaded process.
 
-Uploading is for editors and admins. It cannot be undone: download what an upload would replace
+Uploading is for programmers and admins. It cannot be undone: download what an upload would replace
 first, if you might want it back.
 
 ## 9.3 Backup and restore
 
-**Back up** (above the process list) saves `<controller> <date>.backup.json`. It holds every
+**Download…** (above the process list), then *Download*, saves `<controller> <date>.backup.json`. It holds every
 process with its bindings, every composite type, every link between processes (Chapter 11) and the
 names given to the I/O channels (Section 8.1), in the same form as a process file. Every role may
 make a backup.
@@ -111,7 +126,8 @@ carry:
 - **Users and passwords.** They belong to the controller, and a file must never carry secrets.
 - **The controller's configuration**, such as its time zone, network settings or change
   threshold (Chapter 16).
-- **The environment itself.** The modules are hardware; the file only names the environment it
+- **The environment itself.** The modules are hardware, and are downloaded as a file of their own
+  for the emulator (9.2). A process file only names the environment it
   was bound on, so that the upload can tell when it meets another.
 - **Kept values**, such as a Counter's with `retain`. Restoring an old backup would bring back old
   counts.

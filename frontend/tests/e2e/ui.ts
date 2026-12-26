@@ -1,16 +1,16 @@
 // Page helpers: what a user does in the frontend, and what they see.
 
 import {expect, type Locator, type Page} from "@playwright/test";
-import {EDITOR, type TestUser} from "./fixtures";
+import {PROGRAMMER, type TestUser} from "./fixtures";
 
-export async function login(page: Page, url: string, user: TestUser = EDITOR) {
+export async function login(page: Page, url: string, user: TestUser = PROGRAMMER) {
     await page.goto(url);
     await page.fill("#user", user.user);
     await page.fill("#password", user.password);
     await page.click("button[type=submit]");
 }
 
-export async function loggedIn(page: Page, url: string, user: TestUser = EDITOR) {
+export async function loggedIn(page: Page, url: string, user: TestUser = PROGRAMMER) {
     await login(page, url, user);
     await expect(page.getByTestId("logout")).toBeVisible();
 }
@@ -82,4 +82,10 @@ export async function selectedIds(page: Page): Promise<string[]> {
 export async function blockCentre(page: Page, id: string): Promise<{ x: number, y: number }> {
     const box = (await block(page, id).boundingBox())!;
     return {x: box.x + box.width / 2, y: box.y + box.height / 2};
+}
+
+// Everything on the engine, as the Download dialog opens (06 §4.16).
+export async function backUp(page: Page) {
+    await page.getByTestId("process-downloads").click();
+    await page.getByTestId("dialog-ok").click();
 }

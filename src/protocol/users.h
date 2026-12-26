@@ -66,7 +66,7 @@
 enum user_role {
 	USER_ROLE_VIEWER = 0,
 	USER_ROLE_OPERATOR,
-	USER_ROLE_EDITOR,
+	USER_ROLE_PROGRAMMER,
 	USER_ROLE_ADMIN,
 };
 
@@ -101,7 +101,7 @@ typedef struct {
 	size_t count;
 } UserStore;
 
-/* The role's name ("viewer", "operator", "editor", "admin"), "?" otherwise. */
+/* The role's name ("viewer", "operator", "programmer", "admin"), "?" otherwise. */
 const char *users_role_name(enum user_role role);
 
 /* Parses a role name (exact, lower case) into *out. False otherwise. */

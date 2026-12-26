@@ -403,7 +403,7 @@ static void setup_with(Authorizer az, bool mirror)
 	fake.challenge_result = AUTH_OK;
 	fake.verify_result = AUTH_OK;
 	fake.issue_ok = true;
-	fake.role = USER_ROLE_EDITOR;
+	fake.role = USER_ROLE_PROGRAMMER;
 	fake_conn_count = 0;
 }
 
@@ -713,7 +713,7 @@ static void test_secret_gating(void)
 static void test_capabilities(void)
 {
 	/* Each known command and the roles that may run it (bit per role:
-	 * viewer, operator, editor, admin). */
+	 * viewer, operator, programmer, admin). */
 	static const struct {
 		const char *protocol, *command;
 		unsigned roles;
@@ -731,7 +731,7 @@ static void test_capabilities(void)
 		{"network", "persist", 0xC},	  {"component", "source", 0xC},
 	};
 	static const enum user_role roles[] = {USER_ROLE_VIEWER, USER_ROLE_OPERATOR,
-					       USER_ROLE_EDITOR, USER_ROLE_ADMIN};
+					       USER_ROLE_PROGRAMMER, USER_ROLE_ADMIN};
 	for (size_t r = 0; r < 4; r++) {
 		setup();
 		FakeConn f;
@@ -874,8 +874,8 @@ static void test_expiry(void)
 	FakeConn a, b;
 	conn_open(&a);
 	conn_open(&b);
-	login_as(&a, USER_ROLE_EDITOR);
-	const char *sb = login_as(&b, USER_ROLE_EDITOR);
+	login_as(&a, USER_ROLE_PROGRAMMER);
+	const char *sb = login_as(&b, USER_ROLE_PROGRAMMER);
 	/* new_graph and the new graph's status (unsaved, 02 §3.3) each. */
 	command(&b, "runtime", "new_graph", "{'id':'g1'}", sb);
 	CHECK(a.count == 2 && b.count == 2);
@@ -1020,7 +1020,7 @@ static void test_new_delete_graph(void)
 	conn_open(&b);
 	conn_open(&anon);
 	conn_open(&viewer);
-	const char *sa = login_as(&a, USER_ROLE_EDITOR);
+	const char *sa = login_as(&a, USER_ROLE_PROGRAMMER);
 	const char *sb = login_as(&b, USER_ROLE_ADMIN);
 	const char *sv = login_as(&viewer, USER_ROLE_VIEWER);
 
@@ -1439,7 +1439,7 @@ static const char *client_login(FakeConn *f, const char *user, const char *passw
 	snprintf(secret, sizeof(secret), "%s", payload_str(msg(f, 0), "secret"));
 	if (secret[0] != '\0') {
 		CHECK_STREQ(payload_str(msg(f, 0), "server_signature"), ssig64);
-		CHECK_STREQ(payload_str(msg(f, 0), "role"), "editor");
+		CHECK_STREQ(payload_str(msg(f, 0), "role"), "programmer");
 		CHECK(strstr(msg(f, 0), "\"capabilities\":[\"protocol:runtime\",\"protocol:graph\","
 					"\"protocol:component\",\"graph:readonly\","
 					"\"network:status\",\"network:persist\",\"network:data\","
@@ -1454,7 +1454,7 @@ static void test_real_authorizer(void)
 {
 	static UserStore users;
 	users_init(&users);
-	CHECK(users_add(&users, "alice", USER_ROLE_EDITOR, "pencil", 6, 64, test_random) ==
+	CHECK(users_add(&users, "alice", USER_ROLE_PROGRAMMER, "pencil", 6, 64, test_random) ==
 	      USERS_OK);
 	AuthConfig ac = {
 		.users = &users,
@@ -1578,8 +1578,8 @@ static void clients_open(Clients *k, const char *graph)
 	conn_open(&k->b);
 	conn_open(&k->v);
 	conn_open(&k->anon);
-	k->sa = login_as(&k->a, USER_ROLE_EDITOR);
-	k->sb = login_as(&k->b, USER_ROLE_EDITOR);
+	k->sa = login_as(&k->a, USER_ROLE_PROGRAMMER);
+	k->sb = login_as(&k->b, USER_ROLE_PROGRAMMER);
 	k->sv = login_as(&k->v, USER_ROLE_VIEWER);
 	if (graph != NULL) {
 		char payload[128];
@@ -1989,8 +1989,8 @@ static void test_scoping(void)
 	conn_open(&a);
 	conn_open(&b);
 	conn_open(&u);
-	const char *sa = login_as(&a, USER_ROLE_EDITOR);
-	const char *sb = login_as(&b, USER_ROLE_EDITOR);
+	const char *sa = login_as(&a, USER_ROLE_PROGRAMMER);
+	const char *sb = login_as(&b, USER_ROLE_PROGRAMMER);
 	login_as(&u, USER_ROLE_VIEWER); /* unscoped: every graph */
 	command(&a, "graph", "connect", "{'id':'g1'}", sa);
 	command(&b, "graph", "connect", "{'id':'g2'}", sb);
@@ -2053,7 +2053,7 @@ static void test_scoping(void)
 	/* A logout and a new login start unscoped (02 §4.1). */
 	command(&a, "auth", "logout", "{}", "");
 	clear(&a);
-	login_as(&a, USER_ROLE_EDITOR);
+	login_as(&a, USER_ROLE_PROGRAMMER);
 	command(&b, "graph", "addnode", "{'id':'k','graph':'g1','component':'math/Add2'}", sb);
 	CHECK(a.count == 1);
 	conn_close(&a);
@@ -2146,7 +2146,7 @@ static void test_connect_snapshot(void)
 	 * retained entries go with it, without events. */
 	command(&f, "auth", "logout", "{}", "");
 	clear(&f);
-	s = login_as(&f, USER_ROLE_EDITOR);
+	s = login_as(&f, USER_ROLE_PROGRAMMER);
 	/* gs was loaded, so saved: its first change is followed by its status
 	 * (02 §3.3). */
 	command(&f, "graph", "changenode", "{'id':'p','metadata':{'x':3},'graph':'gs'}", s);
@@ -2939,7 +2939,7 @@ static void test_env_watch(void)
 	/* Two watchers each get a change; unwatch and logout end it. */
 	FakeConn g;
 	conn_open(&g);
-	const char *t = login_as(&g, USER_ROLE_EDITOR);
+	const char *t = login_as(&g, USER_ROLE_PROGRAMMER);
 	command(&g, "environment", "watch", "{}", t);
 	clear(&g);
 	sense(0, 1, linkable_from_f64(4));
@@ -2975,7 +2975,7 @@ static void test_composite(void)
 	CHECK(composite_types_register_text(text, strlen(text), &cm, NULL) == COMPOSITE_OK);
 	FakeConn f;
 	conn_open(&f);
-	const char *s = login_as(&f, USER_ROLE_EDITOR);
+	const char *s = login_as(&f, USER_ROLE_PROGRAMMER);
 
 	command(&f, "component", "list", "{}", s);
 	size_t types = block_types_count();
@@ -3109,7 +3109,7 @@ static void groups_setup(Clients *k, FakeConn *o, const char **so)
 	CHECK(graphs_add_initial(&gs, "g1", "n2", "in2", &three, NULL) == GRAPH_OK);
 	clients_open(k, "g1");
 	conn_open(o);
-	*so = login_as(o, USER_ROLE_EDITOR);
+	*so = login_as(o, USER_ROLE_PROGRAMMER);
 	CHECK(protocol_conn_scope(o->pc, "g2"));
 }
 
@@ -3589,7 +3589,7 @@ static void test_users_reload(void)
 	snprintf(path, sizeof(path), "%s/users-reload.json", root);
 	static UserStore users;
 	users_init(&users);
-	CHECK(users_add(&users, "alice", USER_ROLE_EDITOR, "pencil", 6, 64, test_random) ==
+	CHECK(users_add(&users, "alice", USER_ROLE_PROGRAMMER, "pencil", 6, 64, test_random) ==
 	      USERS_OK);
 	CHECK(users_save(&users, path) == USERS_OK);
 	static UserStore start;
@@ -3613,7 +3613,7 @@ static void test_users_reload(void)
 	CHECK(client_login(&f, "alice", "pencil")[0] != '\0');
 	conn_close(&f);
 	/* A user added while the engine runs can log in at once. */
-	CHECK(users_add(&users, "bob", USER_ROLE_EDITOR, "secret", 6, 64, test_random) ==
+	CHECK(users_add(&users, "bob", USER_ROLE_PROGRAMMER, "secret", 6, 64, test_random) ==
 	      USERS_OK);
 	CHECK(users_save(&users, path) == USERS_OK);
 	FakeConn b;
@@ -3849,7 +3849,7 @@ static void test_link_watch(void)
 	conn_open(&f);
 	conn_open(&g);
 	const char *s = login_as(&f, USER_ROLE_VIEWER); /* live values: a viewer may */
-	const char *t = login_as(&g, USER_ROLE_EDITOR);
+	const char *t = login_as(&g, USER_ROLE_PROGRAMMER);
 	/* The values reach a connection scoped to another process too. */
 	CHECK(protocol_conn_scope(f.pc, "elsewhere") && protocol_conn_scope(g.pc, "elsewhere"));
 
