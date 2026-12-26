@@ -165,6 +165,7 @@ export class AuthProtocol {
             this.failed("The server could not prove its identity");
             return;
         }
+        this.connection.sessionKey = pending.resumeKey;
         const login: OnLogin = {user: pending.user, secret: payload.secret, role: payload.role, capabilities: payload.capabilities};
         if (typeof payload.resume === "string" && pending.resumeKey !== undefined)
             login.resume = {user: pending.user, id: payload.resume, key: pending.resumeKey};

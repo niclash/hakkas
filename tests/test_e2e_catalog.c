@@ -27,6 +27,10 @@
 #include "platform/pal.h"
 #include "protocol/messages.h"
 
+#define ALL_CAPS                                                                                   \
+	"['protocol:runtime','protocol:graph','protocol:component','graph:readonly',"             \
+	"'network:status','network:persist','network:data','network:control',"                   \
+	"'component:setsource','users:manage']"
 #define PROGRAMMER_CAPS                                                                            \
 	"['protocol:runtime','protocol:graph','protocol:component','graph:readonly',"             \
 	"'network:status','network:persist','network:data','network:control',"                   \
@@ -440,7 +444,7 @@ static void test_runtime(void)
 	CHECK(e2e_connect(&c));
 	e2e_send(&c, "runtime", "getruntime", "{}");
 	snprintf(want, sizeof(want),
-		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" PROGRAMMER_CAPS
+		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" ALL_CAPS
 		 ",'capabilities':[]%s",
 		 cfg->engine_id, hakkas_version(), rest);
 	EXPECT(&c, "runtime", "runtime", want);
@@ -454,7 +458,7 @@ static void test_runtime(void)
 	CHECK(e2e_login(&c, "alice"));
 	e2e_send(&c, "runtime", "getruntime", "{}");
 	snprintf(want, sizeof(want),
-		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" PROGRAMMER_CAPS
+		 "{'id':'%s','label':'Hakkas','version':'%s','allCapabilities':" ALL_CAPS
 		 ",'capabilities':" PROGRAMMER_CAPS "%s",
 		 cfg->engine_id, hakkas_version(), rest);
 	EXPECT(&c, "runtime", "runtime", want);

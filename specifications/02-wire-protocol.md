@@ -113,7 +113,7 @@ One record per user:
 where `SaltedPassword = PBKDF2-HMAC-SHA256(password, salt, iterations, 32 bytes)` and `ClientKey = HMAC(SaltedPassword, "Client Key")`. Neither the password nor `SaltedPassword` is stored. Knowing `stored_key` does not let someone log in.
 
 - **Location**: the users file (`users.json`, JSON array of the records above). It lives in the configuration directory on POSIX (`<confdir>/users.json`) and at `/carrier/config/users.json` on Zephyr (`05-app-lifecycle-persistence.md` §1). It is written atomically like every other persisted file (`05-app-lifecycle-persistence.md` §2.3).
-- **Provisioning**: users are created and changed only locally, never over the network in this version:
+- **Provisioning**: the first admin is created locally; an admin then manages users from the editor (§3.9). Locally:
   - POSIX: `hakkas user add <name> --role <role>`, `hakkas user passwd <name>`, `hakkas user del <name>`, `hakkas user list` (the password is read interactively from the terminal, never from argv).
   - Zephyr: the same commands in the Zephyr shell over the console/USB-CDC backend. Physical access to the console is the trust anchor.
 - **No default credentials**: nothing is compiled into the binary. If the users file is missing or empty, every login is refused and the web server's root page still loads, but the frontend can only show "no users provisioned".
@@ -198,11 +198,11 @@ The role in the user's record determines which FBP capabilities (upstream `fbp-p
 | `viewer` | `protocol:component`, `network:status`, `network:data`, `graph:readonly` | see graphs, components, status, live values |
 | `operator` | viewer + `network:control` | also start/stop graphs |
 | `programmer` | operator + `protocol:graph`, `protocol:runtime`, `network:persist`, `component:setsource` | also edit/create/delete/persist graphs, register type files |
-| `admin` | programmer (reserved for future remote user management) | same as programmer for now |
+| `admin` | programmer + `users:manage` | also add, change and remove users (§3.9) |
 
 `programmer` was called `editor` until 2026-12-26 (decided with the user: the editor is the web page; the role is who programs). The old name is not accepted: a users file that has it is malformed (§2.2).
 
-Command → required capability: `graph:connect`/`graph:list`, `component:list`/`getsource`, `trace:*` → `graph:readonly` or `protocol:graph`; `component:source` → `component:setsource` (§3.5); `network:getstatus` → `network:status`; `network:edges` → `network:data`; `network:start`/`stop` → `network:control`; `network:persist` → `network:persist`; graph-mutating `graph:*` → `protocol:graph`; `runtime:new_graph`/`delete_graph` → `protocol:runtime`; `environment:describe`/`getbindings` → `graph:readonly` or `protocol:graph`; `environment:bind`/`unbind` → `protocol:graph`, `environment:watch`/`unwatch` → `network:data` (§3.7); `link:list` → `graph:readonly` or `protocol:graph`, `link:add`/`remove` → `protocol:graph`, `link:watch`/`unwatch` → `network:data` (§3.8); `runtime:getruntime` → none. A command whose capability the session lacks → `network:error` `"Not permitted: <protocol>:<command>"`.
+Command → required capability: `graph:connect`/`graph:list`, `component:list`/`getsource`, `trace:*` → `graph:readonly` or `protocol:graph`; `component:source` → `component:setsource` (§3.5); `network:getstatus` → `network:status`; `network:edges` → `network:data`; `network:start`/`stop` → `network:control`; `network:persist` → `network:persist`; graph-mutating `graph:*` → `protocol:graph`; `runtime:new_graph`/`delete_graph` → `protocol:runtime`; `environment:describe`/`getbindings` → `graph:readonly` or `protocol:graph`; `environment:bind`/`unbind` → `protocol:graph`, `environment:watch`/`unwatch` → `network:data` (§3.7); `link:list` → `graph:readonly` or `protocol:graph`, `link:add`/`remove` → `protocol:graph`, `link:watch`/`unwatch` → `network:data` (§3.8); `users:list`/`remove` → `users:manage`, `users:set` → none (every user may set their own password; the rest needs `users:manage`, §3.9); `runtime:getruntime` → none. A command whose capability the session lacks → `network:error` `"Not permitted: <protocol>:<command>"`.
 
 Implementation decisions (plan task 16, `auth_command_rule`/`auth_permits` in `src/protocol/auth.h`, which the dispatcher of plan task 17 calls):
 - The **read-only graph commands** are exactly `graph:connect` and `graph:list`. **Graph-mutating** are every other graph command of §3.4 and §3.4.2: `rename`, `addnode`, `removenode`, `renamenode`, `changenode`, `addedge`, `removeedge`, `changeedge`, `addinitial`, `removeinitial`, `addinport`, `removeinport`, `renameinport`, `addoutport`, `removeoutport`, `renameoutport`, `addgroup`, `removegroup`, `renamegroup`, `changegroup`.
@@ -255,7 +255,7 @@ Every command below requires an authenticated connection and the capability list
   "id":"<engine_id from the configuration file; a random UUID per boot if not configured>",
   "label":"<label from the configuration file, default \"Hakkas\">",
   "version":"<build version string>",
-  "allCapabilities":["protocol:runtime","protocol:graph","protocol:component","graph:readonly","network:status","network:persist","network:data","network:control","component:setsource"],
+  "allCapabilities":["protocol:runtime","protocol:graph","protocol:component","graph:readonly","network:status","network:persist","network:data","network:control","component:setsource","users:manage"],
   "capabilities":["<the session's capabilities per role, §2.4; [] before login>"],
   "type":"hakkas","namespace":"hakkas","repository":"","repositoryVersion":""
 }}
@@ -490,6 +490,29 @@ The links between processes (`01-architecture-overview.md` §2.2, `00-README.md`
 - **Every link's live value** (decided with the user 2026-12-26, plan task 90; an addition like the rest of the group): for the process map, which shows links of many processes at once — a `network:edges` set (§4.2) is of one process, and names block ports, which the map does not know. `link:values` is `{"values":[{"src":{"graph","port"},"value"}, …]}`: a **linked outport** (`src` as in `link:links`) and the value it last propagated (`01-architecture-overview.md` §3.3), which is what each of its links carries — one entry per outport, however many links leave it. The value has its own JSON type, a number, `true`/`false` or a string (not stringified like `network:data`; a NaN is `null`, as in `environment:values`, §3.7). After the first message, which comes even without any link (`{"values":[]}`), each propagation of a linked outport sends its entry. A stopped process propagates nothing: its outports keep their last value, and before its first start they have the port's default. **Links added or removed meanwhile are followed**: an outport linked for the first time sends its value after the `link:add` event; one whose last link is gone sends no more. The watch is the connection's, independent of the `graph:connect` scope and of its `network:edges` set; it ends with `unwatch`, logout, session expiry and the connection's close; `watch` again starts over.
 - **Back-pressure** of `link:values` (as `environment:values`, §3.7): values are lossy. A message is sent only if the reserve stays free after it (§0); otherwise the outports whose value changed are sent at the next `on_drained`, with their value of that moment, in as many messages as needed, each filled up to the free space above the reserve. When the space runs out again it goes on later with the outport it came to, so a fast one does not hold back the others. Memory: about 100 bytes and the two names per linked outport and watching connection.
 - **Implementation**: `src/protocol/dispatcher.c` (`link` section), the messages in `src/protocol/messages.h`, the rules in `src/protocol/auth.c`, the file write `graph_files_save_links` (`src/app/graph_files.h`).
+
+### 3.9 `users` — managing users (decided with the user 2026-12-26, plan task 95)
+
+An addition to the upstream protocol (`00-README.md` "Protocol compatibility policy"). `users:list` and `users:remove` need `users:manage` (an admin); `users:set` too, except for the own password.
+
+| command | request payload | behavior |
+|---|---|---|
+| `list` | `{}` | Replies `users:users` `{"users":[{"user","role"},…]}`, in the file's order. Never a salt or a key. |
+| `set` | `{"user","role"?,"credentials"?}` | Adds the user (both `role` and `credentials` required), or changes an existing one: the role, the password, or both. Event: `users:set` `{"user","role"}`. |
+| `remove` | `{"user"}` | Removes the user. Event: `users:remove` `{"user"}`. |
+
+- **Events** go to the sender and to every session with `users:manage`: names are not for everyone.
+- **`credentials`** is a new password's record (§2.2), made in the browser: `{"nonce","salt","iterations","keys","mac"}`. The password is never sent, and the record is encrypted, since on plain HTTP who reads `stored_key` and a later login could compute the user's `ClientKey`. With the session's `ResumeKey` (§2.3.1: both sides have it, it is never sent) and secret:
+  - `WrapKey = HMAC(ResumeKey, "User Key," + secret)`, so a recorded message is of no use on another session;
+  - `keys = base64((stored_key + server_key) XOR (HMAC(WrapKey, "1," + nonce) + HMAC(WrapKey, "2," + nonce)))`, 64 bytes; `nonce` is the base64 of 16–64 random bytes, fresh for every message;
+  - `mac = base64(HMAC(WrapKey, "mac," + nonce + "," + role + "," + salt + "," + iterations + "," + keys + "," + user))`, `role` empty when absent. A wrong one changes nothing, so a damaged record never locks a user out.
+  - This is as strong as the admin's own password: whoever guesses that from a recorded login (§2.1) can also read the record.
+- **The own password** (any role, no `role` member) is set only on a connection whose session began with a **password login at most 60 s ago**, not a resumed one: the login proves the old password, under its rate limits. The editor opens a second connection for it. Otherwise: `"Log in with the old password first"`.
+- **Sessions**: a changed role or password, or a removal, ends every session of that user at once (`auth:logout`, after the event) and what resumes them. Setting the role a user has changes nothing.
+- **An admin must be left**: removing the last one or giving them another role is refused.
+- **The file** is read again first, so a change by the command line is kept; then written atomically, and only then used. A file that is there but unreadable or malformed is never replaced.
+- **Refusals** (`network:error`): `"Invalid field: user"`, `"Invalid field: role"` (also none for a new user), `"Invalid field: credentials"` (also none for a new user, or a wrong `mac`), `"Unknown user: <name>"`, `"Too many users"`, `"There must be an admin"`, `"Unable to save the users"`, `"Not permitted: users:<command>"`.
+- **Logged**: who added, changed or removed whom, and the role; never a credential.
 
 ## 4. Subscription model
 

@@ -150,6 +150,7 @@ typedef struct {
 
 static const char *const protocols[] = {
 	"auth", "environment", "link", "runtime", "network", "graph", "component", "trace",
+	"users",
 };
 
 /* ---- Authorizer shorthands ---------------------------------------------------------- */
@@ -867,6 +868,122 @@ static void cmd_setname(ProtoConn *c, const Envelope *env)
 			send_raw(to, msg, strlen(msg));
 	}
 	free(msg);
+}
+
+/* ---- users (02 §3.9, plan task 95) ------------------------------------------------- */
+
+static void cmd_users_list(ProtoConn *c, const Envelope *env)
+{
+	(void)env;
+	const Authorizer *a = &c->p->auth;
+	reply(c, proto_msg_users(a->ops->users(a->self)));
+}
+
+static void user_refused(ProtoConn *c, enum auth_user_result r, const char *command,
+			 const char *user)
+{
+	char text[96];
+	switch (r) {
+	case AUTH_USER_INVALID_NAME:
+		invalid_field(c, "user", NULL);
+		return;
+	case AUTH_USER_INVALID_ROLE:
+		invalid_field(c, "role", NULL);
+		return;
+	case AUTH_USER_INVALID_CREDENTIALS:
+		invalid_field(c, "credentials", NULL);
+		return;
+	case AUTH_USER_LOGIN_AGAIN:
+		snprintf(text, sizeof(text), "Log in with the old password first");
+		break;
+	case AUTH_USER_UNKNOWN: {
+		char buf[USERS_NAME_MAX + 4];
+		snprintf(text, sizeof(text), "Unknown user: %s", cut(user, USERS_NAME_MAX, buf));
+		break;
+	}
+	case AUTH_USER_FULL:
+		snprintf(text, sizeof(text), "Too many users");
+		break;
+	case AUTH_USER_LAST_ADMIN:
+		snprintf(text, sizeof(text), "There must be an admin");
+		break;
+	case AUTH_USER_NOT_SAVED:
+		snprintf(text, sizeof(text), "Unable to save the users");
+		break;
+	default:
+		snprintf(text, sizeof(text), "Not permitted: users:%s", command);
+		break;
+	}
+	reply_error(c, text, NULL);
+}
+
+/* A change's event, to the sender and to whoever manages users; then the
+ * user's sessions end. */
+static void user_changed(ProtoConn *c, const char *command, const char *user, const char *role,
+			 bool end)
+{
+	Protocol *p = c->p;
+	char *msg = proto_msg_user(command, user, role);
+	if (msg == NULL) {
+		reply(c, NULL); /* out of memory: closes */
+	} else {
+		for (ProtoConn *to = p->conns; to != NULL; to = to->next) {
+			if (!to->closing && (to == c || (caps_of(to) & AUTH_CAP_USERS_MANAGE)))
+				send_raw(to, msg, strlen(msg));
+		}
+		free(msg);
+	}
+	if (end)
+		p->auth.ops->end_sessions(p->auth.self, user);
+}
+
+/* set {"user","role"?,"credentials"?} */
+static void cmd_users_set(ProtoConn *c, const Envelope *env)
+{
+	const Authorizer *a = &c->p->auth;
+	const char *user, *role;
+	if (!need_str(c, env->payload, "user", NULL, &user))
+		return;
+	if (!opt_str_field(env->payload, "role", &role)) {
+		invalid_field(c, "role", NULL);
+		return;
+	}
+	const cJSON *o = cJSON_GetObjectItemCaseSensitive(env->payload, "credentials");
+	AuthCredentials cred;
+	bool given = o != NULL && !cJSON_IsNull(o);
+	if (given) {
+		const cJSON *it = cJSON_GetObjectItemCaseSensitive(o, "iterations");
+		double n = cJSON_IsNumber(it) ? it->valuedouble : 0;
+		if (!cJSON_IsObject(o) || !(n >= 1.0 && n <= 4294967295.0) ||
+		    n != (double)(uint32_t)n) {
+			invalid_field(c, "credentials", NULL);
+			return;
+		}
+		cred = (AuthCredentials){str_field(o, "nonce"), str_field(o, "salt"), (uint32_t)n,
+					 str_field(o, "keys"), str_field(o, "mac")};
+	}
+	enum user_role now = USER_ROLE_VIEWER;
+	bool changed = false;
+	enum auth_user_result r = a->ops->user_set(a->self, c->ac, user, role,
+						   given ? &cred : NULL, &now, &changed);
+	if (r != AUTH_USER_OK)
+		user_refused(c, r, "set", user);
+	else
+		user_changed(c, "set", user, users_role_name(now), changed);
+}
+
+/* remove {"user"} */
+static void cmd_users_remove(ProtoConn *c, const Envelope *env)
+{
+	const Authorizer *a = &c->p->auth;
+	const char *user;
+	if (!need_str(c, env->payload, "user", NULL, &user))
+		return;
+	enum auth_user_result r = a->ops->user_remove(a->self, c->ac, user);
+	if (r != AUTH_USER_OK)
+		user_refused(c, r, "remove", user);
+	else
+		user_changed(c, "remove", user, NULL, true);
 }
 
 /* bind / unbind {"graph","port","env","index"?} (port: a process port, plan
@@ -2273,6 +2390,9 @@ static const ProtoCommand commands[] = {
 	{"environment", "setname", cmd_setname},
 	{"environment", "watch", cmd_env_watch},
 	{"environment", "unwatch", cmd_env_unwatch},
+	{"users", "list", cmd_users_list},
+	{"users", "set", cmd_users_set},
+	{"users", "remove", cmd_users_remove},
 	{"link", "list", cmd_link_list},
 	{"link", "add", cmd_link_add},
 	{"link", "remove", cmd_link_remove},

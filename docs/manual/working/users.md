@@ -1,8 +1,8 @@
 # 10. Users, roles and sessions
 
 Everyone who uses a controller logs in as a user, and every user has a role. The role decides what
-the editor offers and what the controller accepts. Users are created by an administrator on the
-controller itself (Section 16.3). There is no user management in the editor.
+the editor offers and what the controller accepts. An administrator manages the users in the
+editor (10.3). The first one is made on the controller itself (Section 16.3).
 
 ## 10.1 Roles
 
@@ -11,7 +11,7 @@ controller itself (Section 16.3). There is no user management in the editor.
 | **viewer** | see every process, its values, the I/O and the device window; select and copy blocks; download processes and make backups |
 | **operator** | everything a viewer may, and start and stop processes |
 | **programmer** | everything an operator may, and change processes; create, rename, save, delete and upload them; bind to the I/O; create composite types and upload type files |
-| **admin** | the same as a programmer, for now; reserved for managing users from the editor later |
+| **admin** | everything a programmer may, and add, change and remove users |
 
 The permissions one by one:
 
@@ -35,6 +35,8 @@ The permissions one by one:
 | Save processes |  |  | ✓ | ✓ |
 | Create, change and delete composite types |  |  | ✓ | ✓ |
 | Upload processes, backups and type files |  |  | ✓ | ✓ |
+| Change their own password | ✓ | ✓ | ✓ | ✓ |
+| Add and remove users, change roles and passwords |  |  |  | ✓ |
 
 An operator starts and stops, but does not save. Whether a process starts after a power cut is
 part of what is saved (Section 6.4), so an operator's start or stop lasts until the controller
@@ -59,7 +61,8 @@ your user, role and permissions in the controller's own terms.
 **Choosing roles.** Give each person the least role that lets them do their job:
 - a viewer for those who follow the plant;
 - an operator for those who run it;
-- a programmer for those who change its programs.
+- a programmer for those who change its programs;
+- an admin for those who decide who may do what.
 
 An operator's stop is a powerful action (Section 6.3).
 
@@ -94,3 +97,23 @@ quickly. A person who mistyped waits at most a moment.
 watches. Tabs of one browser share the login. Any number of users can be logged in at once (an
 administrator can limit the number of connections), and each sees the others' edits as they
 happen (Section 6.5).
+
+## 10.3 Managing users
+
+**Users…** in the top bar, which only an admin sees, lists the users and their roles.
+
+![The Users dialog](../images/screenshots/users.png)
+
+- **Add a user…** asks for a name, a role and a password, twice. The user can log in at once.
+- **A role** is changed in the list.
+- **New password…** is for a user who has forgotten theirs. Nobody can look up the old one.
+- **Remove…** asks first, then removes the user.
+
+A user whose role or password changes, or who is removed, is logged out at once, everywhere. There
+must always be an admin: the last one can be neither removed nor given another role.
+
+**Your own password**: click your name in the top bar. You give the old password and the new one
+twice, are logged out everywhere, and log in with the new one. Every role may do this.
+
+A password has at least 8 characters. It never travels over the network, neither here nor when
+you log in.

@@ -153,6 +153,12 @@ typedef const char *(*proto_channel_name_fn)(void *ctx, const char *env, uint32_
 char *proto_msg_env_description(const HakkasEnvDescription *d, proto_channel_name_fn name,
 				void *ctx);
 
+/* users:users {"users":[{"user","role"}]} (02 §3.9): never a credential. */
+char *proto_msg_users(const UserStore *s);
+
+/* users:set {"user","role"} and users:remove {"user"} (role NULL). */
+char *proto_msg_user(const char *command, const char *user, const char *role);
+
 /* environment:setname {"env","index"?,"name"} (index 0: none). */
 char *proto_msg_env_setname(const char *env, uint32_t index, const char *name);
 

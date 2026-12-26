@@ -111,8 +111,13 @@
  *  - The table has HAKKAS_AUTH_RESUME_MAX entries; a new one evicts the
  *    least recently used (its session goes on; only resuming it fails).
  *
+ * Managing users (02 §3.9, plan task 95): users, user_set, user_remove and
+ * end_sessions. A new password's keys come encrypted with the caller's
+ * session (AuthCredentials). Each change re-reads the users file, changes a
+ * copy, writes it, and only then uses it.
+ *
  * Threading: engine thread only. Callbacks (AuthEvents) are called from
- * auth_tick only and must not call close.
+ * auth_tick and end_sessions only and must not call close.
  */
 #ifndef HAKKAS_PROTOCOL_AUTH_H
 #define HAKKAS_PROTOCOL_AUTH_H
@@ -139,9 +144,10 @@ enum auth_capability {
 	AUTH_CAP_NETWORK_DATA = 1u << 6,
 	AUTH_CAP_NETWORK_CONTROL = 1u << 7,
 	AUTH_CAP_COMPONENT_SETSOURCE = 1u << 8,
+	AUTH_CAP_USERS_MANAGE = 1u << 9,
 };
 
-#define AUTH_CAP_COUNT 9
+#define AUTH_CAP_COUNT 10
 #define AUTH_CAPS_ALL ((1u << AUTH_CAP_COUNT) - 1u)
 
 /* The name of capability bit i (0 to AUTH_CAP_COUNT - 1; bit 1u << i), e.g.
@@ -152,7 +158,8 @@ const char *auth_capability_name(unsigned i);
 /* The capabilities of a role (02 §2.4): viewer protocol:component,
  * network:status, network:data, graph:readonly; operator also
  * network:control; programmer also protocol:graph, protocol:runtime,
- * network:persist; admin the same as programmer. 0 for an invalid role. */
+ * network:persist, component:setsource; admin also users:manage. 0 for an
+ * invalid role. */
 uint32_t auth_role_capabilities(enum user_role role);
 
 /* What a client command needs (02 §2.4, §2.5 item 5). */
@@ -187,6 +194,8 @@ typedef struct {
  *    changegroup): protocol:graph;
  *  - network:getstatus: network:status; edges: network:data; start, stop:
  *    network:control; persist: network:persist;
+ *  - users:list, remove: users:manage; set: no capability, since every user
+ *    may set their own password (user_set checks, 02 §3.9);
  *  - anything else (NULL included): unknown, gated, no capability.
  */
 AuthCommandRule auth_command_rule(const char *protocol, const char *command);
@@ -264,6 +273,37 @@ typedef struct {
 
 typedef struct AuthConn AuthConn;
 
+/* A password's credentials in users:set (02 §3.9), as sent. The session's
+ * WrapKey = HMAC(ResumeKey, "User Key," + the session's secret); keys = the
+ * base64 of (stored_key + server_key) XOR (HMAC(WrapKey, "1," + nonce) +
+ * HMAC(WrapKey, "2," + nonce)); mac = the base64 of HMAC(WrapKey, "mac," +
+ * nonce + "," + role ("" if none) + "," + salt + "," + iterations + "," +
+ * keys + "," + user). */
+typedef struct {
+	const char *nonce; /* base64 of AUTH_CNONCE_MIN-AUTH_CNONCE_MAX bytes, fresh */
+	const char *salt;  /* base64 of USERS_SALT_SIZE bytes */
+	uint32_t iterations;
+	const char *keys;
+	const char *mac;
+} AuthCredentials;
+
+/* The own password is set only on a connection whose session began with a
+ * password login at most this long ago (02 §3.9). */
+#define AUTH_OWN_PASSWORD_MS 60000
+
+enum auth_user_result {
+	AUTH_USER_OK = 0,
+	AUTH_USER_NOT_PERMITTED,
+	AUTH_USER_LOGIN_AGAIN,	   /* the own password: AUTH_OWN_PASSWORD_MS */
+	AUTH_USER_INVALID_NAME,
+	AUTH_USER_INVALID_ROLE,	   /* not a role; or none for a new user */
+	AUTH_USER_INVALID_CREDENTIALS, /* malformed, a wrong mac, or none for a new user */
+	AUTH_USER_UNKNOWN,	   /* user_remove */
+	AUTH_USER_FULL,
+	AUTH_USER_LAST_ADMIN,	   /* no admin would be left */
+	AUTH_USER_NOT_SAVED,	   /* the users file; nothing changed */
+};
+
 /* The protocol layer's per-connection callbacks; user is open's. */
 typedef struct {
 	/* The session expired (02 §2.5 item 3): send auth:logout and
@@ -316,6 +356,19 @@ typedef struct {
 	/* The connection's state (an expired session still reads
 	 * AUTHENTICATED until the tick hook ends it). */
 	enum auth_state (*state)(void *self, const AuthConn *c);
+	/* The users, re-read from their file (02 §3.9). */
+	const UserStore *(*users)(void *self);
+	/* users:set on c: adds the user, or changes its role (NULL: kept)
+	 * and password (cred NULL: kept). A session without users:manage may
+	 * only set its own password. AUTH_USER_OK: *out is the user's role,
+	 * *changed whether an existing user changed (end_sessions then). */
+	enum auth_user_result (*user_set)(void *self, AuthConn *c, const char *user,
+					  const char *role, const AuthCredentials *cred,
+					  enum user_role *out, bool *changed);
+	/* users:remove on c. */
+	enum auth_user_result (*user_remove)(void *self, AuthConn *c, const char *user);
+	/* Ends every session of the user (on_expired) and what resumes them. */
+	void (*end_sessions)(void *self, const char *user);
 } AuthOps;
 
 typedef struct {
@@ -337,6 +390,10 @@ typedef uint64_t (*auth_clock_fn)(void *ctx);
  * be read. */
 typedef enum users_status (*auth_users_fn)(void *ctx, UserStore *out);
 
+/* Writes the users file (users_saver, protocol/users.h, with
+ * load_users_ctx). */
+typedef enum users_status (*auth_save_users_fn)(void *ctx, const UserStore *s);
+
 typedef struct {
 	/* The users (borrowed; must outlive the Auth): users_load_startup's
 	 * store, which load_users re-reads into. An empty store refuses every
@@ -351,6 +408,8 @@ typedef struct {
 	 * warning. NULL: the users are never re-read. */
 	auth_users_fn load_users;
 	void *load_users_ctx;
+	/* NULL: users:set and users:remove change only the store. */
+	auth_save_users_fn save_users;
 	/* auth.server_secret (05 §1.1), at least CONFIG_SECRET_MIN (16)
 	 * bytes: the HMAC key is the string's bytes as stored (copied). */
 	const char *server_secret;

@@ -557,6 +557,28 @@ char *proto_msg_env_description(const HakkasEnvDescription *d, proto_channel_nam
 	return proto_msg_build("environment", "description", json);
 }
 
+char *proto_msg_users(const UserStore *s)
+{
+	cJSON *p = object();
+	cJSON *list = p != NULL ? cJSON_AddArrayToObject(p, "users") : NULL;
+	bool ok = list != NULL;
+	for (size_t i = 0; ok && i < s->count; i++) {
+		cJSON *u = cJSON_CreateObject();
+		ok = u != NULL && cJSON_AddItemToArray(list, u) &&
+		     add_str(u, "user", s->users[i].name) &&
+		     add_str(u, "role", users_role_name(s->users[i].role));
+	}
+	return finish("users", "users", p, ok);
+}
+
+char *proto_msg_user(const char *command, const char *user, const char *role)
+{
+	cJSON *p = object();
+	bool ok = p != NULL && add_str(p, "user", user) &&
+		  (role == NULL || add_str(p, "role", role));
+	return finish("users", command, p, ok);
+}
+
 char *proto_msg_env_setname(const char *env, uint32_t index, const char *name)
 {
 	cJSON *p = object();

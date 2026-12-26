@@ -1220,8 +1220,9 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
 - [x] **94. The Download dialog** (requested and done 2026-12-26; 06 §4.16, no protocol change):
   *Download…* beside *Upload…*, in the place of *Back up*, asks for processes, bindings and the
   environment, the last as a file for the Colibri emulator.
-- [ ] **95. Managing users from the editor** (requested 2026-12-26; the protocol to be decided
-  with the user): add and remove users, change roles.
+- [x] **95. Managing users from the editor** (requested, the protocol approved and done
+  2026-12-26; 02 §3.9, 06 §4.20): an admin adds and removes users and changes roles and passwords,
+  every user their own password. A new password's record is encrypted with the session's key.
 - [x] **96. The role `editor` is `programmer`** (decided by the user and done 2026-12-26; 02 §2.4):
   in the users file, on the wire, in the commands and in the texts. The manual has the full list
   of permissions (10.1).

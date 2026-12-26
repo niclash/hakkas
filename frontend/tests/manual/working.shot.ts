@@ -4,7 +4,7 @@
 // on their emulated Colibri 8s.
 import {readFileSync, writeFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
-import {expect, test, VIEWER} from "../e2e/fixtures";
+import {ADMIN, expect, test, VIEWER} from "../e2e/fixtures";
 import {block, loggedIn, openProcess, processItem} from "../e2e/ui";
 import {devicePictures, lightTheme, menu, offline, shot, shotAround, shotOfProcess} from "./shots";
 
@@ -149,6 +149,18 @@ test.describe("processes and the environment", () => {
         await expect(transfer.getByTestId("transfer-process")).toHaveCount(1);
         await shot(page, "upload-dialog", transfer);
         await page.getByTestId("transfer-cancel").click();
+    });
+});
+
+test.describe("an admin", () => {
+    test.use({graphs: [thermostat.graph]});
+
+    test("the users", async ({page, engine}) => {
+        await lightTheme(page);
+        await loggedIn(page, engine.url, ADMIN);
+        await page.getByTestId("users-open").click();
+        await expect(page.getByTestId("user-row")).toHaveCount(4);
+        await shot(page, "users", page.locator(".hk-dialog"));
     });
 });
 

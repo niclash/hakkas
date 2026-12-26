@@ -608,6 +608,173 @@ static void test_users_edit(void)
 	e2e_put(file, saved);
 }
 
+/* ---- Managing users (02 §3.9) ------------------------------------------------------- */
+
+/* HMAC-SHA256(key, "<fmt...>"). */
+static void mac_of(const uint8_t key[32], const char *text, uint8_t out[32])
+{
+	CHECK(crypto_hmac_sha256(key, 32, text, strlen(text), out));
+}
+
+/* The users:set payload giving user the password, as the browser makes it
+ * on c's session (its resume key and secret); role "" for none. */
+static char *set_payload(const E2eClient *c, const char *user, const char *role,
+			 const char *password)
+{
+	static char out[1024];
+	const char *nonce = "MDEyMzQ1Njc4OWFiY2RlZg==";
+	static UserStore tmp;
+	users_init(&tmp);
+	CHECK(users_add(&tmp, "x", USER_ROLE_VIEWER, password, strlen(password), E2E_ITERATIONS,
+			pal_random_bytes) == USERS_OK);
+	const UserRecord *r = users_find(&tmp, "x");
+	char text[512], salt[32], keys64[96], mac64[64];
+	uint8_t wrap[32], pad[64], keys[64], mac[32];
+	snprintf(text, sizeof(text), "User Key,%s", c->secret);
+	mac_of(c->resume_key, text, wrap);
+	snprintf(text, sizeof(text), "1,%s", nonce);
+	mac_of(wrap, text, pad);
+	snprintf(text, sizeof(text), "2,%s", nonce);
+	mac_of(wrap, text, pad + 32);
+	memcpy(keys, r->stored_key, 32);
+	memcpy(keys + 32, r->server_key, 32);
+	for (int i = 0; i < 64; i++)
+		keys[i] ^= pad[i];
+	crypto_base64_encode(r->salt, sizeof(r->salt), salt, sizeof(salt));
+	crypto_base64_encode(keys, sizeof(keys), keys64, sizeof(keys64));
+	snprintf(text, sizeof(text), "mac,%s,%s,%s,%d,%s,%s", nonce, role, salt, E2E_ITERATIONS,
+		 keys64, user);
+	mac_of(wrap, text, mac);
+	crypto_base64_encode(mac, sizeof(mac), mac64, sizeof(mac64));
+	char role_member[48] = "";
+	if (role[0] != '\0')
+		snprintf(role_member, sizeof(role_member), "'role':'%s',", role);
+	snprintf(out, sizeof(out),
+		 "{'user':'%s',%s'credentials':{'nonce':'%s','salt':'%s','iterations':%d,"
+		 "'keys':'%s','mac':'%s'}}",
+		 user, role_member, nonce, salt, E2E_ITERATIONS, keys64, mac64);
+	return out;
+}
+
+static void test_users_manage(void)
+{
+	/* adam, an admin, beside the test users. */
+	const char *file = e2e_path(e2e_confdir, "users.json");
+	static char saved[16384];
+	size_t len = 0;
+	CHECK(pal_storage_read(file, saved, sizeof(saved) - 1, &len) == PAL_OK);
+	saved[len] = '\0';
+	static UserStore users;
+	CHECK(users_load(&users, file) == USERS_OK);
+	CHECK(users_add(&users, "adam", USER_ROLE_ADMIN, E2E_PASSWORD, strlen(E2E_PASSWORD),
+			E2E_ITERATIONS, pal_random_bytes) == USERS_OK);
+	CHECK(users_save(&users, file) == USERS_OK);
+
+	E2eClient adam, bob, c;
+	connect_login(&bob, "bob");
+	connect_login(&adam, "adam");
+	e2e_send(&adam, "users", "list", "{}");
+	EXPECT(&adam, "users", "users",
+	       "{'users':[{'user':'alice','role':'programmer'},{'user':'bob','role':'programmer'},"
+	       "{'user':'oscar','role':'operator'},{'user':'vera','role':'viewer'},"
+	       "{'user':'adam','role':'admin'}]}");
+	/* Not for a programmer; nor may one change others, or the own role. */
+	e2e_send(&bob, "users", "list", "{}");
+	EXPECT_ERROR(&bob, "Not permitted: users:list", NULL);
+	e2e_send(&bob, "users", "remove", "{'user':'vera'}");
+	EXPECT_ERROR(&bob, "Not permitted: users:remove", NULL);
+	e2e_send(&bob, "users", "set", "{'user':'vera','role':'admin'}");
+	EXPECT_ERROR(&bob, "Not permitted: users:set", NULL);
+	e2e_send(&bob, "users", "set", "{'user':'bob','role':'admin'}");
+	EXPECT_ERROR(&bob, "Not permitted: users:set", NULL);
+
+	/* A new user, who logs in with the password. */
+	e2e_send(&adam, "users", "set", set_payload(&adam, "carol", "viewer", "secret one"));
+	EXPECT(&adam, "users", "set", "{'user':'carol','role':'viewer'}");
+	QUIET(&bob);
+	CHECK(e2e_connect(&c));
+	CHECK(e2e_login_password(&c, "carol", "secret one"));
+	/* Another role ends her session, and what resumes it. */
+	e2e_send(&adam, "users", "set", "{'user':'carol','role':'operator'}");
+	EXPECT(&adam, "users", "set", "{'user':'carol','role':'operator'}");
+	EXPECT(&c, "auth", "logout", NULL);
+	E2eClient again;
+	CHECK(e2e_connect(&again));
+	CHECK(!e2e_resume(&again, &c));
+	e2e_close(&again);
+	CHECK(e2e_login_password(&c, "carol", "secret one"));
+	/* The same role changes nothing. */
+	e2e_send(&adam, "users", "set", "{'user':'carol','role':'operator'}");
+	EXPECT(&adam, "users", "set", "{'user':'carol','role':'operator'}");
+	QUIET(&c);
+	/* Her own password; both her sessions end. */
+	e2e_send(&c, "users", "set", set_payload(&c, "carol", "", "secret two"));
+	EXPECT(&c, "users", "set", "{'user':'carol','role':'operator'}");
+	EXPECT(&c, "auth", "logout", NULL);
+	EXPECT(&adam, "users", "set", "{'user':'carol','role':'operator'}");
+	CHECK(!e2e_login_password(&c, "carol", "secret one"));
+	CHECK(e2e_login_password(&c, "carol", "secret two"));
+
+	/* Refusals: nothing changes. */
+	e2e_send(&adam, "users", "set", "{'user':'dave','role':'viewer'}");
+	EXPECT_ERROR(&adam, "Invalid field: credentials", NULL);
+	e2e_send(&adam, "users", "set", set_payload(&adam, "dave", "", "secret one"));
+	EXPECT_ERROR(&adam, "Invalid field: role", NULL);
+	e2e_send(&adam, "users", "set", "{'user':'carol','role':'editor'}");
+	EXPECT_ERROR(&adam, "Invalid field: role", NULL);
+	e2e_send(&adam, "users", "set", "{'user':'','role':'viewer'}");
+	EXPECT_ERROR(&adam, "Invalid field: user", NULL);
+	/* Credentials made on another session, or for another user. */
+	e2e_send(&adam, "users", "set", set_payload(&bob, "carol", "viewer", "secret one"));
+	EXPECT_ERROR(&adam, "Invalid field: credentials", NULL);
+	char *p = set_payload(&adam, "carol", "viewer", "secret one");
+	memcpy(strstr(p, "carol"), "oscar", 5);
+	e2e_send(&adam, "users", "set", p);
+	EXPECT_ERROR(&adam, "Invalid field: credentials", NULL);
+	e2e_send(&adam, "users", "remove", "{'user':'nobody'}");
+	EXPECT_ERROR(&adam, "Unknown user: nobody", NULL);
+	/* The last admin stays. */
+	e2e_send(&adam, "users", "remove", "{'user':'adam'}");
+	EXPECT_ERROR(&adam, "There must be an admin", NULL);
+	e2e_send(&adam, "users", "set", "{'user':'adam','role':'viewer'}");
+	EXPECT_ERROR(&adam, "There must be an admin", NULL);
+	QUIET(&c);
+
+	/* A resumed session cannot set the own password. */
+	E2eClient res;
+	CHECK(e2e_connect(&res));
+	CHECK(e2e_resume(&res, &adam));
+	e2e_send(&res, "users", "set", set_payload(&res, "adam", "", "secret two"));
+	EXPECT_ERROR(&res, "Log in with the old password first", NULL);
+	/* But set others', with the session's own key. */
+	e2e_send(&res, "users", "set", set_payload(&res, "vera", "", "secret two"));
+	EXPECT(&res, "users", "set", "{'user':'vera','role':'viewer'}");
+	EXPECT(&adam, "users", "set", "{'user':'vera','role':'viewer'}");
+	e2e_close(&res);
+
+	/* A damaged file is never replaced. */
+	size_t n = 0;
+	static char now[16384];
+	CHECK(pal_storage_read(file, now, sizeof(now) - 1, &n) == PAL_OK);
+	now[n] = '\0';
+	e2e_put(file, "[{");
+	e2e_send(&adam, "users", "remove", "{'user':'carol'}");
+	EXPECT_ERROR(&adam, "Unable to save the users", NULL);
+	e2e_put(file, now);
+
+	/* Removed: the session ends and the login fails. */
+	e2e_send(&adam, "users", "remove", "{'user':'carol'}");
+	EXPECT(&adam, "users", "remove", "{'user':'carol'}");
+	EXPECT(&c, "auth", "logout", NULL);
+	CHECK(!e2e_login_password(&c, "carol", "secret two"));
+	CHECK(strstr(e2e_logs(), "secret one") == NULL &&
+	      strstr(e2e_logs(), "secret two") == NULL);
+	e2e_close(&c);
+	e2e_close(&adam);
+	e2e_close(&bob);
+	e2e_put(file, saved);
+}
+
 /* ---- Robustness (02 §0) ------------------------------------------------------------ */
 
 static void test_oversized(void)
@@ -858,6 +1025,7 @@ int main(void)
 	RUN(test_data_coalescing);
 	RUN(test_data_stream_replies);
 	RUN(test_users_edit);
+	RUN(test_users_manage);
 	RUN(test_oversized);
 	RUN(test_fragmented);
 	RUN(test_pipelined);

@@ -19,14 +19,17 @@ export function websocketUrl(page: { protocol: string, hostname: string, port: s
     return scheme + host + ":" + (port + 1) + "/";
 }
 
-// Logged without anything secret: the session secret, nonces and proofs of the login.
+// Logged without anything secret: the session secret, nonces and proofs of the login, credentials.
 export function loggable(protocol: string, command: string, payload: any): string {
-    return protocol + ":" + command + (protocol === "auth" ? "" : " " + JSON.stringify(payload));
+    return protocol + ":" + command + (protocol === "auth" || protocol === "users" ? "" : " " + JSON.stringify(payload));
 }
 
 export class Connection {
     private underlying: (WebSocket | undefined);
     currentSecret: string | undefined;
+    // The key both sides derived at the login, never sent: it encrypts a new password's record
+    // (02 §3.9).
+    sessionKey: Uint8Array | undefined;
     currentGraph: string;
     readonly proto: Protocols;
     openListeners: ((conn: Connection, event: Event) => void)[] = [];

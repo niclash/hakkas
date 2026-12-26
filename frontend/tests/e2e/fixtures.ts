@@ -21,6 +21,7 @@ export interface TestUser {
 }
 
 // The users every engine has.
+export const ADMIN: TestUser = {user: "adam", password: "adam-password", role: "admin"};
 export const PROGRAMMER: TestUser = {user: "alice", password: "alice-password", role: "programmer"};
 export const VIEWER: TestUser = {user: "victor", password: "victor-password", role: "viewer"};
 export const OPERATOR: TestUser = {user: "olga", password: "olga-password", role: "operator"};
@@ -161,7 +162,7 @@ export const test = base.extend<Options & { engine: Engine, pageErrors: string[]
         const settings = env !== undefined ? {...config, auth, environment: environmentSettings} : {...config, auth};
         writeFileSync(join(dir, "conf", "hakkas.json"), JSON.stringify(settings));
         writeFileSync(join(dir, "conf", "users.json"), JSON.stringify(
-            [PROGRAMMER, VIEWER, OPERATOR].map(u => makeUser(u.user, u.password, u.role))));
+            [PROGRAMMER, VIEWER, OPERATOR, ADMIN].map(u => makeUser(u.user, u.password, u.role))));
         for (const source of graphs) {
             const graph = graphFile(source);
             writeFileSync(join(dir, "data", "graphs", graph.id + ".json"), JSON.stringify(graph));

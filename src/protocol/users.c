@@ -346,3 +346,26 @@ enum users_status users_remove(UserStore *s, const char *name)
 	crypto_zeroize(&s->users[s->count], sizeof(UserRecord));
 	return USERS_OK;
 }
+
+enum users_status users_put(UserStore *s, const UserRecord *r)
+{
+	if (!users_name_valid(r->name) || (unsigned)r->role > USER_ROLE_ADMIN)
+		return USERS_ERR_INVALID;
+	UserRecord *at = (UserRecord *)users_find(s, r->name);
+	if (at == NULL) {
+		if (s->count >= HAKKAS_USERS_MAX)
+			return USERS_ERR_FULL;
+		at = &s->users[s->count++];
+	}
+	*at = *r;
+	return USERS_OK;
+}
+
+bool users_has_admin(const UserStore *s)
+{
+	for (size_t i = 0; i < s->count; i++) {
+		if (s->users[i].role == USER_ROLE_ADMIN)
+			return true;
+	}
+	return false;
+}

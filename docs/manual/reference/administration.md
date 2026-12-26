@@ -81,10 +81,11 @@ The `TZ` documentation of any Linux system lists the forms.
 
 ## 16.3 Users from the command line
 
-Users are created on the controller itself, never over the network:
+An admin manages users in the editor (Section 10.3). The first admin is made on the controller
+itself, and so is a new password for an admin who has forgotten theirs:
 
 ```sh
-hakkas --confdir /etc/hakkas user add alice --role programmer   # asks for the password twice
+hakkas --confdir /etc/hakkas user add alice --role admin        # asks for the password twice
 hakkas --confdir /etc/hakkas user passwd alice                # a new password
 hakkas --confdir /etc/hakkas user del alice
 hakkas --confdir /etc/hakkas user list                        # name and role per line

@@ -185,6 +185,7 @@ Implemented 2026-10-14 (plan task 38). The editor offers only what the session's
 | `network:persist` | Save and Ctrl+S; Save type |
 | `protocol:runtime` | New… and Delete in the process list; Delete type; Upload… (with `protocol:graph` and `network:persist`, §4.16; its type files need `component:setsource`, which the engine checks) |
 | `network:data` (every role) | watching live values (§4.7) |
+| `users:manage` (admin) | *Users…* in the top bar (§4.20) |
 
 - **A viewer** sees processes and types, downloads them and backs them up (§4.16), selects blocks (§4.0), copies them (Ctrl+C, *Copy*), zooms, watches values and reads the inspector (its fields read-only); a menu with nothing left to offer does not open. **An operator** can also start and stop. The top bar names a role that cannot edit ("Viewer — read only", "Operator — starts and stops, no editing"); a programmer's has no mark.
 
@@ -290,6 +291,14 @@ Requested by the user 2026-12-26 (plan task 93), so that two browser windows sid
 - **Automatic** (*↔*): collapsed until the pointer has been at the edge for 150 ms (so passing over it to the window beside does not open it), then out **over** the canvas, which keeps its size and view. It goes in 300 ms after the pointer has left it, and at once at a press outside or when a block type is dragged out of it. A field being filled in keeps it out until something else is clicked. Dragging on the canvas to the edge does not open it. A tap on the edge toggles it where there is no mouse.
 
 A pane that is in keeps its contents: a dialog or the device window (§4.15) opened from it stays, and its keyboard focus is not reachable. The mode is kept per window (`sessionStorage`, key `hakkas.pane.left`/`.right`), so that two windows can differ over a reload; a new window starts with the mode last chosen (`localStorage`, same keys).
+
+### 4.20 Users
+
+Requested by the user 2026-12-26 (plan task 95; `02-wire-protocol.md` §3.9). `UsersDialog.vue`, `PasswordDialog.vue`, `users.ts`, `protocols/users.ts`.
+
+- **Users…** in the top bar, for who has `users:manage`: the users with their roles. A role is changed in the list; *New password…* and *Remove…* for every user but oneself; *Add a user…* asks for the name, the role and the password twice. The list changes with the engine's events; the engine's refusals are shown in the dialog.
+- **The own password**: a click on one's name in the top bar, for every role. It asks for the old password, which a second connection logs in with, and the new one twice. The engine then ends every session of the user, and the login says why.
+- A password has at least 8 characters. Only the browser can check that: the engine never sees the password.
 
 ## 5. On the device
 

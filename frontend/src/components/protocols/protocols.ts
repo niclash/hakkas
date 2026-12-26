@@ -7,6 +7,7 @@ import {Connection} from "@/components/protocols/websocket";
 import {AuthProtocol} from "@/components/protocols/auth";
 import {EnvironmentProtocol} from "@/components/protocols/environment";
 import {LinkProtocol} from "@/components/protocols/link";
+import {UsersProtocol} from "@/components/protocols/users";
 
 export interface Port {
     id: string;
@@ -29,6 +30,7 @@ export class Protocols {
     auth: AuthProtocol;
     environment: EnvironmentProtocol;
     link: LinkProtocol;
+    users: UsersProtocol;
 
     constructor(connection: Connection) {
         this.network = new NetworkProtocol(connection);
@@ -39,6 +41,7 @@ export class Protocols {
         this.auth = new AuthProtocol(connection);
         this.environment = new EnvironmentProtocol(connection);
         this.link = new LinkProtocol(connection);
+        this.users = new UsersProtocol(connection);
     }
 
     onMessage(protocol: string, command: string, payload: any) {
@@ -66,6 +69,9 @@ export class Protocols {
                 break;
             case "link":
                 this.link.execute(command, payload);
+                break;
+            case "users":
+                this.users.execute(command, payload);
                 break;
         }
         /*

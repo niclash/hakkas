@@ -79,3 +79,8 @@ enum users_status users_save(const UserStore *s, const char *path)
 	}
 	return USERS_OK;
 }
+
+enum users_status users_saver(void *path, const UserStore *s)
+{
+	return users_save(s, path);
+}

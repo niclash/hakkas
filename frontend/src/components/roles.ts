@@ -10,6 +10,7 @@ export interface Permissions {
     persist: boolean;   // network:persist — save a process or a type
     manage: boolean;    // protocol:runtime — create and delete processes (and types)
     watch: boolean;     // network:data — live values
+    users: boolean;     // users:manage — add, change and remove users
 }
 
 export function permissions(capabilities: readonly string[]): Permissions {
@@ -20,6 +21,7 @@ export function permissions(capabilities: readonly string[]): Permissions {
         persist: has("network:persist"),
         manage: has("protocol:runtime"),
         watch: has("network:data"),
+        users: has("users:manage"),
     };
 }
 

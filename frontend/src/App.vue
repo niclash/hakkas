@@ -5,7 +5,9 @@
       <span class="hk-product">Hakkas</span>
       <span class="hk-spacer"></span>
       <span v-if="!reconnect && roleLabel(can)" class="hk-role" data-testid="role">{{ roleLabel(can) }}</span>
-      <span class="hk-user" data-testid="user">{{ vueModel.user.value }} · {{ vueModel.role.value }}</span>
+      <button type="button" class="hk-user" data-testid="user" title="Change your password"
+              @click="showPassword = true">{{ vueModel.user.value }} · {{ vueModel.role.value }}</button>
+      <button v-if="can.users" type="button" class="hk-button" data-testid="users-open" @click="showUsers = true">Users…</button>
       <button type="button" class="hk-button" data-testid="messages-toggle" :aria-pressed="showMessages"
               @click="toggleMessages">Messages<span v-if="unread > 0" class="hk-badge" data-testid="messages-unread">{{ unread }}</span></button>
       <button type="button" class="hk-button" data-testid="about-open" @click="showAbout = true">About</button>
@@ -27,6 +29,8 @@
     <FlowEditor :key="connectionCount" :secret="secret"></FlowEditor>
     <MessagesPanel v-if="showMessages" @close="toggleMessages"/>
     <AboutDialog v-if="showAbout" @close="showAbout = false"/>
+    <UsersDialog v-if="showUsers && can.users" @close="showUsers = false"/>
+    <PasswordDialog v-if="showPassword && !reconnect" @close="showPassword = false"/>
   </div>
   <Login v-else @login="login" :busy="loggingIn" :resuming="resuming" :message="loginMessage"/>
 </template>
@@ -38,6 +42,9 @@ import Login from "@/components/Login.vue";
 import ThemeSelector from "@/components/ThemeSelector.vue";
 import MessagesPanel from "@/components/MessagesPanel.vue";
 import AboutDialog from "@/components/AboutDialog.vue";
+import UsersDialog from "@/components/UsersDialog.vue";
+import PasswordDialog from "@/components/PasswordDialog.vue";
+import {attachUsers, logoutReason} from "@/components/users";
 import {Connection} from "@/components/protocols/websocket";
 import {attachModel, can, errorClaims, messageLog, openGraph, vueModel} from "@/components/model";
 import {attachEnvironment, describeEnvironment} from "@/components/environment";
@@ -86,6 +93,7 @@ const connect = (start: (conn: Connection) => void) => {
   // While reconnecting, the model keeps what it shows until the session is back (onLogin).
   if (reconnect.value === undefined) {
     attachMap(conn);
+    attachUsers(conn);
     attachModel(conn);
     attachEnvironment(conn);
   }
@@ -172,6 +180,9 @@ const logout = () => {
 const onLogout = (conn: Connection) => {
   forgetSession();
   secret.value = "";
+  loginMessage.value = logoutReason.value;
+  logoutReason.value = "";
+  showUsers.value = showPassword.value = false;
   conn.close();
   if (vueModel.connection.value === conn)
     vueModel.connection.value = undefined;
@@ -189,6 +200,7 @@ const onLogin = (conn: Connection, payload: OnLogin) => {
     clearTimeout(reconnectTimer);
     reconnect.value = undefined;
     attachMap(conn);
+    attachUsers(conn);
     attachModel(conn);
     attachEnvironment(conn);
   }
@@ -217,6 +229,8 @@ const onLogin = (conn: Connection, payload: OnLogin) => {
 
 const showMessages = ref(false);
 const showAbout = ref(false);
+const showUsers = ref(false);
+const showPassword = ref(false);
 // Messages that came while the panel was closed.
 const seen = ref(0);
 const unread = computed(() => showMessages.value ? 0 : messageLog.items.filter(m => m.seq > seen.value).length);

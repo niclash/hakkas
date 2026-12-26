@@ -288,7 +288,8 @@ static enum auth_state fa_state(void *self, const AuthConn *c)
 
 static const AuthOps fake_ops = {fa_open,   fa_close,	 fa_activity, fa_challenge,
 				 fa_verify, fa_issue,	 fa_validate, fa_revoke,
-				 fa_caps,   fa_state};
+				 fa_caps,   fa_state,	 NULL,	      NULL,
+				 NULL,	    NULL};
 
 /* The fake session behind a connection (the authorizer's per-connection
  * object is reached through the callbacks' user pointer: the ProtoConn). */
@@ -915,7 +916,7 @@ static void runtime_json(char *buf, size_t size, const char *caps)
 		 "\"engine-1\",\"label\":\"Test Hakkas\",\"version\":\"%s\",\"allCapabilities\":"
 		 "[\"protocol:runtime\",\"protocol:graph\",\"protocol:component\","
 		 "\"graph:readonly\",\"network:status\",\"network:persist\",\"network:data\","
-		 "\"network:control\",\"component:setsource\"],\"capabilities\":[%s],"
+		 "\"network:control\",\"component:setsource\",\"users:manage\"],\"capabilities\":[%s],"
 		 "\"type\":\"hakkas\",\"namespace\":"
 		 "\"hakkas\",\"repository\":\"\",\"repositoryVersion\":\"\"}}",
 		 hakkas_version(), caps);

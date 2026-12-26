@@ -15,7 +15,7 @@
 static const char *const cap_names[AUTH_CAP_COUNT] = {
 	"protocol:runtime", "protocol:graph", "protocol:component", "graph:readonly",
 	"network:status",   "network:persist", "network:data",	     "network:control",
-	"component:setsource",
+	"component:setsource", "users:manage",
 };
 
 const char *auth_capability_name(unsigned i)
@@ -39,8 +39,9 @@ uint32_t auth_role_capabilities(enum user_role role)
 	case USER_ROLE_OPERATOR:
 		return CAPS_OPERATOR;
 	case USER_ROLE_PROGRAMMER:
-	case USER_ROLE_ADMIN: /* reserved for remote user management (02 §2.4) */
 		return CAPS_PROGRAMMER;
+	case USER_ROLE_ADMIN:
+		return CAPS_PROGRAMMER | AUTH_CAP_USERS_MANAGE;
 	}
 	return 0;
 }
@@ -140,6 +141,13 @@ static const CommandDef trace_commands[] = {
 	{"dump", true, READ_CAPS},  {NULL, false, 0},
 };
 
+static const CommandDef users_commands[] = {
+	{"list", true, AUTH_CAP_USERS_MANAGE},
+	{"set", true, 0}, /* the own password: any user; user_set checks */
+	{"remove", true, AUTH_CAP_USERS_MANAGE},
+	{NULL, false, 0},
+};
+
 AuthCommandRule auth_command_rule(const char *protocol, const char *command)
 {
 	static const struct {
@@ -150,6 +158,7 @@ AuthCommandRule auth_command_rule(const char *protocol, const char *command)
 		{"runtime", runtime_commands},	       {"network", network_commands},
 		{"graph", graph_commands},	       {"component", component_commands},
 		{"trace", trace_commands},	       {"link", link_commands},
+		{"users", users_commands},
 	};
 	AuthCommandRule rule = {false, true, 0};
 	if (protocol == NULL || command == NULL)
@@ -195,6 +204,7 @@ struct Auth {
 	UserStore *users; /* borrowed; re-read into at every challenge */
 	auth_users_fn load_users;
 	void *load_users_ctx;
+	auth_save_users_fn save_users;
 	char server_secret[CONFIG_SECRET_MAX + 1];
 	size_t server_secret_len;
 	uint64_t idle_ms;
@@ -240,9 +250,9 @@ struct AuthConn {
 	char secret[AUTH_SECRET_SIZE];
 	uint64_t created; /* the chain's password login */
 	uint64_t last_activity;
-	/* Its chain (02 §2.3.1); VERIFIED: the entry issue_secret makes. */
-	uint64_t chain;
-	uint8_t resume_key[CRYPTO_SHA256_SIZE];
+	uint64_t chain; /* its chain (02 §2.3.1) */
+	uint8_t resume_key[CRYPTO_SHA256_SIZE]; /* also users:set's key (02 §3.9) */
+	/* VERIFIED: for the entry issue_secret makes. */
 	uint8_t stored_key[USERS_KEY_SIZE];
 	bool resumed;
 };
@@ -490,16 +500,17 @@ static bool cnonce_valid(const char *cnonce)
 
 /* Re-reads the users file, if there is a loader (02 §2.2; decided, plan
  * task 18): a missing, empty or malformed file is no users (as at startup);
- * an unreadable one keeps the users of the previous read. */
-static void reload_users(Auth *a)
+ * an unreadable one keeps the users of the previous read. Whether the store
+ * is now what the file says (a missing file: no users). */
+static bool reload_users(Auth *a)
 {
 	if (a->load_users == NULL)
-		return;
+		return true;
 	UserStore *fresh = malloc(sizeof(*fresh));
 	if (fresh == NULL) {
 		log_warn("authorization: out of memory re-reading the users file: keeping the "
 			 "previous users");
-		return;
+		return false;
 	}
 	enum users_status st = a->load_users(a->load_users_ctx, fresh);
 	if (st == USERS_OK || st == USERS_ERR_NOT_FOUND || st == USERS_ERR_MALFORMED) {
@@ -514,6 +525,7 @@ static void reload_users(Auth *a)
 	}
 	crypto_zeroize(fresh, sizeof(*fresh));
 	free(fresh);
+	return st == USERS_OK || st == USERS_ERR_NOT_FOUND;
 }
 
 /* Make the challenge for user (valid), cnonce (valid) and resume (valid,
@@ -532,7 +544,7 @@ static bool make_challenge(Auth *a, AuthConn *c, const char *user, const char *c
 	crypto_base64_encode(rnd, sizeof(rnd), rnd64, sizeof(rnd64));
 	crypto_zeroize(rnd, sizeof(rnd));
 
-	reload_users(a);
+	(void)reload_users(a);
 	resume_check_users(a);
 	AuthChallenge ch = {0};
 	const UserRecord *r = users_find(a->users, user);
@@ -841,7 +853,6 @@ static bool op_issue_secret(void *self, AuthConn *c, char out[AUTH_SECRET_SIZE],
 	e->last_activity = now;
 	e->last_used = ++a->use_seq;
 	memcpy(resume, e->id, AUTH_RESUME_SIZE);
-	crypto_zeroize(c->resume_key, sizeof(c->resume_key));
 	crypto_zeroize(c->stored_key, sizeof(c->stored_key));
 
 	c->caps = auth_role_capabilities(c->role);
@@ -896,6 +907,210 @@ static enum auth_state op_state(void *self, const AuthConn *c)
 	return c->state;
 }
 
+/* ---- Managing users (02 §3.9) ------------------------------------------------------- */
+
+static const UserStore *op_users(void *self)
+{
+	Auth *a = self;
+	(void)reload_users(a);
+	return a->users;
+}
+
+/* Decodes text, the base64 of exactly size bytes (at most 64). */
+static bool decode_bytes(const char *text, uint8_t *out, size_t size)
+{
+	uint8_t buf[CRYPTO_BASE64_DECODED_MAX(CRYPTO_BASE64_LEN(2 * USERS_KEY_SIZE))];
+	size_t n = 0;
+	bool ok = text != NULL && strlen(text) == CRYPTO_BASE64_LEN(size) &&
+		  crypto_base64_decode(text, strlen(text), buf, sizeof(buf), &n) && n == size;
+	if (ok)
+		memcpy(out, buf, size);
+	crypto_zeroize(buf, sizeof(buf));
+	return ok;
+}
+
+/* The credentials of cred, sent on c for user and role, into r (its salt,
+ * iterations and keys). False if anything is malformed or the mac wrong. */
+static bool unwrap(const AuthConn *c, const char *user, const char *role,
+		   const AuthCredentials *cred, UserRecord *r)
+{
+	uint8_t salt[USERS_SALT_SIZE], keys[2 * USERS_KEY_SIZE], mac[CRYPTO_SHA256_SIZE];
+	if (!cnonce_valid(cred->nonce) || cred->iterations == 0 ||
+	    !decode_bytes(cred->salt, salt, sizeof(salt)) ||
+	    !decode_bytes(cred->keys, keys, sizeof(keys)) ||
+	    !decode_bytes(cred->mac, mac, sizeof(mac)))
+		return false;
+
+	uint8_t wrap[CRYPTO_SHA256_SIZE], expected[CRYPTO_SHA256_SIZE];
+	uint8_t pad[2 * CRYPTO_SHA256_SIZE];
+	char msg[AUTH_CNONCE_TEXT_MAX + AUTH_SALT_TEXT_SIZE +
+		 CRYPTO_BASE64_LEN(2 * USERS_KEY_SIZE) + USERS_NAME_MAX + 48];
+	snprintf(msg, sizeof(msg), "User Key,%s", c->secret);
+	bool ok = crypto_hmac_sha256(c->resume_key, sizeof(c->resume_key), msg, strlen(msg), wrap);
+	snprintf(msg, sizeof(msg), "mac,%s,%s,%s,%lu,%s,%s", cred->nonce, role != NULL ? role : "",
+		 cred->salt, (unsigned long)cred->iterations, cred->keys, user);
+	ok = ok && crypto_hmac_sha256(wrap, sizeof(wrap), msg, strlen(msg), expected) &&
+	     crypto_equal(mac, expected, sizeof(mac));
+	for (int i = 0; ok && i < 2; i++) {
+		snprintf(msg, sizeof(msg), "%d,%s", i + 1, cred->nonce);
+		ok = crypto_hmac_sha256(wrap, sizeof(wrap), msg, strlen(msg),
+					pad + i * CRYPTO_SHA256_SIZE);
+	}
+	if (ok) {
+		for (size_t i = 0; i < sizeof(keys); i++)
+			keys[i] ^= pad[i];
+		memcpy(r->salt, salt, sizeof(salt));
+		r->iterations = cred->iterations;
+		memcpy(r->stored_key, keys, USERS_KEY_SIZE);
+		memcpy(r->server_key, keys + USERS_KEY_SIZE, USERS_KEY_SIZE);
+	}
+	crypto_zeroize(keys, sizeof(keys));
+	crypto_zeroize(wrap, sizeof(wrap));
+	crypto_zeroize(pad, sizeof(pad));
+	crypto_zeroize(expected, sizeof(expected));
+	crypto_zeroize(msg, sizeof(msg));
+	return ok;
+}
+
+/* Writes the changed store and uses it; frees it. Nothing changes if it
+ * leaves no admin or cannot be written. */
+static enum auth_user_result commit_users(Auth *a, UserStore *next)
+{
+	enum auth_user_result res = AUTH_USER_OK;
+	if (!users_has_admin(next)) {
+		res = AUTH_USER_LAST_ADMIN;
+	} else if (a->save_users != NULL) {
+		enum users_status st = a->save_users(a->load_users_ctx, next);
+		if (st != USERS_OK) {
+			log_error("authorization: the users were not saved: %s",
+				  users_status_str(st));
+			res = AUTH_USER_NOT_SAVED;
+		}
+	}
+	if (res == AUTH_USER_OK)
+		memcpy(a->users, next, sizeof(*a->users));
+	crypto_zeroize(next, sizeof(*next));
+	free(next);
+	return res;
+}
+
+/* A copy of the users as in their file, to change; NULL (logged) if they
+ * cannot be read: a file that is there but unusable is never replaced. */
+static UserStore *users_to_change(Auth *a)
+{
+	if (!reload_users(a))
+		return NULL;
+	UserStore *next = malloc(sizeof(*next));
+	if (next == NULL) {
+		log_error("authorization: out of memory");
+		return NULL;
+	}
+	memcpy(next, a->users, sizeof(*next));
+	return next;
+}
+
+static enum auth_user_result op_user_set(void *self, AuthConn *c, const char *user,
+					 const char *role, const AuthCredentials *cred,
+					 enum user_role *out, bool *changed)
+{
+	Auth *a = self;
+	uint64_t now = now_ms(a);
+	*changed = false;
+	if (!users_name_valid(user))
+		return AUTH_USER_INVALID_NAME;
+	if (!session_live(c, now))
+		return AUTH_USER_NOT_PERMITTED;
+	bool own = strcmp(user, c->name) == 0;
+	if (!(c->caps & AUTH_CAP_USERS_MANAGE) && (!own || role != NULL))
+		return AUTH_USER_NOT_PERMITTED;
+	enum user_role wanted = USER_ROLE_VIEWER;
+	if (role != NULL && !users_role_parse(role, &wanted))
+		return AUTH_USER_INVALID_ROLE;
+	/* Whoever sits at a session left open must know the old password. */
+	if (own && cred != NULL && (c->resumed || now - c->created > AUTH_OWN_PASSWORD_MS))
+		return AUTH_USER_LOGIN_AGAIN;
+
+	UserStore *next = users_to_change(a);
+	if (next == NULL)
+		return AUTH_USER_NOT_SAVED;
+	const UserRecord *old = users_find(next, user);
+	UserRecord r = {0};
+	enum auth_user_result res = AUTH_USER_OK;
+	if (old != NULL)
+		r = *old;
+	else if (!(c->caps & AUTH_CAP_USERS_MANAGE))
+		res = AUTH_USER_NOT_PERMITTED; /* removed meanwhile */
+	else if (role == NULL)
+		res = AUTH_USER_INVALID_ROLE;
+	else if (cred == NULL)
+		res = AUTH_USER_INVALID_CREDENTIALS;
+	bool exists = old != NULL;
+	bool differs = !exists || cred != NULL || (role != NULL && wanted != r.role);
+	if (res == AUTH_USER_OK && cred != NULL && !unwrap(c, user, role, cred, &r))
+		res = AUTH_USER_INVALID_CREDENTIALS;
+	if (res == AUTH_USER_OK) {
+		snprintf(r.name, sizeof(r.name), "%s", user);
+		if (role != NULL)
+			r.role = wanted;
+		*out = r.role;
+		if (users_put(next, &r) != USERS_OK)
+			res = AUTH_USER_FULL;
+	}
+	crypto_zeroize(&r, sizeof(r));
+	if (res != AUTH_USER_OK || !differs) {
+		crypto_zeroize(next, sizeof(*next));
+		free(next);
+		return res;
+	}
+	res = commit_users(a, next);
+	if (res == AUTH_USER_OK) {
+		*changed = exists;
+		log_info("user '%s' %s by '%s' (%s%s)", user, exists ? "changed" : "added", c->name,
+			 users_role_name(*out), exists && cred != NULL ? ", new password" : "");
+	}
+	return res;
+}
+
+static enum auth_user_result op_user_remove(void *self, AuthConn *c, const char *user)
+{
+	Auth *a = self;
+	if (!session_live(c, now_ms(a)) || !(c->caps & AUTH_CAP_USERS_MANAGE))
+		return AUTH_USER_NOT_PERMITTED;
+	UserStore *next = users_to_change(a);
+	if (next == NULL)
+		return AUTH_USER_NOT_SAVED;
+	if (users_remove(next, user) != USERS_OK) {
+		crypto_zeroize(next, sizeof(*next));
+		free(next);
+		return AUTH_USER_UNKNOWN;
+	}
+	enum auth_user_result res = commit_users(a, next);
+	if (res == AUTH_USER_OK)
+		log_info("user '%s' removed by '%s'", user, c->name);
+	return res;
+}
+
+static void op_end_sessions(void *self, const char *user)
+{
+	Auth *a = self;
+	for (size_t i = 0; i < HAKKAS_AUTH_RESUME_MAX; i++) {
+		ResumeEntry *e = &a->resume[i];
+		if (e->id[0] != '\0' && strcmp(e->user, user) == 0)
+			resume_free(e);
+	}
+	AuthConn *n;
+	for (AuthConn *c = a->conns; c != NULL; c = n) {
+		n = c->next;
+		if (c->state != AUTH_STATE_AUTHENTICATED || strcmp(c->name, user) != 0)
+			continue;
+		log_info("session of user '%s' from %s ended: the user was changed", c->name,
+			 c->peer);
+		reset(c);
+		if (c->events != NULL && c->events->on_expired != NULL)
+			c->events->on_expired(c->user);
+	}
+}
+
 /* ---- Connections ------------------------------------------------------------------ */
 
 static AuthConn *op_open(void *self, const char *peer_addr, const AuthEvents *events, void *user)
@@ -944,6 +1159,10 @@ static const AuthOps auth_ops = {
 	.revoke_secret = op_revoke_secret,
 	.capabilities_for = op_capabilities_for,
 	.state = op_state,
+	.users = op_users,
+	.user_set = op_user_set,
+	.user_remove = op_user_remove,
+	.end_sessions = op_end_sessions,
 };
 
 Authorizer auth_authorizer(Auth *a)
@@ -1025,6 +1244,7 @@ bool auth_create(const AuthConfig *cfg, Auth **out)
 	a->users = cfg->users;
 	a->load_users = cfg->load_users;
 	a->load_users_ctx = cfg->load_users_ctx;
+	a->save_users = cfg->save_users;
 	memcpy(a->server_secret, cfg->server_secret, secret_len);
 	a->server_secret_len = secret_len;
 	a->idle_ms = (uint64_t)cfg->idle_timeout_s * 1000u;

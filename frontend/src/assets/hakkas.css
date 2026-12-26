@@ -1969,3 +1969,59 @@ a.hk-device-part:focus image {
   display: inline-flex;
   margin: 0 -9px;
 }
+
+/* ---- Users (06 §4.20) ------------------------------------------------------------- */
+
+button.hk-user {
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  border: 0;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button.hk-user:hover {
+  color: var(--hk-text);
+  background: var(--hk-bg);
+}
+
+.hk-users {
+  min-width: 460px;
+}
+
+.hk-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.hk-users-table th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--hk-text-muted);
+}
+
+.hk-users-table td {
+  padding: 4px 8px 4px 0;
+}
+
+.hk-users-me {
+  color: var(--hk-text-muted);
+}
+
+.hk-users-actions {
+  display: flex;
+  align-items: center;
+  min-height: 41px;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.hk-users-form {
+  margin: 0;
+  padding: 12px;
+  border: var(--hk-border-width) solid var(--hk-border);
+  border-radius: 8px;
+}

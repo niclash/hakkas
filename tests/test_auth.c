@@ -564,7 +564,8 @@ static void test_capabilities(void)
 {
 	const char *names[] = {"protocol:runtime", "protocol:graph",  "protocol:component",
 			       "graph:readonly",   "network:status",  "network:persist",
-			       "network:data",	   "network:control", "component:setsource"};
+			       "network:data",	   "network:control", "component:setsource",
+			       "users:manage"};
 	for (unsigned i = 0; i < AUTH_CAP_COUNT; i++)
 		CHECK_STREQ(auth_capability_name(i), names[i]);
 	CHECK(auth_capability_name(AUTH_CAP_COUNT) == NULL);
@@ -577,8 +578,8 @@ static void test_capabilities(void)
 	CHECK(auth_role_capabilities(USER_ROLE_VIEWER) == viewer);
 	CHECK(auth_role_capabilities(USER_ROLE_OPERATOR) == oper);
 	CHECK(auth_role_capabilities(USER_ROLE_PROGRAMMER) == prog);
-	CHECK(auth_role_capabilities(USER_ROLE_ADMIN) == prog);
-	CHECK(prog == AUTH_CAPS_ALL);
+	CHECK(auth_role_capabilities(USER_ROLE_ADMIN) == (prog | AUTH_CAP_USERS_MANAGE));
+	CHECK((prog | AUTH_CAP_USERS_MANAGE) == AUTH_CAPS_ALL);
 	CHECK(auth_role_capabilities((enum user_role)9) == 0);
 }
 
@@ -596,6 +597,8 @@ static void test_command_rules(void)
 		{"auth", "challenge", false, 0},
 		{"auth", "login", false, 0},
 		{"auth", "logout", false, 0},
+		{"users", "list", true, AUTH_CAP_USERS_MANAGE},
+		{"users", "remove", true, AUTH_CAP_USERS_MANAGE},
 		{"environment", "describe", true, 0},
 		{"environment", "getbindings", true, 0},
 		{"environment", "bind", true, 1},
@@ -700,6 +703,8 @@ static void test_command_rules(void)
 		{"runtime", "new_graph", false, false, false, true},
 		{"runtime", "delete_graph", false, false, false, true},
 		{"component", "source", false, false, false, true},
+		{"users", "list", false, false, false, false},
+		{"users", "remove", false, false, false, false},
 	};
 	for (size_t i = 0; i < sizeof(who) / sizeof(who[0]); i++) {
 		r = auth_command_rule(who[i].protocol, who[i].command);
@@ -708,6 +713,9 @@ static void test_command_rules(void)
 		CHECK(auth_permits(oper, &r) == who[i].op);
 		CHECK(auth_permits(prog, &r) == who[i].prog);
 	}
+	/* users:set: every user, for the own password (user_set checks). */
+	r = auth_command_rule("users", "set");
+	CHECK(r.known && r.gated && r.caps_any == 0);
 	/* protocol:graph alone also reads. */
 	r = auth_command_rule("graph", "connect");
 	CHECK(auth_permits(AUTH_CAP_PROTOCOL_GRAPH, &r));

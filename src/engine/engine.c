@@ -214,6 +214,7 @@ bool engine_start(const Config *cfg, const EngineParams *params, Engine **out)
 		.users = &e->users,
 		.load_users = users_loader,
 		.load_users_ctx = e->cfg.auth.users_file,
+		.save_users = users_saver,
 		.server_secret = e->cfg.auth.server_secret,
 		.idle_timeout_s = e->cfg.auth.idle_timeout_s,
 		.max_lifetime_s = e->cfg.auth.max_lifetime_s,

@@ -156,6 +156,13 @@ enum users_status users_passwd(UserStore *s, const char *name, const char *passw
 /* Removes the user name, keeping the others' order. USERS_ERR_NOT_FOUND. */
 enum users_status users_remove(UserStore *s, const char *name);
 
+/* Replaces the record of r's name, or adds r (its name and role valid).
+ * USERS_ERR_INVALID, USERS_ERR_FULL. */
+enum users_status users_put(UserStore *s, const UserRecord *r);
+
+/* Whether some user is an admin. */
+bool users_has_admin(const UserStore *s);
+
 /* ---- The file through the PAL (protocol/users_file.c) ----------------------------- */
 
 /* Replaces s with the users file at path (users_parse). USERS_ERR_NOT_FOUND
@@ -174,6 +181,9 @@ enum users_status users_load_startup(UserStore *s, const char *path);
 /* users_load(s, path) as the authorizer's loader (AuthConfig.load_users,
  * protocol/auth.h, plan task 18): path is the users file's path. */
 enum users_status users_loader(void *path, UserStore *s);
+
+/* users_save(s, path) as the authorizer's AuthConfig.save_users. */
+enum users_status users_saver(void *path, const UserStore *s);
 
 /* Writes s to path (users_serialize), atomically (pal_storage_write, 05
  * §2.3; mode 0600 on POSIX). USERS_ERR_STORAGE (logged),

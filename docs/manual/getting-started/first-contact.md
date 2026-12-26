@@ -27,7 +27,7 @@ are created). Your **role** decides what you may do:
 | viewer | see every process, its values and the I/O; change nothing |
 | operator | also start and stop processes |
 | programmer | also change, create, delete, save and upload processes, make bindings and composite types |
-| admin | the same as a programmer, for now |
+| admin | also add, change and remove users |
 
 The editor only offers what your role allows: a viewer sees no *New…* and no block types to add.
 The top bar shows your user name and role, and for a viewer or an operator a reminder of what that

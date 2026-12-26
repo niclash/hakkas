@@ -74,3 +74,39 @@ export function computeResumeProof(user: string, nonce: string, id: string, resu
         serverSignature: toBase64(hmac(sha256, resumeKey, utf8ToBytes("Server," + authMessage))),
     };
 }
+
+// ---- A new password's record (02 §3.9) -----------------------------------------------------------
+
+export const ITERATIONS = 100000;
+
+export interface Credentials {
+    nonce: string;
+    salt: string;
+    iterations: number;
+    keys: string;
+    mac: string;
+}
+
+// What the engine keeps of a password (02 §2.2), encrypted with this session: neither the password
+// nor the record can be read on the wire. `key` is the session's resume key, `secret` its secret;
+// `role` as sent beside it, "" for none.
+export async function wrapPassword(key: Uint8Array, secret: string, user: string, role: string, password: string,
+                                   iterations = ITERATIONS): Promise<Credentials> {
+    const saltBytes = randomBytes(16);
+    const salted = await pbkdf2Async(sha256, utf8ToBytes(password), saltBytes, {c: iterations, dkLen: 32});
+    const storedKey = sha256(hmac(sha256, salted, utf8ToBytes("Client Key")));
+    const serverKey = hmac(sha256, salted, utf8ToBytes("Server Key"));
+    salted.fill(0);
+    const nonce = clientNonce(), salt = toBase64(saltBytes);
+    const wrap = hmac(sha256, key, utf8ToBytes("User Key," + secret));
+    const sealed = new Uint8Array(64);
+    sealed.set(hmac(sha256, wrap, utf8ToBytes("1," + nonce)));
+    sealed.set(hmac(sha256, wrap, utf8ToBytes("2," + nonce)), 32);
+    for (let i = 0; i < 32; i++) {
+        sealed[i] ^= storedKey[i];
+        sealed[32 + i] ^= serverKey[i];
+    }
+    const keys = toBase64(sealed);
+    const mac = toBase64(hmac(sha256, wrap, utf8ToBytes(["mac", nonce, role, salt, iterations, keys, user].join(","))));
+    return {nonce, salt, iterations, keys, mac};
+}

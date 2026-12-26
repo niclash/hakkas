@@ -10,9 +10,10 @@ const programmer = [...operator, "protocol:graph", "protocol:runtime", "network:
 
 describe("permissions", () => {
     it("per role", () => {
-        expect(permissions(viewer)).toEqual({edit: false, control: false, persist: false, manage: false, watch: true});
-        expect(permissions(operator)).toEqual({edit: false, control: true, persist: false, manage: false, watch: true});
-        expect(permissions(programmer)).toEqual({edit: true, control: true, persist: true, manage: true, watch: true});
+        expect(permissions(viewer)).toEqual({edit: false, control: false, persist: false, manage: false, watch: true, users: false});
+        expect(permissions(operator)).toEqual({edit: false, control: true, persist: false, manage: false, watch: true, users: false});
+        expect(permissions(programmer)).toEqual({edit: true, control: true, persist: true, manage: true, watch: true, users: false});
+        expect(permissions([...programmer, "users:manage"]).users).toBe(true);
         expect(permissions([]).watch).toBe(false);
     });
 
