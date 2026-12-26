@@ -106,6 +106,7 @@ test.describe("processes and the environment", () => {
 
         // The Environment panel, its first module open.
         await page.locator("details.hk-group").evaluateAll(groups => groups.forEach(g => g.removeAttribute("open")));
+        await page.getByTestId("env-toggle").click();
         await page.getByTestId("env-module").nth(1).locator("summary").click();
         await shot(page, "environment-panel", page.getByTestId("env-panel"));
 

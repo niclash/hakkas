@@ -240,6 +240,7 @@ test("a bindings file that fits is applied; one that does not opens the mapping 
 test("the process's bindings are saved as a bindings file", async ({page, engine}) => {
     await openExample(page, engine.url);
     await bind(page, "block1", "input", "in2", "io1-ai[1]");
+    await page.getByTestId("env-toggle").click();
     const download = page.waitForEvent("download");
     await page.getByTestId("env-save").click();
     const d = await download;
@@ -252,6 +253,12 @@ test("the panel is above the inspector and collapses to its header, remembered b
     await openExample(page, engine.url);
     const panel = page.getByTestId("env-panel"), toggle = page.getByTestId("env-toggle"), body = page.getByTestId("env-body");
     const inspector = page.getByTestId("inspector");
+    // Collapsed until the viewer opens it.
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(body).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(body).toBeVisible();
     const [p, i, e] = [await panel.boundingBox(), await inspector.boundingBox(), await page.getByTestId("editor").boundingBox()];
     expect(p!.x).toBeGreaterThanOrEqual(e!.x + e!.width);
     expect(p!.x).toBe(i!.x);
@@ -261,11 +268,12 @@ test("the panel is above the inspector and collapses to its header, remembered b
         await s.click();
     expect((await inspector.boundingBox())!.height).toBeGreaterThan((p!.height + i!.height) * 0.4);
 
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // Opened, it stays so after a reload; collapsed again too, and the device window opens
+    // from the header all the same.
+    await page.reload();
+    await expect(body).toBeVisible();
     await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(body).toBeHidden();
-    // The device window opens from the header all the same.
     await page.getByTestId("env-device").click();
     await expect(page.getByTestId("device-title")).toBeVisible();
     await page.reload();
@@ -335,6 +343,7 @@ test("a channel is named; the name shows wherever the channel does, and stays af
     await openExample(page, engine.url);
     await bind(page, "block1", "input", "in1", "io1-ai[2]", "level");
     const other = await engine.client();
+    await page.getByTestId("env-toggle").click();
     const module = page.getByTestId("env-module").nth(1);
     await module.locator("summary").click();
     const ch = channel(page, "io1-ai[2]");

@@ -64,13 +64,13 @@ import {device} from "@/components/device";
 
 const d = computed(() => environment.description);
 
-// Whether the panel shows its header only: the viewer's choice, kept by the browser (06 §4.14).
+// Whether the panel shows its header only, as it does at first: the viewer's choice, kept by the browser (06 §4.14).
 const COLLAPSED_KEY = "hakkas.environment.collapsed";
 const storedCollapsed = () => {
   try {
-    return localStorage.getItem(COLLAPSED_KEY) === "true";
+    return localStorage.getItem(COLLAPSED_KEY) !== "false";
   } catch {
-    return false;   // no storage: the choice lasts as long as the page
+    return true;   // no storage: the choice lasts as long as the page
   }
 };
 const collapsed = ref(storedCollapsed());

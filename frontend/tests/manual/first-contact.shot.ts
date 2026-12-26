@@ -30,7 +30,8 @@ test("the main screen", async ({page, engine}) => {
     await openProcess(page, "Thermostat");
     await block(page, "heating").getByTestId("title").click();
     await expect(page.getByTestId("inspector-type")).toBeVisible();
-    await expect(page.getByTestId("env-panel")).toBeInViewport();
+    await page.getByTestId("env-toggle").click();
+    await expect(page.getByTestId("env-name")).toBeVisible();
     await mark(page, [
         {at: page.getByTestId("user"), n: 1},
         {at: page.getByTestId("process"), n: 2},
