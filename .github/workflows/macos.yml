@@ -35,7 +35,8 @@ jobs:
       - name: Build
         run: cmake --preset debug && cmake --build --preset debug
       - name: Test
-        run: ctest --preset debug -j4 --output-on-failure
+        # The failed ones again, alone and with their output; the step fails all the same.
+        run: ctest --preset debug -j4 || { ctest --preset debug --rerun-failed --output-on-failure; exit 1; }
       - name: Package
         run: packaging/macos/build.sh
       - name: Install and try

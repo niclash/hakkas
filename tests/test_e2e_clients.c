@@ -353,6 +353,9 @@ static void test_snapshot_buffer(void)
 	int got = e2e_collect(&m, &msgs);
 	size_t types = block_types_count();
 	CHECK(got == (int)types + 1 + nodes + 1);
+	if (got != (int)types + 1 + nodes + 1)
+		printf("got %d messages of %zu types and %d nodes; the last: %.200s\n", got, types,
+		       nodes, got > 0 ? msgs[got - 1] : "");
 	if (got == (int)types + 1 + nodes + 1) {
 		CHECK(e2e_match(msgs[types], "component", "componentsready", NULL));
 		CHECK(e2e_match(msgs[types + 1], "graph", "clear", NULL));
