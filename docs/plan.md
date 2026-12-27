@@ -1245,11 +1245,12 @@ and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 �
 - [ ] **98. macOS**: `packaging/macos/build.sh` makes an installer for Apple silicon and one for
   Intel; GitHub's Macs build, test, install and start both on every push that changes the code
   (`.github/workflows/macos.yml`). What the systems do differently is in `platform/posix/sys.c`.
-  Open: a try by hand on a real Mac.
+  Both passed there 2026-12-27. Open: a try by hand on a real Mac.
 - [ ] **99. Windows**: `platform/windows/`, and `packaging/windows/build.sh`, which makes an
   installer (Inno Setup); GitHub's Windows builds, tests, installs and starts it as for macOS
   (`.github/workflows/windows.yml`). The environment link is a named pipe there (decided by the
-  user 2026-12-27, 04 §0.1). Open: a try by hand; arm64.
+  user 2026-12-27, 04 §0.1). Passed there 2026-12-27. Open: a try by hand, with the first start's
+  question for a user and the hidden password; arm64.
 - [x] **100. One page for every build** (done 2026-12-27): `docs/building.md`.
 - [x] **105. The licence** (decided by the user and done 2026-12-27): GPL-2.0-only, in `LICENSE` and at
   the top of every source file. The Apache-2.0 parts it is used with (Zephyr,
