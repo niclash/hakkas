@@ -76,9 +76,6 @@ target_compile_definitions(test_retain PRIVATE _GNU_SOURCE)
 # (plan task 21e, 02 §6).
 foreach(test test_engine test_e2e_catalog test_e2e_clients test_e2e_dataflow test_api
     test_env_api test_env_link)
-  if(WIN32 AND test STREQUAL test_env_link)
-    continue()      # its environment is a Unix socket's server; packaging/windows/try.ps1 has a real one
-  endif()
   hakkas_add_test(${test} SOURCES e2e.c LIBS hakkas_pal_posix)
   target_compile_definitions(${test} PRIVATE _GNU_SOURCE)
 endforeach()

@@ -4,11 +4,13 @@
 // makes the user's configuration, asks for a user, and puts the thermostat example in place.
 import {spawn, spawnSync} from 'node:child_process';
 import {once} from 'node:events';
-import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
+import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
+import tty from 'node:tty';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 
@@ -22,6 +24,7 @@ Starts hakkas with the Colibri emulator, and opens the editor and the emulator's
   --info          log more
   --help, -h      print this help
 `;
+const WINDOWS = process.platform === 'win32';
 const FIRST = 'thermostat';     // the example the first start runs
 
 // ---- Where things are --------------------------------------------------------------------------
@@ -30,7 +33,7 @@ const FIRST = 'thermostat';     // the example the first start runs
 export function installed(here = path.dirname(fileURLToPath(import.meta.url))) {
     const prefix = path.resolve(here, '..', '..');
     return {
-        hakkas: path.join(prefix, 'bin', 'hakkas'),
+        hakkas: path.join(prefix, 'bin', WINDOWS ? 'hakkas.exe' : 'hakkas'),
         web: path.join(prefix, 'share', 'hakkas', 'web'),
         emulator: path.join(here, 'emulators', 'colibri', 'dist', 'main.js'),
         examples: path.join(here, 'examples'),
@@ -38,7 +41,13 @@ export function installed(here = path.dirname(fileURLToPath(import.meta.url))) {
 }
 
 // The user's files. The emulator's library is its own default, so both ways of starting it share it.
-export function userDirs(env = process.env, home = os.homedir()) {
+export function userDirs(env = process.env, home = os.homedir(), windows = WINDOWS) {
+    if (windows)
+        return {
+            conf: path.join(env.APPDATA, 'hakkas-desktop'),
+            data: path.join(env.LOCALAPPDATA, 'hakkas-desktop'),
+            library: path.join(env.LOCALAPPDATA, 'colibri-emulator'),
+        };
     const data = env.XDG_DATA_HOME || path.join(home, '.local', 'share');
     return {
         conf: path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'hakkas-desktop'),
@@ -51,6 +60,8 @@ export function userDirs(env = process.env, home = os.homedir()) {
 
 // The computer's time zone as a POSIX TZ string (05 §1.1): the last line of its zone file.
 export function timeZone(file = '/etc/localtime') {
+    if (WINDOWS)
+        return zoneRules(Intl.DateTimeFormat().resolvedOptions().timeZone, new Date().getUTCFullYear());
     try {
         const lines = readFileSync(file, 'latin1').split('\n');
         const tz = lines[lines.length - 2] ?? '';
@@ -60,10 +71,65 @@ export function timeZone(file = '/etc/localtime') {
     }
 }
 
+// The same for a named zone, from what JavaScript knows of it (Windows has no zone files): its
+// offsets, and when they change, in the coming years. 'UTC0' if no such string says it.
+export function zoneRules(zone, year) {
+    const format = new Intl.DateTimeFormat('en-US', {timeZone: zone, timeZoneName: 'longOffset'});
+    const offset = t => {       // minutes east of UTC
+        const m = /GMT(?:([+-])(\d\d):(\d\d))?/.exec(format.format(t));
+        return m?.[1] === undefined ? 0 : (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
+    };
+    const two = n => String(n).padStart(2, '0');
+    const hm = min => `${Math.floor(Math.abs(min) / 60)}${min % 60 !== 0 ? ':' + two(Math.abs(min) % 60) : ''}`;
+    const name = min => `<${min < 0 ? '-' : '+'}${two(Math.floor(Math.abs(min) / 60))}${min % 60 !== 0 ? two(Math.abs(min) % 60) : ''}>`;
+    const part = min => name(min) + (min > 0 ? '-' : '') + hm(min);
+
+    const HOUR = 3600000, changes = {start: [], end: []};
+    for (let y = year; y < year + 5; y++) {
+        const found = [];
+        for (let t = Date.UTC(y, 0, 1); t < Date.UTC(y + 1, 0, 1); t += 24 * HOUR) {
+            if (offset(t) === offset(t + 24 * HOUR))
+                continue;
+            let low = t, high = t + 24 * HOUR;
+            while (high - low > 60000) {
+                const middle = low + Math.floor((high - low) / 120000) * 60000;
+                [low, high] = offset(middle) === offset(low) ? [middle, high] : [low, middle];
+            }
+            found.push(high);
+        }
+        if (found.length === 0 && y === year) {
+            const now = offset(Date.UTC(year, 0, 1));
+            return now === 0 ? 'UTC0' : part(now);
+        }
+        if (found.length !== 2)
+            return 'UTC0';
+        for (const t of found) {
+            const before = offset(t - 60000), local = new Date(t + before * 60000), day = local.getUTCDate();
+            const days = new Date(Date.UTC(y, local.getUTCMonth() + 1, 0)).getUTCDate();
+            changes[offset(t) > before ? 'start' : 'end'].push({
+                month: local.getUTCMonth() + 1, week: Math.ceil(day / 7), last: day + 7 > days,
+                weekday: local.getUTCDay(), time: local.getUTCHours() * 60 + local.getUTCMinutes(),
+                from: before, to: offset(t),
+            });
+        }
+    }
+    const rule = list => {
+        const [first] = list, same = key => list.every(c => c[key] === first?.[key]);
+        if (list.length !== 5 || !same('month') || !same('weekday') || !same('time'))
+            return undefined;
+        const week = list.every(c => c.last) ? 5 : same('week') ? first.week : undefined;
+        return week && `,M${first.month}.${week}.${first.weekday}/${hm(first.time)}`;
+    };
+    const start = rule(changes.start), end = rule(changes.end);
+    if (start === undefined || end === undefined)
+        return 'UTC0';
+    return part(changes.start[0].from) + part(changes.start[0].to) + start + end;
+}
+
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
 // Makes what is missing; true if this is the first start. Nothing that is there is changed.
-export function prepare(dirs, examples, tz = timeZone()) {
+export function prepare(dirs, examples, tz = timeZone(), windows = WINDOWS) {
     const config = path.join(dirs.conf, 'hakkas.json');
     const first = !existsSync(config);
     const environments = path.join(dirs.library, 'environments');
@@ -86,10 +152,22 @@ export function prepare(dirs, examples, tz = timeZone()) {
     // computer reaches hakkas, unless the user changes `host`.
     writeFileSync(config + '.new', json({
         label: 'Hakkas Desktop', host: '127.0.0.1', time_zone: tz,
-        environment: {socket: 'environment.sock', pictures: path.join(dirs.data, 'pictures')},
+        environment: {socket: windows ? `\\\\.\\pipe\\hakkas-desktop-${randomBytes(8).toString('hex')}` : 'environment.sock', pictures: path.join(dirs.data, 'pictures')},
     }), {mode: 0o600});
     renameSync(config + '.new', config);
     return true;
+}
+
+async function question(text) {
+    if (WINDOWS) {      // without process.stdin, which could keep the console from hakkas after it
+        process.stdout.write(text);
+        const buffer = Buffer.alloc(1024);
+        return buffer.toString('utf8', 0, readSync(0, buffer)).trim();
+    }
+    const ask = readline.createInterface({input: process.stdin, output: process.stdout});
+    const answer = await ask.question(text);
+    ask.close();
+    return answer.trim();
 }
 
 // A user to log in with: there is none in the package (02 §2.2). False if none was made.
@@ -97,14 +175,12 @@ async function ensureUser(files, conf) {
     const list = () => spawnSync(files.hakkas, ['--confdir', conf, 'user', 'list'], {encoding: 'utf8'});
     if ((list().stdout ?? '').trim() !== '')
         return true;
-    if (!process.stdin.isTTY) {
+    if (!tty.isatty(0)) {
         console.error(`No users yet: run  hakkas --confdir "${conf}" user add <name> --role admin`);
         return false;
     }
     console.log('Welcome to Hakkas Desktop. Choose the name and password you will log in with.');
-    const ask = readline.createInterface({input: process.stdin, output: process.stdout});
-    const name = (await ask.question('User name [admin]: ')).trim() || 'admin';
-    ask.close();
+    const name = await question('User name [admin]: ') || 'admin';
     return spawnSync(files.hakkas, ['--confdir', conf, 'user', 'add', name, '--role', 'admin'], {stdio: 'inherit'}).status === 0;
 }
 
@@ -156,11 +232,14 @@ async function running(file) {
 
 const ended = child => child.exitCode !== null || child.signalCode !== null;
 
-async function stop(child) {
+// Windows has no SIGTERM, which would end it at once: there Ctrl+C and the closed window reach
+// every program in it, so with `told` they are stopping already.
+async function stop(child, told) {
     if (child === undefined || ended(child))
         return;
     const exit = once(child, 'exit');
-    child.kill('SIGTERM');
+    if (!WINDOWS || !told)
+        child.kill('SIGTERM');
     const kill = setTimeout(() => child.kill('SIGKILL'), 5000);
     await exit;
     clearTimeout(kill);
@@ -203,11 +282,11 @@ export async function main(argv) {
     const level = args.values.info ? 'info' : 'warn';
 
     const stopping = new AbortController();
-    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', ...(WINDOWS ? ['SIGBREAK'] : [])])
         process.on(signal, () => stopping.abort());
     // In sessions of their own: Ctrl-C and a closed terminal reach this program only, which stops
     // them in order.
-    const start = (command, argv) => spawn(command, argv, {detached: process.platform !== 'win32', stdio: ['ignore', 'inherit', 'inherit']});
+    const start = (command, argv) => spawn(command, argv, {detached: !WINDOWS, stdio: ['ignore', 'inherit', 'inherit']});
     const children = [];
     let failed = false;
     try {
@@ -244,7 +323,7 @@ export async function main(argv) {
             console.error('hakkas-desktop: a part of it stopped (its message is above); stopping the rest');
     } finally {
         for (const child of children.reverse())       // hakkas before its environment
-            await stop(child);
+            await stop(child, stopping.signal.aborted);
         rmSync(state, {force: true});
     }
     return failed ? 1 : 0;

@@ -8,10 +8,12 @@ import {isEnvironmentName} from './names.js';
 
 export const USAGE = `usage: colibri-emulator [options] [<environment>]
 
-  --library <dir>          the environment library (default $XDG_DATA_HOME/colibri-emulator)
+  --library <dir>          the environment library (default $XDG_DATA_HOME/colibri-emulator,
+                           on Windows %LOCALAPPDATA%\\colibri-emulator)
   --plugins <dir>          a further plugin directory, after the built-in one (repeatable)
   --socket <path>          the environment link's socket, hakkas' environment.socket
-                           (default $XDG_RUNTIME_DIR/colibri-emulator/environment.sock)
+                           (default $XDG_RUNTIME_DIR/colibri-emulator/environment.sock,
+                           on Windows the pipe \\\\.\\pipe\\colibri-emulator-<user>-environment)
   --control-socket <path>  the control channel's socket (default …/control.sock)
   --http <port>            the UI's HTTP port on localhost, 0 for any free one (default 8090)
   --mcu <type>             the MCU module in the carrier's MCU slot (default colibri_mcu6)
@@ -21,6 +23,9 @@ export const USAGE = `usage: colibri-emulator [options] [<environment>]
   -h, --help               this text
   --version                the emulator's version
 `;
+
+// Where Windows' named pipes are, which Node.js has there instead of Unix sockets.
+export const PIPES = '\\\\.\\pipe\\';
 
 export const DEFAULT_HTTP_PORT = 8090;
 export const DEFAULT_MCU = 'colibri_mcu6';
@@ -52,6 +57,7 @@ export interface Host {
     env: Record<string, string | undefined>;
     uid: number;
     tmpdir: string;
+    windows?: string;         // on Windows: the user's name
 }
 
 export function parseCommandLine(argv: string[], host: Host): Command {
@@ -92,15 +98,14 @@ export function parseCommandLine(argv: string[], host: Host): Command {
 
     const library = v.library ?? defaultLibrary(host);
     if (library === undefined)
-        return {kind: 'error', message: 'no library directory: neither XDG_DATA_HOME nor HOME is set; use --library'};
+        return {kind: 'error', message: 'no library directory: none of XDG_DATA_HOME, HOME and LOCALAPPDATA is set; use --library'};
 
     for (const dir of [library, ...(v.plugins ?? []), ...(v.pictures !== undefined ? [v.pictures] : [])])
         if (dir === '')
             return {kind: 'error', message: 'empty directory name'};
 
-    const runtime = runtimeDir(host);
-    const socket = v.socket ?? path.join(runtime, 'environment.sock');
-    const controlSocket = v['control-socket'] ?? path.join(runtime, 'control.sock');
+    const socket = v.socket ?? defaultSocket(host, 'environment');
+    const controlSocket = v['control-socket'] ?? defaultSocket(host, 'control');
     for (const p of [socket, controlSocket]) {
         if (p === '')
             return {kind: 'error', message: 'empty socket path'};
@@ -134,16 +139,21 @@ export function parseCommandLine(argv: string[], host: Host): Command {
 }
 
 function defaultLibrary(host: Host): string | undefined {
+    if (host.windows !== undefined)
+        return host.env.LOCALAPPDATA ? path.join(host.env.LOCALAPPDATA, 'colibri-emulator') : undefined;
     const data = host.env.XDG_DATA_HOME || (host.env.HOME ? path.join(host.env.HOME, '.local', 'share') : undefined);
     return data === undefined ? undefined : path.join(data, 'colibri-emulator');
 }
 
-// $XDG_RUNTIME_DIR/colibri-emulator, or a per-user directory in the temporary directory when the
-// session has no runtime directory.
-function runtimeDir(host: Host): string {
-    return host.env.XDG_RUNTIME_DIR
+// In $XDG_RUNTIME_DIR/colibri-emulator, or in a per-user directory in the temporary directory when
+// the session has no runtime directory. On Windows, a named pipe with the user's name in it.
+function defaultSocket(host: Host, name: string): string {
+    if (host.windows !== undefined)
+        return `${PIPES}colibri-emulator-${host.windows}-${name}`;
+    const dir = host.env.XDG_RUNTIME_DIR
         ? path.join(host.env.XDG_RUNTIME_DIR, 'colibri-emulator')
         : path.join(host.tmpdir, `colibri-emulator-${host.uid}`);
+    return path.join(dir, name + '.sock');
 }
 
 function integer(s: string, min: number, max: number): number | undefined {

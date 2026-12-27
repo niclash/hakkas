@@ -45,6 +45,8 @@ export async function renameExclusive(from: string, to: string): Promise<void> {
 }
 
 async function syncDir(dir: string): Promise<void> {
+    if (process.platform === 'win32')
+        return;             // a directory cannot be opened there
     const handle = await open(dir, 'r');
     try {
         await handle.sync();

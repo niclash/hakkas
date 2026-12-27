@@ -38,8 +38,10 @@ jobs:
         # The failed ones again, alone and with their output; the step fails all the same.
         run: ctest --preset debug -j4 || { ctest --preset debug --rerun-failed --output-on-failure; exit 1; }
       - name: Package
+        if: ${{ !cancelled() }}
         run: packaging/macos/build.sh
       - name: Install and try
+        if: ${{ !cancelled() }}
         run: packaging/macos/try.sh
       - uses: actions/upload-artifact@v7
         with:

@@ -48,6 +48,52 @@
 
 /* ---- The fake environment program ------------------------------------------------ */
 
+#ifdef _WIN32
+#include "windows/pipe.h"
+#else
+#define SERVER_PATH "/tmp/hakkas-env-%d.sock"
+
+static int server_listen(const char *path)
+{
+	unlink(path);
+	int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+	struct sockaddr_un addr = {.sun_family = AF_UNIX};
+	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
+	if (fd < 0 || bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0 || listen(fd, 4) != 0)
+		return -1;
+	return fd;
+}
+
+static void server_close(int fd)
+{
+	close(fd);
+}
+
+static bool server_ready(int fd)
+{
+	struct pollfd p = {fd, POLLIN, 0};
+	return poll(&p, 1, 0) > 0;
+}
+
+/* The connection a client has made, or -1. */
+static int server_accept(int *listener, const char *path)
+{
+	(void)path;
+	return server_ready(*listener) ? accept(*listener, NULL, NULL) : -1;
+}
+
+/* As recv: -1 with EAGAIN if there is nothing. */
+static ssize_t server_read(int fd, void *buf, size_t cap)
+{
+	return recv(fd, buf, cap, MSG_DONTWAIT);
+}
+
+static ssize_t server_write(int fd, const void *data, size_t len)
+{
+	return send(fd, data, len, MSG_NOSIGNAL);
+}
+#endif
+
 static struct {
 	pthread_mutex_t lock;
 	pthread_t thread;
@@ -69,7 +115,7 @@ static void send_all(int fd, const char *text)
 {
 	size_t len = strlen(text);
 	while (len > 0) {
-		ssize_t n = send(fd, text, len, MSG_NOSIGNAL);
+		ssize_t n = server_write(fd, text, len);
 		if (n < 0 && errno == EINTR)
 			continue;
 		if (n <= 0)
@@ -86,7 +132,7 @@ static void *server_main(void *arg)
 		pthread_mutex_lock(&srv.lock);
 		bool stop = srv.stop;
 		if (srv.drop && srv.conn >= 0) {
-			close(srv.conn);
+			server_close(srv.conn);
 			srv.conn = -1;
 		}
 		srv.drop = false;
@@ -100,13 +146,13 @@ static void *server_main(void *arg)
 			nanosleep(&ts, NULL);
 			continue;
 		}
-		struct pollfd p = {conn >= 0 ? conn : srv.listen_fd, POLLIN, 0};
-		if (poll(&p, 1, 5) <= 0)
-			continue;
 		if (conn < 0) {
-			int fd = accept(srv.listen_fd, NULL, NULL);
-			if (fd < 0)
+			int fd = server_accept(&srv.listen_fd, srv.path);
+			if (fd < 0) {
+				struct timespec ts = {0, 1000000};
+				nanosleep(&ts, NULL);
 				continue;
+			}
 			pthread_mutex_lock(&srv.lock);
 			srv.conn = fd;
 			srv.accepts++;
@@ -117,14 +163,19 @@ static void *server_main(void *arg)
 			continue;
 		}
 		char buf[1024];
-		ssize_t n = recv(conn, buf, sizeof(buf) - 1, 0);
+		ssize_t n = server_read(conn, buf, sizeof(buf) - 1);
+		if (n < 0 && errno == EAGAIN) {
+			struct timespec ts = {0, 1000000};
+			nanosleep(&ts, NULL);
+			continue;
+		}
 		pthread_mutex_lock(&srv.lock);
 		if (n > 0) {
 			buf[n] = '\0';
 			size_t len = strlen(srv.received);
 			snprintf(srv.received + len, sizeof(srv.received) - len, "%s", buf);
 		} else if (n == 0 || (errno != EINTR && errno != EAGAIN)) {
-			close(srv.conn);
+			server_close(srv.conn);
 			srv.conn = -1;
 		}
 		pthread_mutex_unlock(&srv.lock);
@@ -142,13 +193,8 @@ static void server_up(const char *describe, const char *current)
 	srv.accepts = 0;
 	srv.stop = false;
 	pthread_mutex_unlock(&srv.lock);
-	unlink(srv.path);
-	srv.listen_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+	srv.listen_fd = server_listen(srv.path);
 	CHECK(srv.listen_fd >= 0);
-	struct sockaddr_un addr = {.sun_family = AF_UNIX};
-	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", srv.path);
-	CHECK(bind(srv.listen_fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);
-	CHECK(listen(srv.listen_fd, 4) == 0);
 	CHECK(pthread_create(&srv.thread, NULL, server_main, NULL) == 0);
 	srv.running = true;
 }
@@ -163,11 +209,13 @@ static void server_down(void)
 	pthread_join(srv.thread, NULL);
 	srv.running = false;
 	if (srv.conn >= 0)
-		close(srv.conn);
+		server_close(srv.conn);
 	srv.conn = -1;
-	close(srv.listen_fd);
+	server_close(srv.listen_fd);
 	srv.listen_fd = -1;
+#ifndef _WIN32
 	unlink(srv.path);
+#endif
 }
 
 static void server_send(const char *line)
@@ -547,7 +595,7 @@ int main(void)
 	e2e_setup("env-link");
 	CHECK(log_add_sink(waiting_sink, NULL));
 	/* A short path: a Unix socket address holds about 100 bytes. */
-	snprintf(srv.path, sizeof(srv.path), "/tmp/hakkas-env-%d.sock", (int)getpid());
+	snprintf(srv.path, sizeof(srv.path), SERVER_PATH, (int)getpid());
 	RUN(test_link);
 	RUN(test_no_values);
 	RUN(test_startup_failures);

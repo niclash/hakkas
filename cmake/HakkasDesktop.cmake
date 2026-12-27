@@ -6,7 +6,7 @@
 
 target_compile_options(hakkas_compile_options INTERFACE
   "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=")      # no path of the build computer in the program
-if(NOT APPLE)
+if(NOT APPLE AND NOT WIN32)
   target_compile_options(hakkas_compile_options INTERFACE
     "SHELL:-include ${PROJECT_SOURCE_DIR}/packaging/linux/glibc_compat.h")
 endif()
@@ -15,7 +15,7 @@ set(_desktop lib/hakkas-desktop)      # not lib64 or lib/<arch>: the launchers n
 set(_packaging ${PROJECT_SOURCE_DIR}/packaging)
 set(_emulators ${PROJECT_SOURCE_DIR}/emulators)
 
-install(PROGRAMS ${HAKKAS_DESKTOP_PARTS}/node DESTINATION ${_desktop})
+install(PROGRAMS ${HAKKAS_DESKTOP_PARTS}/node${CMAKE_EXECUTABLE_SUFFIX} DESTINATION ${_desktop})
 install(FILES ${_packaging}/desktop/hakkas-desktop.mjs DESTINATION ${_desktop})
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/examples/thermostat ${PROJECT_SOURCE_DIR}/examples/heating-circuit
   ${PROJECT_SOURCE_DIR}/examples/ahu DESTINATION ${_desktop}/examples)
@@ -23,13 +23,24 @@ install(FILES ${_emulators}/colibri/package.json DESTINATION ${_desktop}/emulato
 install(DIRECTORY ${_emulators}/colibri/dist ${_emulators}/colibri/data DESTINATION ${_desktop}/emulators/colibri)
 install(DIRECTORY ${_emulators}/colibri/node_modules/ws DESTINATION ${_desktop}/emulators/colibri/node_modules)
 install(DIRECTORY ${_emulators}/ui/dist DESTINATION ${_desktop}/emulators/ui)
-install(PROGRAMS ${_packaging}/desktop/hakkas-desktop.sh DESTINATION bin RENAME hakkas-desktop)
-install(PROGRAMS ${_packaging}/desktop/colibri-emulator.sh DESTINATION bin RENAME colibri-emulator)
+if(WIN32)
+  add_executable(hakkas-desktop ${_packaging}/windows/launch.c ${_packaging}/windows/launch.rc)
+  target_compile_definitions(hakkas-desktop PRIVATE SCRIPT=L"hakkas-desktop.mjs")
+  add_executable(colibri-emulator ${_packaging}/windows/launch.c ${_packaging}/windows/launch.rc)
+  target_compile_definitions(colibri-emulator PRIVATE [[SCRIPT=L"emulators\\colibri\\dist\\main.js"]])
+  foreach(_launcher hakkas-desktop colibri-emulator)
+    target_link_libraries(${_launcher} PRIVATE hakkas_compile_options)
+    install(TARGETS ${_launcher} RUNTIME DESTINATION bin)
+  endforeach()
+else()
+  install(PROGRAMS ${_packaging}/desktop/hakkas-desktop.sh DESTINATION bin RENAME hakkas-desktop)
+  install(PROGRAMS ${_packaging}/desktop/colibri-emulator.sh DESTINATION bin RENAME colibri-emulator)
+endif()
 install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${_packaging}/desktop/copyright ${HAKKAS_DESKTOP_PARTS}/LICENSE.nodejs
   ${HAKKAS_DESKTOP_PARTS}/THIRD-PARTY-NOTICES.txt DESTINATION share/doc/hakkas-desktop)
 
-if(APPLE)
-  return()      # packaging/macos/build.sh makes the app and its installer from these files
+if(APPLE OR WIN32)
+  return()      # packaging/<system>/build.sh makes the installer from these files
 endif()
 
 install(FILES ${_packaging}/linux/hakkas-desktop.desktop DESTINATION share/applications)

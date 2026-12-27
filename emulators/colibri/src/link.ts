@@ -6,6 +6,7 @@
 import {mkdir, lstat, unlink} from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
+import {PIPES} from './cli.js';
 import type {Description} from './description.js';
 import type {Logger} from './log.js';
 import type {Scanner, Turn} from './scan.js';
@@ -91,8 +92,7 @@ export class LinkServer {
     // Listens on the socket. A stale socket file is replaced; one another program listens on,
     // or a file that is not a socket, refuses it.
     async listen(): Promise<void> {
-        await mkdir(path.dirname(this.socketPath), {recursive: true, mode: 0o700});
-        await removeStale(this.socketPath);
+        await prepareSocket(this.socketPath);
         const server = net.createServer(socket => this.accept(socket));
         await new Promise<void>((resolve, reject) => {
             server.once('error', reject);
@@ -271,8 +271,17 @@ function excerpt(line: string): string {
     return line.length > 80 ? line.slice(0, 80) + '…' : line;
 }
 
+// Before listening on a socket: its directory, and no stale file there. A pipe (Windows) is not a
+// file; listening on one that is in use fails.
+export async function prepareSocket(file: string): Promise<void> {
+    if (file.startsWith(PIPES))
+        return;
+    await mkdir(path.dirname(file), {recursive: true, mode: 0o700});
+    await removeStale(file);
+}
+
 // Removes a socket file nobody listens on; refuses a live one and anything else.
-export async function removeStale(file: string): Promise<void> {
+async function removeStale(file: string): Promise<void> {
     const st = await lstat(file).catch(() => undefined);
     if (st === undefined)
         return;

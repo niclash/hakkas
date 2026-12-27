@@ -157,6 +157,10 @@ static void test_civil(void)
 		tz_civil_from_days(d, &y, &m, &dd);
 		CHECK(tz_days_from_civil(y, m, dd) == d);
 		struct tm tm = {.tm_year = (int)(y - 1900), .tm_mon = m - 1, .tm_mday = dd};
+#ifndef __GLIBC__ /* macOS' begins in 1900, Windows' in 1970 and ends in 3000 */
+		if (y < 1971 || y > 2999)
+			continue;
+#endif
 		CHECK((int64_t)timegm(&tm) == d * 86400);
 	}
 	/* ISO 8601 weeks. */

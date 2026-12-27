@@ -3,7 +3,7 @@
 // JSON, and the HTTP server on localhost with the WebSocket at /control, the UI's files and the
 // plugins' pictures. Both hand every message to the core and send what it sends.
 import {createReadStream} from 'node:fs';
-import {mkdir, stat, unlink} from 'node:fs/promises';
+import {stat, unlink} from 'node:fs/promises';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import {WebSocketServer, type WebSocket} from 'ws';
 import type {Catalog} from './catalog.js';
 import type {Client, Core} from './core.js';
 import {ASSET_NAME, TYPE_NAME} from './descriptors.js';
-import {encode, removeStale} from './link.js';
+import {encode, prepareSocket} from './link.js';
 import type {Logger} from './log.js';
 import {CARRIER_ASSETS, COMM_ASSETS, MCU_ASSETS, MODULE_ASSETS} from './scene.js';
 
@@ -25,8 +25,7 @@ export class ControlSocket {
     constructor(readonly socketPath: string, private readonly core: Core, private readonly log: Logger) {}
 
     async listen(): Promise<void> {
-        await mkdir(path.dirname(this.socketPath), {recursive: true, mode: 0o700});
-        await removeStale(this.socketPath);
+        await prepareSocket(this.socketPath);
         const server = net.createServer(socket => this.accept(socket));
         await new Promise<void>((resolve, reject) => {
             server.once('error', reject);

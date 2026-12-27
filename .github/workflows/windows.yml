@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Windows: the tests, and the Hakkas Desktop installer, installed and tried (packaging/README.md).
+name: Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'specifications/**', 'src/platform/zephyr/**', 'zephyr/**']
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    name: x86_64
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash .github/run-step.sh {0}
+    steps:
+      - run: git config --global core.autocrlf false
+        shell: bash
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}      # the version counts the commits
+      - uses: actions/setup-node@v7
+        with: {node-version: 24}
+      - name: Tools
+        run: |
+          /c/msys64/usr/bin/pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-gcc
+          echo 'C:\msys64\ucrt64\bin' >>"$GITHUB_PATH"
+      - name: Build
+        run: gcc --version && cmake --preset debug && cmake --build --preset debug
+      - name: Test
+        # The failed ones again, alone and with their output; the step fails all the same.
+        run: ctest --preset debug -j4 --timeout 60 || { ctest --preset debug --rerun-failed --output-on-failure --timeout 60; exit 1; }
+      - name: Package
+        if: ${{ !cancelled() }}
+        run: packaging/windows/build.sh
+      - name: Install and try
+        if: ${{ !cancelled() }}
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/try.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hakkas-desktop-windows-x86_64
+          path: build/packages/*.exe
+          if-no-files-found: error

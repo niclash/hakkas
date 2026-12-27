@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# For the systems' build.sh, which source it with $root (the repository) and $system (linux or
-# darwin, as in Node.js' file names) set: builds the editor, the emulator and its page, fetches
+# For the systems' build.sh, which source it with $root (the repository) and $system (linux,
+# darwin or win, as in Node.js' file names) set: builds the editor, the emulator and its page, fetches
 # Node.js, and runs the launcher's tests. Sets $version, $parts, $build and $out.
 build="$root/build/package" out="$root/build/packages" cache="$root/build/downloads"
 parts="$build/parts"
@@ -31,14 +31,19 @@ for project in frontend emulators/colibri emulators/ui; do
 done
 
 mkdir -p "$parts" "$cache" "$out"
-tarball="$(sed -nE "s/^[0-9a-f]+  (node-.*-$system-$arch\.tar\.xz)$/\1/p" packaging/node.sha256)"
-node="${tarball%.tar.xz}"
-if [ ! -f "$cache/$tarball" ]; then
-	curl -fL --retry 3 -o "$cache/$tarball.part" "https://nodejs.org/dist/$(cut -d- -f2 <<<"$node")/$tarball"
-	mv "$cache/$tarball.part" "$cache/$tarball"
+archive="$(sed -nE "s/^[0-9a-f]+  (node-.*-$system-$arch\.(tar\.xz|zip))$/\1/p" packaging/node.sha256)"
+node="${archive%.tar.xz}" node="${node%.zip}"
+if [ ! -f "$cache/$archive" ]; then
+	curl -fL --retry 3 -o "$cache/$archive.part" "https://nodejs.org/dist/$(cut -d- -f2 <<<"$node")/$archive"
+	mv "$cache/$archive.part" "$cache/$archive"
 fi
-(cd "$cache" && grep "  $tarball\$" "$root/packaging/node.sha256" | shasum -a 256 --check >/dev/null)
-tar -xJf "$cache/$tarball" -C "$parts" --strip-components=2 "$node/bin/node"
-tar -xJOf "$cache/$tarball" "$node/LICENSE" >"$parts/LICENSE.nodejs"
+(cd "$cache" && grep "  $archive\$" "$root/packaging/node.sha256" | shasum -a 256 --check >/dev/null)
+if [ $system = win ]; then
+	unzip -qoj "$cache/$archive" "$node/node.exe" -d "$parts"
+	unzip -p "$cache/$archive" "$node/LICENSE" >"$parts/LICENSE.nodejs"
+else
+	tar -xJf "$cache/$archive" -C "$parts" --strip-components=2 "$node/bin/node"
+	tar -xJOf "$cache/$archive" "$node/LICENSE" >"$parts/LICENSE.nodejs"
+fi
 "$parts/node" packaging/desktop/notices.mjs "$root" >"$parts/THIRD-PARTY-NOTICES.txt"
 "$parts/node" --test packaging/desktop/hakkas-desktop.test.mjs
