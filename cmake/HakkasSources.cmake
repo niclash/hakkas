@@ -120,6 +120,14 @@ set(HAKKAS_POSIX_PAL_SOURCES
   ${HAKKAS_SOURCE_ROOT}/platform/posix/wakeup.c
 )
 
+# On Windows (01 §0): its own files, and those of the above that run on it too.
+if(WIN32)
+  list(FILTER HAKKAS_POSIX_PAL_SOURCES INCLUDE REGEX "/(env_link|log_stderr|retain_store|wakeup)\\.c$")
+  foreach(_file IN ITEMS pal signals socket storage sys)
+    list(APPEND HAKKAS_POSIX_PAL_SOURCES ${HAKKAS_SOURCE_ROOT}/platform/windows/${_file}.c)
+  endforeach()
+endif()
+
 # The Zephyr PAL implementation (plan task 25), compiled by the Zephyr module
 # (zephyr/CMakeLists.txt) together with the core sources.
 set(HAKKAS_ZEPHYR_PAL_SOURCES
@@ -137,9 +145,17 @@ set(HAKKAS_POSIX_CLI_SOURCES
   ${HAKKAS_SOURCE_ROOT}/platform/posix/cli.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/host.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/password.c
+  ${HAKKAS_SOURCE_ROOT}/platform/posix/password_tty.c
 )
+
+if(WIN32)
+  list(TRANSFORM HAKKAS_POSIX_CLI_SOURCES REPLACE "/posix/password_tty\\.c$" "/windows/password_tty.c")
+endif()
 
 # The POSIX runtime executable on top of it.
 set(HAKKAS_POSIX_RUNTIME_SOURCES
   ${HAKKAS_SOURCE_ROOT}/platform/posix/main.c
 )
+if(WIN32)
+  list(APPEND HAKKAS_POSIX_RUNTIME_SOURCES ${HAKKAS_SOURCE_ROOT}/platform/windows/hakkas.rc)
+endif()

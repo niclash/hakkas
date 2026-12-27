@@ -24,7 +24,7 @@ static int store_read(void *ctx, uint32_t offset, void *buf, uint32_t len)
 {
 	uint8_t *p = buf;
 	while (len > 0) {
-		ssize_t n = pread(fd_of(ctx), p, len, (off_t)offset);
+		ssize_t n = sys_pread(fd_of(ctx), p, len, offset);
 		if (n < 0 && errno == EINTR)
 			continue;
 		if (n <= 0)
@@ -40,7 +40,7 @@ static int write_all(int fd, uint32_t offset, const void *buf, uint32_t len)
 {
 	const uint8_t *p = buf;
 	while (len > 0) {
-		ssize_t n = pwrite(fd, p, len, (off_t)offset);
+		ssize_t n = sys_pwrite(fd, p, len, offset);
 		if (n < 0 && errno == EINTR)
 			continue;
 		if (n <= 0)
@@ -74,7 +74,7 @@ static int store_flush(void *ctx)
 
 bool posix_retain_store_open(const char *path, HakkasRetainStore *store)
 {
-	int fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+	int fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC | O_BINARY, 0644);
 	struct stat st;
 	bool ok = fd >= 0 && fstat(fd, &st) == 0;
 	/* Its blocks are allocated now, so that later writes only replace. */

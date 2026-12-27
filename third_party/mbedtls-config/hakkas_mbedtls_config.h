@@ -35,6 +35,11 @@
 /* Base64 (RFC 4648 §4). */
 #define MBEDTLS_BASE64_C
 
+/* mbedTLS insists on it on Windows; nothing of it is used. */
+#ifdef _WIN32
+#define MBEDTLS_PLATFORM_C
+#endif
+
 /* constant_time.c (mbedtls_ct_memcmp) and platform_util.c
  * (mbedtls_platform_zeroize) are always compiled and need no option. */
 

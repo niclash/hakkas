@@ -946,11 +946,13 @@ static void test_pal_file(void)
 	CHECK(pal_file_open(path, &f, NULL) == PAL_ERR_NOT_FOUND);
 	FMT(path, "%s/index.html/x", webdir);
 	CHECK(pal_file_open(path, &f, NULL) == PAL_ERR_NOT_FOUND);
+#ifndef _WIN32
 	/* A FIFO: refused without blocking. */
 	FMT(path, "%s/fifo", root);
 	CHECK(mkfifo(path, 0600) == 0);
 	CHECK(pal_file_open(path, &f, NULL) == PAL_ERR_INVALID);
 	CHECK(unlink(path) == 0);
+#endif
 	pal_file_close(PAL_FILE_NONE);
 }
 

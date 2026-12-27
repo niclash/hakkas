@@ -127,19 +127,17 @@ static int run(const char *first, ...)
 	int argc = build_argv(argv, first, ap);
 	va_end(ap);
 	logs[0] = '\0';
-	char *buf = NULL;
-	size_t size = 0;
-	FILE *out = open_memstream(&buf, &size);
+	FILE *out = tmpfile();
 	CHECK(out != NULL);
 	FILE *in = input[0] != '\0' ? fmemopen((void *)input, strlen(input), "r")
-				    : fopen("/dev/null", "r");
+				    : tmpfile();
 	CHECK(in != NULL);
 	int rc = cli_main(argc, argv, in, out);
 	fclose(in);
 	input = "";
+	rewind(out);
+	output[fread(output, 1, sizeof(output) - 1, out)] = '\0';
 	fclose(out);
-	snprintf(output, sizeof(output), "%s", buf != NULL ? buf : "");
-	free(buf);
 	log_set_threshold(LOG_LEVEL_WARN);
 	return rc;
 }
@@ -151,7 +149,7 @@ static void test_parse_commands(void)
 	CHECK(parse("list", "types", NULL) == CLI_EXIT_OK);
 	CHECK(opts.command == CLI_LIST_TYPES);
 	CHECK_STREQ(opts.basedir, ".");
-	CHECK_STREQ(opts.confdir, "/etc/hakkas");
+	CHECK_STREQ(opts.confdir, CLI_DEFAULT_CONFDIR);
 	CHECK(!opts.level_set);
 
 	CHECK(parse("describe", "type", "math/Add2", NULL) == CLI_EXIT_OK);
@@ -616,6 +614,8 @@ static void test_run_saved(void)
 
 /* ---- run with saved environment bindings (04 §0.1, §4) -------------------------- */
 
+#ifndef _WIN32 /* the environment is a Unix socket's server */
+
 /* A fake environment program (04 §0.1): serves a Unix socket, describes
  * itself and sends its current values on each connection, and keeps what
  * hakkas sends. */
@@ -776,6 +776,8 @@ static void test_run_bindings(void)
 	close(env_srv.listen_fd);
 	unlink(sock);
 }
+
+#endif
 
 /* ---- user add|passwd|del|list (02 §2.2) ------------------------------------------- */
 
@@ -986,7 +988,9 @@ int main(void)
 	RUN(test_describe_topology);
 	RUN(test_run);
 	RUN(test_run_saved);
+#ifndef _WIN32
 	RUN(test_run_bindings);
+#endif
 	RUN(test_user_commands);
 	RUN(test_help_and_version);
 

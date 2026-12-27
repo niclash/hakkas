@@ -42,4 +42,9 @@ const char *posix_password_status_str(enum posix_password_status st);
 enum posix_password_status posix_read_password(FILE *in, FILE *prompt_out, bool confirm,
 						char *buf, size_t cap, size_t *len);
 
+/* For posix_read_password: one line from the terminal fd, not echoed, into buf
+ * (cap bytes, with the NUL). Of each system: posix/ and windows/password_tty.c. */
+enum posix_password_status posix_password_tty(int fd, FILE *prompt_out, const char *prompt,
+					      char *buf, size_t cap, size_t *len);
+
 #endif

@@ -20,7 +20,6 @@
 
 #include <errno.h>
 #include <limits.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -221,7 +220,7 @@ enum pal_err pal_poll(struct pal_pollfd *set, size_t n, uint32_t timeout_ms, siz
 	fds[n].revents = 0;
 
 	int timeout = timeout_ms > INT_MAX ? INT_MAX : (int)timeout_ms;
-	int rc = poll(fds, (nfds_t)(n + 1), timeout);
+	int rc = sys_poll(fds, n + 1, timeout);
 	if (rc < 0) {
 		/* A signal (e.g. SIGINT's stop request): return so the caller
 		 * re-checks; nothing is ready. */

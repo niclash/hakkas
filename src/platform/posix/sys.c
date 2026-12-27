@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * What Linux and macOS do differently. See platform/posix/sys.h.
+ * What Linux and macOS do differently, and what both do otherwise than
+ * Windows. See platform/posix/sys.h.
  */
 #include "platform/posix/sys.h"
 
 #include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
+#include <string.h>
 #include <sys/random.h>
 #include <unistd.h>
 
@@ -17,6 +20,83 @@ void sys_wake_close(SysWake *w)
 		close(w->out);
 	*w = (SysWake){-1, -1};
 }
+
+int sys_poll(struct pollfd *fds, size_t n, int timeout_ms)
+{
+	return poll(fds, (nfds_t)n, timeout_ms);
+}
+
+const char *sys_web_dir(const char *built_in, char *buf, size_t size)
+{
+	(void)buf;
+	(void)size;
+	return built_in;
+}
+
+ssize_t sys_pread(int fd, void *buf, size_t len, uint32_t offset)
+{
+	return pread(fd, buf, len, (off_t)offset);
+}
+
+ssize_t sys_pwrite(int fd, const void *data, size_t len, uint32_t offset)
+{
+	return pwrite(fd, data, len, (off_t)offset);
+}
+
+/* ---- Streams: Unix sockets ------------------------------------------------- */
+
+struct SysStream {
+	int fd;
+};
+
+SysStream *sys_stream_connect(const char *path)
+{
+	struct sockaddr_un addr;
+	memset(&addr, 0, sizeof(addr));
+	addr.sun_family = AF_UNIX;
+	if (strlen(path) >= sizeof(addr.sun_path))
+		return NULL;
+	strcpy(addr.sun_path, path);
+	SysStream *s = malloc(sizeof(*s));
+	if (s == NULL)
+		return NULL;
+	s->fd = sys_socket(AF_UNIX);
+	if (s->fd >= 0 && connect(s->fd, (const struct sockaddr *)&addr, sizeof(addr)) == 0)
+		return s;
+	sys_stream_close(s);
+	return NULL;
+}
+
+void sys_stream_close(SysStream *s)
+{
+	if (s != NULL && s->fd >= 0)
+		close(s->fd);
+	free(s);
+}
+
+int sys_stream_wait(SysStream *s, bool write, const SysWake *w, int timeout_ms)
+{
+	struct pollfd p[2] = {{s->fd, (short)(POLLIN | (write ? POLLOUT : 0)), 0},
+			      {w != NULL ? w->in : -1, POLLIN, 0}};
+	int n = poll(p, 2, timeout_ms);
+	if (n < 0)
+		return errno == EINTR ? 0 : -1;
+	return (p[0].revents & (POLLIN | POLLHUP | POLLERR) ? SYS_STREAM_READ : 0) |
+	       (p[0].revents & POLLOUT ? SYS_STREAM_WRITE : 0) |
+	       (p[1].revents & POLLIN ? SYS_STREAM_WAKE : 0);
+}
+
+ssize_t sys_stream_read(SysStream *s, void *buf, size_t cap)
+{
+	return recv(s->fd, buf, cap, 0);
+}
+
+ssize_t sys_stream_write(SysStream *s, const void *data, size_t len)
+{
+	return sys_send(s->fd, data, len);
+}
+
+/* ---- Linux ------------------------------------------------------------------ */
 
 #ifdef __linux__
 
@@ -83,7 +163,9 @@ void sys_start_sync(int fd, uint32_t offset, uint32_t len)
 	(void)sync_file_range(fd, offset, len, SYNC_FILE_RANGE_WRITE);
 }
 
-#else /* macOS */
+/* ---- macOS ------------------------------------------------------------------ */
+
+#else
 
 static bool set_flags(int fd)
 {

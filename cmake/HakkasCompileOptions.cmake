@@ -35,6 +35,14 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   endif()
 endif()
 
+# Windows 10 and its UTF-8 C library, with gcc or clang (MinGW-w64), whose own libraries go into
+# the program, so that it needs no other file.
+if(WIN32)
+  target_compile_definitions(hakkas_compile_options INTERFACE WIN32_LEAN_AND_MEAN NOMINMAX
+    __USE_MINGW_ANSI_STDIO=1)
+  target_link_options(hakkas_compile_options INTERFACE -static)
+endif()
+
 # hakkas_third_party_warning_exceptions(): vendored files that warn under the
 # flags above get that one warning turned off, for those files only (never
 # for hakkas' own code). Source file properties are per directory, so every

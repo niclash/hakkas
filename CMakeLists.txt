@@ -12,6 +12,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
 endif()
 
 project(hakkas VERSION 0.1.0 LANGUAGES C)
+if(WIN32)
+  enable_language(RC)
+endif()
 
 # A plain CMake project with no RTOS dependency:
 #   hakkas_core - the portable core library (everything outside src/platform/, 01 §0)
@@ -87,6 +90,9 @@ if(HAKKAS_BUILD_POSIX_RUNTIME OR HAKKAS_BUILD_TESTS)
   # The POSIX PAL is for Linux and macOS (posix/sys.c, 01 §0), so it may use
   # GNU extensions; the definition stays private to the PAL sources.
   target_compile_definitions(hakkas_pal_posix PRIVATE _GNU_SOURCE)
+  if(WIN32)
+    target_link_libraries(hakkas_pal_posix PUBLIC ws2_32 bcrypt)
+  endif()
 
   # The command line (05 §1.2), a library so that tests can run it in-process.
   add_library(hakkas_cli_posix STATIC ${HAKKAS_POSIX_CLI_SOURCES})
@@ -101,6 +107,9 @@ if(HAKKAS_BUILD_POSIX_RUNTIME OR HAKKAS_BUILD_TESTS)
   include(GNUInstallDirs)
   if(HAKKAS_PACKAGE)
     set(HAKKAS_DEFAULT_WEBDIR "${CMAKE_INSTALL_FULL_DATADIR}/hakkas/web")
+    if(WIN32)      # from the directory hakkas.exe is in
+      set(HAKKAS_DEFAULT_WEBDIR "../${CMAKE_INSTALL_DATADIR}/hakkas/web")
+    endif()
   else()
     set(HAKKAS_DEFAULT_WEBDIR "${PROJECT_SOURCE_DIR}/frontend/dist")
   endif()

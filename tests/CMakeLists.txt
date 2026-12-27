@@ -10,6 +10,10 @@ function(hakkas_add_test name)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "SOURCES;LIBS")
   add_executable(${name} ${name}.c ${arg_SOURCES})
   target_link_libraries(${name} PRIVATE hakkas_core ${arg_LIBS} hakkas_compile_options)
+  if(WIN32)      # what the tests use of POSIX
+    target_include_directories(${name} BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/windows)
+    target_link_libraries(${name} PRIVATE ws2_32)
+  endif()
   add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
@@ -72,6 +76,9 @@ target_compile_definitions(test_retain PRIVATE _GNU_SOURCE)
 # (plan task 21e, 02 §6).
 foreach(test test_engine test_e2e_catalog test_e2e_clients test_e2e_dataflow test_api
     test_env_api test_env_link)
+  if(WIN32 AND test STREQUAL test_env_link)
+    continue()      # its environment is a Unix socket's server; packaging/windows/try.ps1 has a real one
+  endif()
   hakkas_add_test(${test} SOURCES e2e.c LIBS hakkas_pal_posix)
   target_compile_definitions(${test} PRIVATE _GNU_SOURCE)
 endforeach()

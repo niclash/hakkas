@@ -81,10 +81,16 @@
 #define CLI_EXIT_USAGE 2
 
 #define CLI_DEFAULT_BASEDIR "."
+#ifdef _WIN32
+#define CLI_DEFAULT_CONFDIR "C:/ProgramData/hakkas"
+#else
 #define CLI_DEFAULT_CONFDIR "/etc/hakkas"
+#endif
 /* webdir's default (05 §1.1): an absolute path chosen by the build,
  * HAKKAS_DEFAULT_WEBDIR — the source tree's frontend/dist, or the installed
- * frontend of a package (HAKKAS_PACKAGE, CMakeLists.txt). */
+ * frontend of a package (HAKKAS_PACKAGE, CMakeLists.txt). On Windows the user
+ * chooses where a package goes: there it is ../share/hakkas/web, from the
+ * directory hakkas.exe is in. */
 #ifndef HAKKAS_DEFAULT_WEBDIR
 #error "HAKKAS_DEFAULT_WEBDIR is set by CMakeLists.txt"
 #endif

@@ -37,6 +37,9 @@
 /* Open descriptors of this process. */
 static int fd_count(void)
 {
+#ifdef _WIN32
+	return 0; /* not counted */
+#else
 	DIR *d = opendir("/dev/fd");
 	CHECK(d != NULL);
 	if (d == NULL)
@@ -46,6 +49,7 @@ static int fd_count(void)
 		n++;
 	closedir(d);
 	return n;
+#endif
 }
 
 /* hakkas_create with cfg (e2e_start_params), on ephemeral ports unless

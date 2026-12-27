@@ -22,6 +22,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef _WIN32
+#define geteuid() 0 /* a directory's mode refuses nothing there */
+#endif
+
 #include "blocktypes/block_types.h"
 #include "cJSON.h"
 #include "engine/version.h"

@@ -13,6 +13,10 @@
 
 #include "system/tz.h"
 
+#ifdef _WIN32
+#define timegm _mkgmtime
+#endif
+
 /* UTC seconds of a UTC date and time. */
 static int64_t utc(int64_t y, int mo, int d, int h, int mi, int s)
 {
@@ -178,6 +182,8 @@ static void test_civil(void)
 
 /* ---- Against glibc ------------------------------------------------------------- */
 
+/* Windows' C library does not read POSIX rules. */
+#ifndef _WIN32
 static int mismatches;
 
 static void compare_at(const TimeZone *tz, const char *text, int64_t t)
@@ -216,11 +222,13 @@ static void test_against_glibc(void)
 		"<+0330>-3:30",
 		"EST5EDT,M3.2.0,M11.1.0",
 		"NZST-12NZDT,M9.5.0,M4.1.0/3",
+#ifdef __GLIBC__ /* macOS reads neither times beyond a day nor negative ones */
 		"<-03>3<-02>,M3.5.0/-2,M10.5.0/-1",
 		"IST-2IDT,M3.4.4/26,M10.5.0",
 		"<+0330>-3:30<+0430>,J79/24,J263/24",
-		"AAA3BBB,J60,J300",
 		"AAA3BBB,59,299/-1:30",
+#endif
+		"AAA3BBB,J60,J300",
 		"WET0WEST,M3.5.0/1,M10.5.0",
 		"<-01>1<+00>,M3.5.0/0,M10.5.0/1",
 	};
@@ -247,6 +255,7 @@ static void test_against_glibc(void)
 	unsetenv("TZ");
 	tzset();
 }
+#endif
 
 /* ---- Known transitions --------------------------------------------------------- */
 
@@ -356,7 +365,9 @@ int main(void)
 	RUN(test_parse_valid);
 	RUN(test_parse_invalid);
 	RUN(test_civil);
+#ifndef _WIN32
 	RUN(test_against_glibc);
+#endif
 	RUN(test_transitions_2026);
 	RUN(test_next_reach);
 	return test_result();

@@ -265,7 +265,8 @@ static bool apply_string(Config *cfg, const KeyDef *def, const cJSON *v, const c
 	}
 	/* A relative path in the file is relative to confdir, the file's own
 	 * directory (05 §1.1); a command-line path is used as given. */
-	if (def->kind == K_PATH && from_file && len > 0 && v->valuestring[0] != '/') {
+	if (def->kind == K_PATH && from_file && len > 0 &&
+	    !pal_path_is_absolute(v->valuestring)) {
 		char buf[PAL_PATH_MAX];
 		if (!join(cfg->confdir, v->valuestring, buf, sizeof(buf), CONFIG_PATH_LEN_MAX)) {
 			log_error("%s: %s: path too long when made relative to %s (at most %zu "

@@ -219,6 +219,18 @@ enum pal_err pal_storage_list(const char *dir, pal_storage_list_fn fn, void *ctx
  * exist. */
 enum pal_err pal_storage_remove_tmp(const char *dir, size_t *removed);
 
+/* Is path absolute? On Windows also C:/x, C:\x and \\server\x or \\.\pipe\x. */
+static inline bool pal_path_is_absolute(const char *path)
+{
+#ifdef _WIN32
+	if (path[0] == '\\' ||
+	    (((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) &&
+	     path[1] == ':' && (path[2] == '/' || path[2] == '\\')))
+		return true;
+#endif
+	return path[0] == '/';
+}
+
 /*
  * Streaming reads (decided, plan task 13): a file too large for one buffer
  * (a web asset, 05 §3) is read in chunks through an open file. The handle is

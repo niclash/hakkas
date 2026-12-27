@@ -7,16 +7,12 @@
 
 #include <errno.h>
 #include <math.h>
-#include <poll.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <sys/un.h>
-#include <unistd.h>
 
 #include "cJSON.h"
 #include "drivers/env_description.h"
@@ -43,7 +39,7 @@ typedef struct {
 } Note;
 
 struct PosixEnvLink {
-	char path[sizeof(((struct sockaddr_un *)0)->sun_path)];
+	char path[SYS_STREAM_PATH_MAX];
 	uint32_t retry_ms;
 	HakkasEnvironment spi;
 	HakkasEnvDescription *desc; /* the first description, owned */
@@ -55,7 +51,7 @@ struct PosixEnvLink {
 
 	/* The connection: the engine thread's during startup, then the link
 	 * thread's. */
-	int fd;
+	SysStream *conn; /* NULL: none */
 	bool described; /* this connection has described itself */
 	char *in;
 	size_t in_len, in_cap;
@@ -175,23 +171,6 @@ static void set_state(PosixEnvLink *l, enum posix_env_link_state st)
 	atomic_store(&l->state, (int)st);
 }
 
-/* A new non-blocking connection to the program, or -1. */
-static int link_connect(const PosixEnvLink *l)
-{
-	int fd = sys_socket(AF_UNIX);
-	if (fd < 0)
-		return -1;
-	struct sockaddr_un addr;
-	memset(&addr, 0, sizeof(addr));
-	addr.sun_family = AF_UNIX;
-	memcpy(addr.sun_path, l->path, strlen(l->path) + 1);
-	if (connect(fd, (const struct sockaddr *)&addr, sizeof(addr)) != 0) {
-		close(fd);
-		return -1;
-	}
-	return fd;
-}
-
 static void append_out(PosixEnvLink *l, const char *text)
 {
 	size_t len = strlen(text);
@@ -203,9 +182,9 @@ static void append_out(PosixEnvLink *l, const char *text)
 }
 
 /* A fresh connection: empty buffers, the hello first. */
-static void connected(PosixEnvLink *l, int fd)
+static void connected(PosixEnvLink *l, SysStream *conn)
 {
-	l->fd = fd;
+	l->conn = conn;
 	l->described = false;
 	l->invalid = 0;
 	l->in_len = 0;
@@ -217,9 +196,8 @@ static void connected(PosixEnvLink *l, int fd)
 
 static void close_conn(PosixEnvLink *l)
 {
-	if (l->fd >= 0)
-		close(l->fd);
-	l->fd = -1;
+	sys_stream_close(l->conn);
+	l->conn = NULL;
 	l->described = false;
 	l->in_len = 0;
 	l->out_len = 0; /* a partial line: every known value is re-sent */
@@ -229,7 +207,7 @@ static void close_conn(PosixEnvLink *l)
 static bool flush_out(PosixEnvLink *l)
 {
 	while (l->out_len > 0) {
-		ssize_t n = sys_send(l->fd, l->out, l->out_len);
+		ssize_t n = sys_stream_write(l->conn, l->out, l->out_len);
 		if (n < 0) {
 			if (errno == EINTR)
 				continue;
@@ -258,7 +236,7 @@ static int read_in(PosixEnvLink *l)
 			l->in = in;
 			l->in_cap = cap;
 		}
-		ssize_t n = recv(l->fd, l->in + l->in_len, l->in_cap - l->in_len, 0);
+		ssize_t n = sys_stream_read(l->conn, l->in + l->in_len, l->in_cap - l->in_len);
 		if (n > 0) {
 			l->in_len += (size_t)n;
 			continue;
@@ -529,7 +507,7 @@ static bool is_stopping(PosixEnvLink *l)
 static void wait_wake(PosixEnvLink *l, int timeout_ms)
 {
 	struct pollfd p = {l->wake.in, POLLIN, 0};
-	if (poll(&p, 1, timeout_ms) > 0)
+	if (sys_poll(&p, 1, timeout_ms) > 0)
 		sys_wake_clear(l->wake.in);
 }
 
@@ -550,22 +528,18 @@ static void exchange(PosixEnvLink *l)
 {
 	if (l->described)
 		fill_out(l);
-	struct pollfd p[2] = {
-		{l->fd, (short)(POLLIN | (l->out_len > 0 ? POLLOUT : 0)), 0},
-		{l->wake.in, POLLIN, 0},
-	};
-	if (poll(p, 2, -1) < 0) {
-		if (errno != EINTR)
-			disconnected(l, "poll failed");
+	int ready = sys_stream_wait(l->conn, l->out_len > 0, &l->wake, -1);
+	if (ready < 0) {
+		disconnected(l, "poll failed");
 		return;
 	}
-	if (p[1].revents & POLLIN)
+	if (ready & SYS_STREAM_WAKE)
 		sys_wake_clear(l->wake.in);
-	if ((p[0].revents & POLLOUT) && !flush_out(l)) {
+	if ((ready & SYS_STREAM_WRITE) && !flush_out(l)) {
 		disconnected(l, "write failed");
 		return;
 	}
-	if (p[0].revents & (POLLIN | POLLHUP | POLLERR)) {
+	if (ready & SYS_STREAM_READ) {
 		int r = read_in(l);
 		/* What arrived before the end of the stream counts. */
 		if (take_lines(l) == LINES_CLOSE) {
@@ -581,7 +555,7 @@ static void exchange(PosixEnvLink *l)
  * waiting. */
 static void final_flush(PosixEnvLink *l)
 {
-	if (l->fd < 0 || !l->described)
+	if (l->conn == NULL || !l->described)
 		return;
 	for (;;) {
 		fill_out(l);
@@ -596,7 +570,7 @@ static void *link_main(void *arg)
 	PosixEnvLink *l = arg;
 	link_thread = true;
 	while (!is_stopping(l)) {
-		if (l->fd >= 0) {
+		if (l->conn != NULL) {
 			exchange(l);
 			continue;
 		}
@@ -604,12 +578,12 @@ static void *link_main(void *arg)
 			wait_wake(l, -1); /* no IO until restart */
 			continue;
 		}
-		int fd = link_connect(l);
-		if (fd < 0) {
+		SysStream *conn = sys_stream_connect(l->path);
+		if (conn == NULL) {
 			wait_wake(l, (int)l->retry_ms);
 			continue;
 		}
-		connected(l, fd);
+		connected(l, conn);
 	}
 	final_flush(l);
 	return NULL;
@@ -680,9 +654,9 @@ static const HakkasEnvDescription *link_describe(void *ctx)
 		return l->desc;
 	bool waiting = false;
 	for (;;) {
-		if (l->fd < 0) {
-			int fd = link_connect(l);
-			if (fd < 0) {
+		if (l->conn == NULL) {
+			SysStream *conn = sys_stream_connect(l->path);
+			if (conn == NULL) {
 				if (!waiting)
 					log_warn("waiting for environment at %s", l->path);
 				waiting = true;
@@ -690,24 +664,23 @@ static const HakkasEnvDescription *link_describe(void *ctx)
 					return interrupted(l);
 				continue;
 			}
-			connected(l, fd);
+			connected(l, conn);
 		}
 		if (l->desc != NULL)
 			break;
-		struct pollfd p = {l->fd, (short)(POLLIN | (l->out_len > 0 ? POLLOUT : 0)), 0};
-		int n = poll(&p, 1, (int)l->retry_ms);
-		if (n <= 0) {
-			if (n < 0 && errno != EINTR)
+		int ready = sys_stream_wait(l->conn, l->out_len > 0, NULL, (int)l->retry_ms);
+		if (ready <= 0) {
+			if (ready < 0)
 				reset_startup(l);
 			if (pal_stop_requested())
 				return interrupted(l);
 			continue;
 		}
-		if ((p.revents & POLLOUT) && !flush_out(l)) {
+		if ((ready & SYS_STREAM_WRITE) && !flush_out(l)) {
 			reset_startup(l);
 			continue;
 		}
-		if (!(p.revents & (POLLIN | POLLHUP | POLLERR)))
+		if (!(ready & SYS_STREAM_READ))
 			continue;
 		int r = read_in(l);
 		enum lines_result lr = take_lines(l);
@@ -828,15 +801,14 @@ bool posix_env_link_create(const char *path, uint32_t retry_ms, PosixEnvLink **o
 	}
 	size_t len = strlen(path);
 	if (len == 0 || len >= sizeof(l->path)) {
-		log_error("environment.socket: expected a path of 1 to %zu bytes (a Unix socket "
-			  "address)",
+		log_error("environment.socket: expected a path of 1 to %zu bytes (a Unix "
+			  "socket's address, or a pipe's name on Windows)",
 			  sizeof(l->path) - 1);
 		free(l);
 		return false;
 	}
 	memcpy(l->path, path, len + 1);
 	l->retry_ms = retry_ms > 0 ? retry_ms : 1;
-	l->fd = -1;
 	bool wakeable = sys_wake_open(&l->wake);
 	l->in = malloc(IN_INITIAL);
 	l->in_cap = IN_INITIAL;

@@ -17,6 +17,7 @@
 #include "platform/pal.h"
 #include "platform/posix/host.h"
 #include "platform/posix/password.h"
+#include "platform/posix/sys.h"
 #include "protocol/users.h"
 #include "system/crypto.h"
 
@@ -29,7 +30,7 @@ void cli_usage(FILE *out)
 	      "global options:\n"
 	      "  --fine | --info | --warn   log verbosity (overrides log.level)\n"
 	      "  --basedir <dir>            base directory, the default datadir (default .)\n"
-	      "  --confdir <dir>            configuration directory (default /etc/hakkas)\n"
+	      "  --confdir <dir>            configuration directory (default " CLI_DEFAULT_CONFDIR ")\n"
 	      "  --help, -h                 print this help\n"
 	      "  --version                  print the version\n"
 	      "\n"
@@ -256,8 +257,10 @@ int cli_parse(int argc, char *const argv[], CliOptions *o)
 int cli_config(const CliOptions *o, Config *cfg)
 {
 	/* The defaults (05 §1.1): webdir the build's, datadir <basedir>. */
-	ConfigDefaults d = {
-		.confdir = o->confdir, .webdir = HAKKAS_DEFAULT_WEBDIR, .datadir = o->basedir};
+	char webdir[PAL_PATH_MAX];
+	ConfigDefaults d = {.confdir = o->confdir,
+			    .webdir = sys_web_dir(HAKKAS_DEFAULT_WEBDIR, webdir, sizeof(webdir)),
+			    .datadir = o->basedir};
 	if (config_init(cfg, &d) != CONFIG_OK)
 		return CLI_EXIT_USAGE;
 

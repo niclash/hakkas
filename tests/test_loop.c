@@ -35,6 +35,9 @@ static Loop loop;
 
 static int count_fds(void)
 {
+#ifdef _WIN32
+	return 0; /* not counted */
+#else
 	DIR *d = opendir("/dev/fd");
 	if (d == NULL)
 		return -1;
@@ -45,6 +48,7 @@ static int count_fds(void)
 			n++;
 	closedir(d);
 	return n - 1; /* the directory's own descriptor */
+#endif
 }
 
 static void sleep_ms(long ms)

@@ -164,9 +164,11 @@ static void test_atomic_write_replaces(void)
 	CHECK(content_is("g.json", "new"));
 	CHECK(!pal_storage_exists(at("g.json.tmp")));
 
+#ifndef _WIN32
 	/* Files are private to the owner (they include the credential store). */
 	struct stat st;
 	CHECK(stat(at("g.json"), &st) == 0 && (st.st_mode & 0777) == 0600);
+#endif
 
 	/* A stale .tmp from an earlier crash is overwritten, not appended to. */
 	put("h.json.tmp", "stale stale stale");
