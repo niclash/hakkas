@@ -24,8 +24,7 @@ jobs:
     timeout-minutes: 30
     defaults:
       run:
-        # A failure's last lines become an annotation, which can be read without logging in.
-        shell: bash -c 'set -o pipefail; bash -e "$1" 2>&1 | tee "$RUNNER_TEMP/log" || { grep -vE "^::" "$RUNNER_TEMP/log" | tail -40 | awk "BEGIN {printf \"::error::\"} {gsub(/%/,\"%25\"); printf \"%s%%0A\", \$0} END {print \"\"}"; exit 1; }' _ {0}
+        shell: bash .github/run-step.sh {0}
     steps:
       - uses: actions/checkout@v7
         with: {fetch-depth: 0}      # the version counts the commits

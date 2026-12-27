@@ -1242,8 +1242,10 @@ and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 ย
 
 - [x] **97. Debian and RPM packages** (done 2026-12-27): `packaging/linux/build.sh`. Tried unpacked,
   also on Ubuntu 22.04's libraries. Open: installing it on each system, arm64.
-- [ ] **98. macOS**: the POSIX port without `eventfd`, `accept4` and the other Linux-only calls;
-  an installer, built on GitHub's hosted machines, signed and notarized (needs an Apple account).
+- [ ] **98. macOS**: `packaging/macos/build.sh` makes an installer for Apple silicon and one for
+  Intel; GitHub's Macs build, test, install and start both on every push that changes the code
+  (`.github/workflows/macos.yml`). What the systems do differently is in `platform/posix/sys.c`.
+  Open: a try by hand on a real Mac.
 - [ ] **99. Windows**: a port of the PAL (sockets, files, console, signals), another transport for
   the environment link than a Unix socket (04 ยง0.1: ask first), an installer, and its signing.
 - [x] **100. One page for every build** (done 2026-12-27): `docs/building.md`.
@@ -1254,6 +1256,9 @@ and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 ย
 - [ ] **106. Signing the Linux packages** (deferred by the user 2026-12-27). Suggested: a GPG key for
   CurrentMakers packages, its main key offline and a signing subkey in use; first the RPM and a file
   of checksums, then our own apt and dnf repositories, whose signature is what apt checks.
+- [ ] **107. Signing and notarizing the macOS installer**, so that macOS opens it without a detour
+  through its settings. Needs an Apple Developer account (paid yearly) and its two *Developer ID*
+  certificates, as secrets of the GitHub repository.
 
 ## Phase 16 โ€” The playground on currentmakers.com (requested 2026-12-27, not designed yet)
 
