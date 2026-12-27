@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {webcrypto} from "node:crypto";
-import {formatUptime, isSaveFailure, newProcessId, uptimeNow} from "@/components/processes";
+import {formatUptime, isSaveFailure, newProcessId, uptimeNow} from "@/components/process-info";
 
 // 06 §4.6: the process list's uptime, a failed save, and new processes' ids.
 

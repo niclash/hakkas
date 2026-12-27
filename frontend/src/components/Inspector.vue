@@ -72,7 +72,7 @@
 import {computed, nextTick, onMounted, onUnmounted, ref, watch} from "vue";
 import {can, errorClaims, vueModel} from "@/components/model";
 import {PendingRename} from "@/components/renaming";
-import {inspect, PortView} from "@/components/inspector";
+import {inspect, PortView} from "@/components/inspection";
 import {ComponentEvent} from "@/components/protocols/component";
 import {editor} from "@/components/floweditor/viewmodel/default";
 import InputValue from "@/components/InputValue.vue";

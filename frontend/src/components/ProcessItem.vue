@@ -36,7 +36,7 @@
 <script lang="ts" setup>
 import {computed, nextTick, ref} from "vue";
 import {can, Graph} from "@/components/model";
-import {formatUptime, uptimeNow} from "@/components/processes";
+import {formatUptime, uptimeNow} from "@/components/process-info";
 
 // One process in the list (06 §4.6): its running mark, name, unsaved mark and actions (Download:
 // 06 §4.16). The name

@@ -5,5 +5,5 @@
 set -o pipefail
 log="$RUNNER_TEMP/step.log"
 bash -eo pipefail "$1" 2>&1 | tee "$log" && exit 0
-grep -v '^::' "$log" | tail -40 | awk 'BEGIN {printf "::error::"} {gsub(/%/, "%25"); printf "%s%%0A", $0} END {print ""}'
+grep -v '^::' "$log" | tail -60 | awk 'BEGIN {printf "::error::"} {gsub(/%/, "%25"); printf "%s%%0A", $0} END {print ""}'
 exit 1

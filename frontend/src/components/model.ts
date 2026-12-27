@@ -8,7 +8,7 @@ import {errorText, MessageLog, parseLogLine} from "@/components/messages";
 import {permissions} from "@/components/roles";
 import {Connection as WsConnection} from "@/components/protocols/websocket";
 import {ClearEvent} from "@/components/protocols/graph";
-import {SelectedBlock} from "@/components/inspector";
+import {SelectedBlock} from "@/components/inspection";
 import {NetworkErrorEvent, StartedEvent, StatusEvent, StoppedEvent} from "@/components/protocols/network";
 
 // One socket per port type, named after it (06 §4.5): its color and tooltip show the type.

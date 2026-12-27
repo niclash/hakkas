@@ -37,6 +37,10 @@ jobs:
       - name: Test
         # The failed ones again, alone and with their output; the step fails all the same.
         run: ctest --preset debug -j4 || { ctest --preset debug --rerun-failed --output-on-failure; exit 1; }
+      - name: Memory checks
+        # test_engine crashed here once, without a trace: again and again, checked and plain.
+        if: ${{ !cancelled() }}
+        run: .github/macos-memory.sh
       - name: Package
         if: ${{ !cancelled() }}
         run: packaging/macos/build.sh

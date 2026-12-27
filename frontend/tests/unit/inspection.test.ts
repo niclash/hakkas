@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
-import {inspect} from "@/components/inspector";
+import {inspect} from "@/components/inspection";
 import {ComponentEvent} from "@/components/protocols/component";
 
 // 06 §4.2: what the inspector shows for the selection, from the types' component:component.

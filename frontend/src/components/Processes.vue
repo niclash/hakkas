@@ -76,7 +76,7 @@ import {readFile} from "@/components/transfer-run";
 import Popup from "@/components/Popup.vue";
 import ProcessItem from "@/components/ProcessItem.vue";
 import {useCollapsed} from "@/components/collapsed";
-import {isSaveFailure, newProcessId} from "@/components/processes";
+import {isSaveFailure, newProcessId} from "@/components/process-info";
 
 // The processes come from the session's network:status, runtime:new_graph and
 // runtime:delete_graph events (model.ts attachModel); every action here is a command, and the

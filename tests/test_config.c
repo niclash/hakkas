@@ -670,7 +670,10 @@ static void test_server_secret(void)
 	/* No file: created with only the secret, mode 0600. */
 	secret_case(dir, NULL, "{\"auth\": {\"server_secret\": \"" ZERO_SECRET "\"}}\n");
 	struct stat st;
-	CHECK(stat(join(dir, "hakkas.json"), &st) == 0 && (st.st_mode & 0777) == 0600);
+	CHECK(stat(join(dir, "hakkas.json"), &st) == 0);
+#ifndef _WIN32 /* there the directory's rights protect the file */
+	CHECK((st.st_mode & 0777) == 0600);
+#endif
 
 	/* No auth: added as the first member, in the file's own layout; every
 	 * other byte is kept (numbers, key order, unknown keys, spacing). */

@@ -38,7 +38,7 @@ import {computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch} from "vue
 import {can, errorClaims, vueModel} from "@/components/model";
 import {labelText} from "@/components/environment";
 import {endText} from "@/components/links";
-import {PortView} from "@/components/inspector";
+import {PortView} from "@/components/inspection";
 import {initialRefusals, InputSource, parseTyped, restingValue, sameValue, valueEditor} from "@/components/initials";
 
 // One input of the selected block in the inspector (06 §4.2): what feeds it, and its fixed
