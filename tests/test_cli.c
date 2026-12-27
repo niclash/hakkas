@@ -449,17 +449,18 @@ static uint16_t free_port_pair(void)
 	for (int i = 0; i < 50; i++) {
 		int a = socket(AF_INET, SOCK_STREAM, 0);
 		int b = socket(AF_INET, SOCK_STREAM, 0);
-		struct sockaddr_in sa = {.sin_family = AF_INET};
-		sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-		socklen_t len = sizeof(sa);
+		/* Outside the range the systems give out themselves, where a
+		 * test beside this one may get the second. */
 		uint16_t port = 0;
-		if (a >= 0 && b >= 0 && bind(a, (struct sockaddr *)&sa, sizeof(sa)) == 0 &&
-		    getsockname(a, (struct sockaddr *)&sa, &len) == 0) {
-			port = ntohs(sa.sin_port);
-			sa.sin_port = htons((uint16_t)(port + 1));
-			if (port >= 65534 || bind(b, (struct sockaddr *)&sa, sizeof(sa)) != 0)
-				port = 0;
-		}
+		CHECK(pal_random_bytes(&port, sizeof(port)) == PAL_OK);
+		port = (uint16_t)(20000 + port % 12000);
+		struct sockaddr_in sa = {.sin_family = AF_INET, .sin_port = htons(port)};
+		sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+		bool free_pair = a >= 0 && b >= 0 &&
+				 bind(a, (struct sockaddr *)&sa, sizeof(sa)) == 0;
+		sa.sin_port = htons((uint16_t)(port + 1));
+		if (!free_pair || bind(b, (struct sockaddr *)&sa, sizeof(sa)) != 0)
+			port = 0;
 		if (a >= 0)
 			close(a);
 		if (b >= 0)

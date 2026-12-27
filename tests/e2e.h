@@ -102,6 +102,11 @@ void e2e_iterate(int n);
 /* Runs iterations until pred(arg), at most E2E_WAIT_ITERS; its result. */
 bool e2e_run_until(bool (*pred)(void *arg), void *arg);
 
+/* A port to try for a test that needs two in a row: outside the range the
+ * systems give out themselves, where a test beside this one may get the
+ * second. */
+uint16_t e2e_port(void);
+
 /* What the engine logged since the last start or e2e_logs_clear. */
 const char *e2e_logs(void);
 void e2e_logs_clear(void);

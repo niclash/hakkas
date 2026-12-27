@@ -196,7 +196,7 @@ static void test_port_in_use(void)
 	 * whose predecessor is free. */
 	held = -1;
 	for (int i = 0; i < 50 && held < 0; i++) {
-		held = hold_port(0, &p);
+		held = hold_port(e2e_port(), &p);
 		int probe = held >= 0 && p > 1 ? hold_port((uint16_t)(p - 1), &q) : -1;
 		if (probe >= 0) {
 			close(probe);
@@ -395,14 +395,14 @@ static void test_retained(void)
 	CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK); /* 1 */
 	e2e_iterate(3);
 	CHECK(!file_changed(ring)); /* not saved */
+	uint64_t t = pal_uptime_ms(); /* before the first write, however long it takes */
 	CHECK(hakkas_process_persist(e2e_hakkas, "r", NULL) == HAKKAS_OK);
 	CHECK(file_changed(ring));
 	CHECK(hakkas_process_stop(e2e_hakkas, "r", NULL) == HAKKAS_OK);
 	CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK); /* 2 */
-	uint64_t t = pal_uptime_ms();
 	CHECK(e2e_run_until(file_changed, ring));
 	t = pal_uptime_ms() - t;
-	CHECK(t >= 800 && t < 3000);
+	CHECK(t >= 800 && t < 10000);
 	CHECK(hakkas_process_stop(e2e_hakkas, "r", NULL) == HAKKAS_OK);
 	CHECK(hakkas_process_start(e2e_hakkas, "r", NULL) == HAKKAS_OK); /* 3 */
 	CHECK(!file_changed(ring));

@@ -42,6 +42,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/try.ps1
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: hakkas-desktop-windows-x86_64
           path: build/packages/*.exe

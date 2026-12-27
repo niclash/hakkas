@@ -28,6 +28,7 @@ New-Item -ItemType Directory -Force $conf | Out-Null
 Check 'a user' ((hakkas --confdir $conf user list) -eq 'admin admin')
 
 $desktop = Start-Process "$app\bin\hakkas-desktop.exe" '--info --no-browser' -PassThru
+$null = $desktop.Handle      # or its exit code is not kept
 Wait 'it runs' 60 { (Test-Path "$conf\running.json") -or $desktop.HasExited }
 Get-Content "$conf\running.json", "$conf\hakkas.json"
 Check 'the editor' ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8080/).Content -match '<div id="app"')

@@ -11,6 +11,7 @@
 #include <netinet/in.h>
 #include <stdlib.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "cJSON.h"
@@ -124,6 +125,13 @@ void e2e_teardown(void)
 		perror("removing the test directory");
 }
 
+uint16_t e2e_port(void)
+{
+	uint16_t r = 0;
+	CHECK(pal_random_bytes(&r, sizeof(r)) == PAL_OK);
+	return (uint16_t)(20000 + r % 12000);
+}
+
 /* ---- Engine -------------------------------------------------------------------- */
 
 void e2e_config(Config *cfg)
@@ -205,7 +213,10 @@ bool e2e_run_until(bool (*pred)(void *arg), void *arg)
 	for (int i = 0; i < E2E_WAIT_ITERS; i++) {
 		if (pred(arg))
 			return true;
-		hakkas_run_once(e2e_hakkas);
+		if (e2e_hakkas != NULL)
+			hakkas_run_once(e2e_hakkas);
+		else /* stopped: its last bytes may still be on their way */
+			nanosleep(&(struct timespec){.tv_nsec = E2E_TICK_MS * 1000000L}, NULL);
 	}
 	return pred(arg);
 }

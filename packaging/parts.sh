@@ -37,7 +37,9 @@ if [ ! -f "$cache/$archive" ]; then
 	curl -fL --retry 3 -o "$cache/$archive.part" "https://nodejs.org/dist/$(cut -d- -f2 <<<"$node")/$archive"
 	mv "$cache/$archive.part" "$cache/$archive"
 fi
-(cd "$cache" && grep "  $archive\$" "$root/packaging/node.sha256" | shasum -a 256 --check >/dev/null)
+sha256=sha256sum
+command -v sha256sum >/dev/null || sha256="shasum -a 256"      # macOS
+(cd "$cache" && grep "  $archive\$" "$root/packaging/node.sha256" | $sha256 --check >/dev/null)
 if [ $system = win ]; then
 	unzip -qoj "$cache/$archive" "$node/node.exe" -d "$parts"
 	unzip -p "$cache/$archive" "$node/LICENSE" >"$parts/LICENSE.nodejs"
