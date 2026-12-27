@@ -14,7 +14,7 @@ sudo apt install ./hakkas-desktop_*.deb        # Debian, Ubuntu
 sudo dnf install ./hakkas-desktop-*.rpm        # Fedora, RHEL
 ```
 
-Appendix D shows how to start it. The rest of this section is for a computer that controls something.
+Appendix D shows how to start it, and Section 16.7 what its commands do and where its files are. The rest of this section is for a computer that controls something.
 
 Hakkas is one program, `hakkas`, and its editor, a set of web files. Build both from the
 source (the repository's `README.md` has the details):
@@ -102,7 +102,8 @@ hakkas --confdir /etc/hakkas user list                        # name and role pe
 
 The roles are `viewer`, `operator`, `programmer` and `admin` (Section 10.1).
 
-The file keeps no password, only what a login needs to check one. A change takes effect at the
+The file keeps no password, only what a login needs to check one. For *Hakkas Desktop* the configuration directory is
+`~/.config/hakkas-desktop`. A change takes effect at the
 next login, without a restart. Sessions already open go on until they end.
 
 ## 16.4 The data directory
@@ -173,3 +174,52 @@ The editor is plain files in `webdir`. To update it, build the new version and r
 There is no need to restart hakkas: browsers get the new editor at their next reload.
 
 Hakkas and its editor are versioned together. Update both from the same version.
+
+## 16.7 The commands
+
+The package *Hakkas Desktop* installs three commands. Each prints its options with `--help`.
+
+| Command | What it is | For |
+|---|---|---|
+| `hakkas` | the engine: it runs the processes, serves the editor and checks logins | a computer that controls something, and scripts |
+| `hakkas-desktop` | starts the emulator and `hakkas`, connects them, opens the browser, and stops both | trying things out and writing programs |
+| `colibri-emulator` | the emulator alone (Appendix D) | connecting it to a hakkas you start yourself |
+
+`hakkas-desktop` runs the same `hakkas`, with other places and settings:
+
+| | `hakkas` | `hakkas-desktop` |
+|---|---|---|
+| Configuration and users | `/etc/hakkas`, or `--confdir` | `~/.config/hakkas-desktop` |
+| Processes | the current directory, or `--basedir` | `~/.local/share/hakkas-desktop` |
+| Can be reached from | the whole network | this computer only (`host` in its `hakkas.json`) |
+| Time zone | UTC, unless set | the computer's, as it was at the first start |
+| I/O | what `environment.socket` names, if set | the emulator |
+
+The emulated controllers are in `~/.local/share/colibri-emulator`. Removing or upgrading the package
+leaves all of these directories as they are.
+
+**`hakkas-desktop [options] [<environment>]`** starts with the named environment, else with the last
+one.
+- `--port <n>` is the editor's port. Without it, the first free one from 8080 is used.
+- `--no-browser` opens no pages; the addresses are printed.
+- `--info` logs more.
+
+If it is running already, it only opens the editor.
+
+**`hakkas [global options] <command>`**. The global options are `--confdir <dir>`, `--basedir <dir>`, and
+`--fine`, `--info` or `--warn` for the log (16.5).
+
+| Command | Does |
+|---|---|
+| `run` | runs the engine; `--host`, `--port`, `--webdir`, `--users` and `--id` override the configuration file |
+| `user add`, `passwd`, `del`, `list` | manages users (16.3) |
+| `list types` | prints the name of every block type |
+| `describe type <name>` | prints a block type's ports and description, as JSON |
+| `describe topology <file>` | reads a process's graph file and prints it, as JSON |
+
+For example, a new password for the desktop version's admin, and a look at a block type:
+
+```sh
+hakkas --confdir ~/.config/hakkas-desktop user passwd admin
+hakkas describe type math/Add2
+```

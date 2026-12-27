@@ -17,7 +17,8 @@ upload its process:
 hakkas-desktop heating        # or ahu, or an environment of your own
 ```
 
-The examples' files are in `/usr/lib/hakkas-desktop/examples/`.
+The examples' files are in `/usr/lib/hakkas-desktop/examples/`. Section 16.7 has the options, and
+where your own files are.
 
 **From the source**, in the repository (it needs Node.js 24 for the emulator):
 
