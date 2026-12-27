@@ -49,11 +49,6 @@ const
   UserKey = 'Environment';
   AllKey = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
 
-function Root: Integer;
-begin
-  if IsAdminInstallMode then Result := HKEY_LOCAL_MACHINE else Result := HKEY_CURRENT_USER;
-end;
-
 function Key: String;
 begin
   if IsAdminInstallMode then Result := AllKey else Result := UserKey;
@@ -65,19 +60,19 @@ var
   At: Integer;
 begin
   Bin := ExpandConstant('{app}\bin');
-  if not RegQueryStringValue(Root, Key, 'Path', Paths) then
+  if not RegQueryStringValue(HKA, Key, 'Path', Paths) then
     Paths := '';
   At := Pos(';' + Uppercase(Bin) + ';', ';' + Uppercase(Paths) + ';');
   if Present and (At = 0) then
   begin
     if (Paths <> '') and (Copy(Paths, Length(Paths), 1) <> ';') then
       Paths := Paths + ';';
-    RegWriteExpandStringValue(Root, Key, 'Path', Paths + Bin);
+    RegWriteExpandStringValue(HKA, Key, 'Path', Paths + Bin);
   end
   else if not Present and (At > 0) then
   begin
     Delete(Paths, At, Length(Bin) + 1);
-    RegWriteExpandStringValue(Root, Key, 'Path', Paths);
+    RegWriteExpandStringValue(HKA, Key, 'Path', Paths);
   end;
 end;
 

@@ -34,15 +34,16 @@ mkdir -p "$parts" "$cache" "$out"
 archive="$(sed -nE "s/^[0-9a-f]+  (node-.*-$system-$arch\.(tar\.xz|zip))$/\1/p" packaging/node.sha256)"
 node="${archive%.tar.xz}" node="${node%.zip}"
 if [ ! -f "$cache/$archive" ]; then
-	curl -fL --retry 3 -o "$cache/$archive.part" "https://nodejs.org/dist/$(cut -d- -f2 <<<"$node")/$archive"
+	curl -fsSL --retry 3 -o "$cache/$archive.part" "https://nodejs.org/dist/$(cut -d- -f2 <<<"$node")/$archive"
 	mv "$cache/$archive.part" "$cache/$archive"
 fi
 sha256=sha256sum
-command -v sha256sum >/dev/null || sha256="shasum -a 256"      # macOS
+[ $system != darwin ] || sha256="shasum -a 256"      # its sha256sum has other options
 (cd "$cache" && grep "  $archive\$" "$root/packaging/node.sha256" | $sha256 --check >/dev/null)
 if [ $system = win ]; then
-	unzip -qoj "$cache/$archive" "$node/node.exe" -d "$parts"
-	unzip -p "$cache/$archive" "$node/LICENSE" >"$parts/LICENSE.nodejs"
+	tar="$SYSTEMROOT/System32/tar.exe"      # Windows' own reads zip files
+	"$tar" -xf "$cache/$archive" -C "$parts" --strip-components=1 "$node/node.exe"
+	"$tar" -xOf "$cache/$archive" "$node/LICENSE" >"$parts/LICENSE.nodejs"
 else
 	tar -xJf "$cache/$archive" -C "$parts" --strip-components=2 "$node/bin/node"
 	tar -xJOf "$cache/$archive" "$node/LICENSE" >"$parts/LICENSE.nodejs"

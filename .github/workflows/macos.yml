@@ -41,13 +41,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: .github/macos-memory.sh
       - name: Package
+        id: package
         if: ${{ !cancelled() }}
         run: packaging/macos/build.sh
       - name: Install and try
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: packaging/macos/try.sh
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         with:
           name: hakkas-desktop-macos-${{ matrix.arch }}
           path: build/packages/*.pkg

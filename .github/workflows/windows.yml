@@ -36,13 +36,14 @@ jobs:
         # The failed ones again, alone and with their output; the step fails all the same.
         run: ctest --preset debug -j4 --timeout 60 || { ctest --preset debug --rerun-failed --output-on-failure --timeout 60; exit 1; }
       - name: Package
+        id: package
         if: ${{ !cancelled() }}
         run: packaging/windows/build.sh
       - name: Install and try
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/try.ps1
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         with:
           name: hakkas-desktop-windows-x86_64
           path: build/packages/*.exe
