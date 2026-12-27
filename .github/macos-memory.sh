@@ -7,14 +7,14 @@ fail=0
 cmake --preset debug -B build/check -DHAKKAS_SANITIZERS='address;undefined' >/dev/null
 cmake --build build/check --target test_engine test_e2e_clients test_loop test_env_link >/dev/null || exit 1
 for t in test_engine test_e2e_clients test_loop test_env_link; do
-  build/check/tests/$t >out.txt 2>&1 || { echo "checked $t failed"; grep -v '^PASS' out.txt | head -50; fail=1; }
+  build/check/tests/$t >build/out.txt 2>&1 || { echo "checked $t failed"; grep -v '^PASS' build/out.txt | head -50; fail=1; }
 done
 runs=0
 for round in $(seq 25); do
   pids=()
-  for i in 1 2 3 4; do build/debug/tests/test_engine >"out$i.txt" 2>&1 & pids+=($!); done
+  for i in 1 2 3 4; do build/debug/tests/test_engine >"build/out$i.txt" 2>&1 & pids+=($!); done
   for i in 1 2 3 4; do
-    wait "${pids[$((i - 1))]}" || { echo "run $round.$i ended with $?"; tail -5 "out$i.txt"; fail=1; }
+    wait "${pids[$((i - 1))]}" || { echo "run $round.$i ended with $?"; tail -5 "build/out$i.txt"; fail=1; }
     runs=$((runs + 1))
   done
 done
