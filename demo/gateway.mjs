@@ -73,6 +73,9 @@ export async function createGateway(options = {}, log = m => console.log(m)) {
     const instances = new Instances(config, log);
 
     const pages = filesOf(path.join(HERE, 'pages')), editor = filesOf(config.web), emulator = filesOf(config.emulatorPage);
+    for (const page of [editor, emulator])      // of a hakkas-desktop from before 2026-12-27
+        if (/(src|href)="\/[^/]/.test(readFileSync(page.get('index.html'), 'utf8')))
+            throw new Error('The installed hakkas-desktop is too old for the demo: its pages work only at the top of a server.');
     const editorPage = readFileSync(editor.get('index.html'), 'utf8').replace(/<head>/, `<head>\n<script>${REROUTE}</script>`);
 
     pages.set('favicon.ico', editor.get('favicon.ico'));
