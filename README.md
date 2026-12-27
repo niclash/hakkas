@@ -21,6 +21,7 @@ tests/                unit tests and end-to-end protocol tests (CTest; e2e.h: th
 library/schedules/    the schedule standard library: composite type files (schedule/DaySchedule,
                       WeekSchedule, MonthSchedule, YearSchedule; 03 §6.2), not built in
 docs/building.md      every build: development, packages, the Colibri firmware
+demo/                 the live demo on currentmakers.com (its README.md)
 packaging/            the installable desktop package (its README.md)
 docs/manual/          the User's Manual (VitePress; its README.md)
 examples/             the sister project's files, kept unmodified; its graph files load as

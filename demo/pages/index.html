@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hakkas live demo — CurrentMakers</title>
+  <meta name="description" content="Try Hakkas in your browser: a running Colibri 8 to play with, or one you put together yourself.">
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="demo.css">
+  <script type="module" src="index.js"></script>
+</head>
+<body class="landing">
+  <header class="top"><a href="https://currentmakers.com/software/hakkas/">← Hakkas</a></header>
+  <main>
+    <h1>Hakkas live demo</h1>
+    <p class="lead">A real Hakkas, running here on our server, with an emulated Colibri 8 in place of the hardware.
+      Nothing to install and nothing you can break.</p>
+
+    <ul id="mine" class="mine" hidden aria-label="Your controllers"></ul>
+
+    <section class="level">
+      <div>
+        <h2><span class="number">1</span> Play with a running one</h2>
+        <p>A Colibri 8 with analog and digital inputs and outputs, and three small programs: a stairwell light, the heating
+          of a room and a pump station. Turn the knobs, push the buttons, watch the values travel, and change
+          the programs while they run.</p>
+        <p class="small">Everybody shares it, so you may meet others there. It starts afresh every <span id="hours">2</span> hours.</p>
+      </div>
+      <a class="button" href="i/shared/">Open the shared controller</a>
+    </section>
+
+    <section class="level own">
+      <h2><span class="number">2</span> Build your own</h2>
+      <p>Choose what goes into the Colibri 8's seven slots, start it, and make your programs from an empty page.
+        Only you have its address. It is kept for <span id="days">7</span> days.</p>
+      <div class="builder">
+        <div>
+          <div id="board" class="board" role="group" aria-label="The Colibri 8's slots"></div>
+          <p id="hint" class="small" aria-live="polite"></p>
+          <div class="actions">
+            <button id="launch" class="button" disabled>Start my Colibri 8</button>
+            <button id="suggest" class="plain">Suggest one</button>
+            <button id="clear" class="plain">Empty all slots</button>
+          </div>
+          <p id="problem" class="problem" role="alert" hidden></p>
+        </div>
+        <div id="modules" class="modules"></div>
+      </div>
+    </section>
+
+    <section class="notes small">
+      <h2>Good to know</h2>
+      <ul>
+        <li>What you make on the shared controller can be seen and changed by every other visitor. Put nothing private there.</li>
+        <li>On your own controller, use <em>Save</em> on a process to keep it: a controller without visitors for a while is
+          stopped, and starts again from what was saved. <em>Download</em> in the editor takes your work with you.</li>
+        <li>The demo sets no cookies. Your browser remembers your controllers and the login; we keep a scrambled form of
+          your address for as long as your controller exists, to share the machine fairly.</li>
+        <li>To run it on your own computer, <a href="https://github.com/niclash/hakkas/releases/tag/alpha">download Hakkas Desktop</a>.
+          The <a href="https://currentmakers.com/software/hakkas/manual/">User's Manual</a> explains the rest.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

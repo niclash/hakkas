@@ -21,7 +21,7 @@ export function defaultTheme(matches: (query: string) => boolean): string {
 }
 
 export function themeUrl(id: string): string {
-    return "/themes/" + id + ".css";
+    return "themes/" + id + ".css";
 }
 
 // The chosen theme, or undefined (none chosen, storage unavailable, or an invalid value).
@@ -44,7 +44,7 @@ export function currentTheme(installed: ThemeInfo[], matches: (query: string) =>
 }
 
 export async function installedThemes(): Promise<ThemeInfo[]> {
-    const response = await fetch("/themes/themes.json", {cache: "no-cache"});
+    const response = await fetch("themes/themes.json", {cache: "no-cache"});
     if (!response.ok)
         throw new Error("themes.json: " + response.status);
     const list = await response.json();

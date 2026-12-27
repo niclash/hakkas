@@ -1268,26 +1268,25 @@ and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 �
 - [ ] **108. Signing the Windows installer**, so that Windows does not warn. Needs a code signing
   certificate or a signing service (paid yearly).
 
-## Phase 16 — The playground on currentmakers.com (requested 2026-12-27, not designed yet)
+## Phase 16 — The live demo on currentmakers.com (requested 2026-12-27)
 
-Hakkas with the Colibri emulator, to try in the browser without installing anything. Two levels,
-as the user asked for them; the numbers are first ideas, to be settled in the design (task 101).
+Hakkas with the Colibri emulator, to try in the browser without installing anything. In two levels,
+as the user asked for them. In `demo/`; how it works and what keeps it safe is in `demo/README.md`.
 
-- [ ] **101. Design**, with the user. To settle:
-  - how visitors reach an instance: today the editor connects to the page's port + 1, without TLS;
-    behind the site's https it needs one address, and `wss` (02 §0: ask first);
-  - the communal login: a role that may edit processes but not manage users. Every user may change
-    their own password (02 §3.9), which would lock the others out: it needs a way to be off;
-  - `max_connections` (4 by default) and the login's rate limits, with many visitors behind one login;
-  - isolation: each instance in a container of its own with limits on memory, CPU and disk, and no
-    network to the outside (the emulator's *Copy from device…* fetches from an address it is given);
-  - the emulator's page and control channel have no login and listen on localhost only;
-  - where it runs, what it may cost, and the terms and the privacy text for registered users.
-- [ ] **102. The communal instance**: one running system, open to anyone with the user name and
-  password shown on the page. It resets itself to its examples after an hour or two, and says when.
-- [ ] **103. Dedicated instances**: a small builder to assemble a Colibri (the carrier, and a module
-  in each slot, from the emulator's catalog), which then launches an instance of one's own. Limited
-  in number per IP address, and reset after about a week.
+- [x] **101. Design** (2026-12-27). A gateway behind the site's Apache serves the pages and passes
+  the WebSockets on (`wss` ends in Apache); each instance is hakkas and the emulator in a bubblewrap
+  sandbox without a network, with limits on memory, CPU, processes and disk. No change to the
+  protocol: the editor's page gets a few lines from the gateway that send its WebSocket to an address
+  beside the page. The editor and the emulator's page may now be in a directory of their server (06
+  §1). The communal login is a *programmer*, and its configuration read only, so that nobody changes
+  its password. For the user to confirm: the numbers, and the address `/software/hakkas/demo/`.
+- [x] **102. The communal instance**: a Colibri 8 with seven modules and three processes (*Stairwell
+  Light*, *Room Heating*, *Pump Station*). Starts afresh every two hours, says when, and also when
+  nobody has used it for half an hour.
+- [x] **103. Dedicated instances**: a builder for a Colibri 8's seven slots, and an instance of one's
+  own without processes, for a week; two for each address at a time, 60 in all.
+- [ ] **103b. On the server**: the Ansible role `hakkas_demo` (`infra`), run by the user; then the
+  *live demo* button on the site's Hakkas page (`NEXT_PUBLIC_HAKKAS_DEMO`).
 - [ ] **104. Registered users**: a permanent instance, kept after the week.
 
 ## Section X — Examples (requested 2026-10-27, being designed)

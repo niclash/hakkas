@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Hakkas live demo</title>
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../../demo.css">
+  <script type="module" src="../../instance.js"></script>
+</head>
+<body class="instance">
+  <header class="bar">
+    <a href="../../">← Demo</a>
+    <strong id="title"></strong>
+    <span id="time" class="small"></span>
+    <span id="login" class="login" hidden>Log in with <button class="copy" title="Copy the user name"></button> / <button class="copy" title="Copy the password"></button></span>
+    <span class="gap"></span>
+    <button id="try" class="plain" aria-expanded="false" aria-controls="tips">What to try</button>
+    <button id="again" class="plain" hidden>Start afresh</button>
+    <button id="restart" class="plain" title="As if its power went off and on: what was not saved is lost" hidden>Restart</button>
+    <button id="delete" class="plain" hidden>Delete</button>
+    <span class="views" role="group" aria-label="View">
+      <button data-view="both">Both</button><button data-view="editor">Editor</button><button data-view="emulator">Inputs and outputs</button>
+    </span>
+  </header>
+  <aside id="tips" class="tips" hidden></aside>
+  <p id="message" class="message" role="status">Starting the controller…</p>
+  <main id="frames" class="frames" hidden>
+    <iframe id="editor" title="The Hakkas editor"></iframe>
+    <div id="divider" class="divider" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0"></div>
+    <iframe id="emulator" title="The controller's inputs and outputs"></iframe>
+  </main>
+</body>
+</html>

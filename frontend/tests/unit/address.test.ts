@@ -11,6 +11,12 @@ describe("addresses", () => {
         expect(addressFor(undefined)).toBe("/");
     });
 
+    it("in a directory of the server", () => {
+        expect(addressFor({kind: "process", id: "a"}, "/demo/i/1/")).toBe("/demo/i/1/?process=a");
+        expect(addressFor({kind: "map", id: ""}, "/demo/i/1/")).toBe("/demo/i/1/?map");
+        expect(addressFor(undefined, "/demo/i/1/")).toBe("/demo/i/1/");
+    });
+
     it("read back, whatever the id holds", () => {
         for (const id of ["a.b", "user/Pump", "ä ö&=?#", "x"])
             expect(parseAddress(addressFor({kind: "process", id}).substring(1))).toEqual({kind: "process", id});

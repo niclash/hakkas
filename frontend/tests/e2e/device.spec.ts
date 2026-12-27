@@ -36,8 +36,8 @@ test("shows the device with its live values, links to help, and pops out", async
     await expect(win).toBeVisible();
     await expect(page.getByTestId("device-title")).toHaveText("Device: C 8");
     // The carrier's and the module's pictures: the device's copies.
-    await expect(page.getByTestId("device-board").locator("image").first()).toHaveAttribute("href", "/environment/pictures/c8.svg");
-    await expect(page.locator("[data-testid=device-part][data-key=m1] image")).toHaveAttribute("href", "/environment/pictures/aiv.svg");
+    await expect(page.getByTestId("device-board").locator("image").first()).toHaveAttribute("href", "environment/pictures/c8.svg");
+    await expect(page.locator("[data-testid=device-part][data-key=m1] image")).toHaveAttribute("href", "environment/pictures/aiv.svg");
     // A module without a picture: a labelled box.
     await expect(page.locator("[data-testid=device-part][data-key=m2] text")).toHaveText("C SSR");
     // Help: the carrier's and a module's documentation, in a new tab.

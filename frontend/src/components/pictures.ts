@@ -26,7 +26,7 @@ export interface PictureDeps {
     objectUrl(blob: Blob): string;
 }
 
-export const COPY_PATH = "/environment/pictures/";
+export const COPY_PATH = "environment/pictures/";      // beside the page
 
 export function isHttps(url: string | undefined): url is string {
     return url !== undefined && /^https:\/\/\S+$/.test(url);

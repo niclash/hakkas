@@ -1,0 +1,30 @@
+# The live demo of Hakkas (demo/README.md).
+[Unit]
+Description=Hakkas live demo
+After=network.target
+
+[Service]
+User=hakkas-demo
+Group=hakkas-demo
+ExecStart=/usr/lib/hakkas-desktop/node /usr/lib/hakkas-demo/gateway.mjs /etc/hakkas-demo.json
+StateDirectory=hakkas-demo
+StateDirectoryMode=0700
+Restart=always
+RestartSec=5
+# Each instance has a control group of its own, with its limits, below the service's.
+Delegate=cpu memory pids
+MemoryMax=5G
+TasksMax=1500
+CPUQuota=300%
+LimitNOFILE=8192
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Not RestrictNamespaces, ProtectKernelTunables or ProtectProc: bubblewrap makes each instance's
+# namespaces and its own /proc.
+
+[Install]
+WantedBy=multi-user.target

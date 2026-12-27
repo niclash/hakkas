@@ -42,6 +42,12 @@ jobs:
       - name: Install and try
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: packaging/linux/try.sh
+      - name: Live demo
+        # From the installed package. GitHub's machines do not let bubblewrap run without root.
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        run: |
+          sudo dpkg -i build/packages/*.deb
+          HAKKAS_DEMO_INSTALLED=1 HAKKAS_DEMO_SANDBOX=0 /usr/lib/hakkas-desktop/node --test demo/demo.test.mjs
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         with:

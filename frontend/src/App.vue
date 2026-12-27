@@ -304,7 +304,7 @@ const openAddress = (conn: Connection) => {
 errorClaims.push((message: string) => {
   if (asked !== "" && message === "Unknown graph: " + asked) {
     asked = "";
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", addressFor(undefined));
   }
   return false;
 });

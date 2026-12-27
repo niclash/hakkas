@@ -1,0 +1,636 @@
+{
+  "format": "hakkas/processes",
+  "version": 1,
+  "saved": "2026-12-27T00:00:00.000Z",
+  "runtime": {
+    "label": "Hakkas",
+    "id": "",
+    "version": ""
+  },
+  "processes": [
+    {
+      "graph": {
+        "id": "5d0a1c1e-7b1f-4a53-9f0e-2c6a4d3b1a01",
+        "name": "Stairwell Light",
+        "description": "The button turns the light on for 15 seconds, when the daylight sensor says it is dark",
+        "icon": "",
+        "started": true,
+        "blocks": {
+          "seconds": {
+            "component": "timing/Seconds",
+            "metadata": {
+              "x": 40,
+              "y": 60
+            }
+          },
+          "lit": {
+            "component": "timing/Pulse",
+            "metadata": {
+              "x": 400,
+              "y": 120
+            }
+          },
+          "dark": {
+            "component": "compare/Less",
+            "metadata": {
+              "x": 400,
+              "y": 360
+            }
+          },
+          "light": {
+            "component": "logic/And",
+            "metadata": {
+              "x": 780,
+              "y": 220
+            }
+          }
+        },
+        "connections": [
+          {
+            "src": {
+              "data": 15
+            },
+            "tgt": {
+              "block": "seconds",
+              "port": "in"
+            }
+          },
+          {
+            "src": {
+              "block": "seconds",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "lit",
+              "port": "ms"
+            }
+          },
+          {
+            "src": {
+              "data": 3
+            },
+            "tgt": {
+              "block": "dark",
+              "port": "in2"
+            }
+          },
+          {
+            "src": {
+              "block": "lit",
+              "port": "output"
+            },
+            "tgt": {
+              "block": "light",
+              "port": "in1"
+            }
+          },
+          {
+            "src": {
+              "block": "dark",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "light",
+              "port": "in2"
+            }
+          }
+        ],
+        "inports": [
+          {
+            "name": "button",
+            "block": "lit",
+            "port": "input"
+          },
+          {
+            "name": "daylight",
+            "block": "dark",
+            "port": "in1"
+          }
+        ],
+        "outports": [
+          {
+            "name": "light",
+            "block": "light",
+            "port": "out"
+          }
+        ]
+      },
+      "bindings": {
+        "environment": "live-demo",
+        "bindings": [
+          {
+            "port": "button",
+            "env": "io3-di",
+            "index": 1
+          },
+          {
+            "port": "daylight",
+            "env": "io2-ai",
+            "index": 1
+          },
+          {
+            "port": "light",
+            "env": "io6-dq",
+            "index": 1
+          }
+        ]
+      }
+    },
+    {
+      "graph": {
+        "id": "5d0a1c1e-7b1f-4a53-9f0e-2c6a4d3b1a02",
+        "name": "Room Heating",
+        "description": "A valve holds the room at the temperature set with the knob; an open window turns the heating down",
+        "icon": "",
+        "started": true,
+        "blocks": {
+          "knob": {
+            "component": "process/Linear",
+            "metadata": {
+              "x": 40,
+              "y": 80
+            }
+          },
+          "setpoint": {
+            "component": "process/SelectIn",
+            "metadata": {
+              "x": 400,
+              "y": 120
+            }
+          },
+          "regulator": {
+            "component": "process/PID",
+            "metadata": {
+              "x": 780,
+              "y": 120
+            }
+          },
+          "heating": {
+            "component": "compare/Greater",
+            "metadata": {
+              "x": 1200,
+              "y": 320
+            }
+          }
+        },
+        "connections": [
+          {
+            "src": {
+              "data": 1
+            },
+            "tgt": {
+              "block": "knob",
+              "port": "k"
+            }
+          },
+          {
+            "src": {
+              "data": 15
+            },
+            "tgt": {
+              "block": "knob",
+              "port": "m"
+            }
+          },
+          {
+            "src": {
+              "block": "knob",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "setpoint",
+              "port": "in_false"
+            }
+          },
+          {
+            "src": {
+              "data": 8
+            },
+            "tgt": {
+              "block": "setpoint",
+              "port": "in_true"
+            }
+          },
+          {
+            "src": {
+              "block": "setpoint",
+              "port": "output"
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "setpoint"
+            }
+          },
+          {
+            "src": {
+              "data": 3
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "kp"
+            }
+          },
+          {
+            "src": {
+              "data": 0.01
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "ki"
+            }
+          },
+          {
+            "src": {
+              "data": 0
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "min"
+            }
+          },
+          {
+            "src": {
+              "data": 10
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "max"
+            }
+          },
+          {
+            "src": {
+              "data": true
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "auto"
+            }
+          },
+          {
+            "src": {
+              "data": 1000
+            },
+            "tgt": {
+              "block": "regulator",
+              "port": "sample_ms"
+            }
+          },
+          {
+            "src": {
+              "block": "regulator",
+              "port": "output"
+            },
+            "tgt": {
+              "block": "heating",
+              "port": "in1"
+            }
+          },
+          {
+            "src": {
+              "data": 0.5
+            },
+            "tgt": {
+              "block": "heating",
+              "port": "in2"
+            }
+          }
+        ],
+        "inports": [
+          {
+            "name": "setpoint_knob",
+            "block": "knob",
+            "port": "in"
+          },
+          {
+            "name": "window_open",
+            "block": "setpoint",
+            "port": "select"
+          },
+          {
+            "name": "room_temperature",
+            "block": "regulator",
+            "port": "input"
+          }
+        ],
+        "outports": [
+          {
+            "name": "valve",
+            "block": "regulator",
+            "port": "output"
+          },
+          {
+            "name": "circulation_pump",
+            "block": "heating",
+            "port": "out"
+          }
+        ]
+      },
+      "bindings": {
+        "environment": "live-demo",
+        "bindings": [
+          {
+            "port": "setpoint_knob",
+            "env": "io2-ai",
+            "index": 2
+          },
+          {
+            "port": "window_open",
+            "env": "io3-di",
+            "index": 2
+          },
+          {
+            "port": "room_temperature",
+            "env": "io1-ai",
+            "index": 1
+          },
+          {
+            "port": "valve",
+            "env": "io4-aq",
+            "index": 1
+          },
+          {
+            "port": "circulation_pump",
+            "env": "io5-dq"
+          }
+        ]
+      }
+    },
+    {
+      "graph": {
+        "id": "5d0a1c1e-7b1f-4a53-9f0e-2c6a4d3b1a03",
+        "name": "Pump Station",
+        "description": "Empties a tank that keeps filling: the pump starts at 85 % and stops at 35 %, and a high level gives an alarm",
+        "icon": "",
+        "started": true,
+        "blocks": {
+          "level": {
+            "component": "process/Linear",
+            "metadata": {
+              "x": 40,
+              "y": 200
+            }
+          },
+          "pump": {
+            "component": "process/Hysteresis",
+            "metadata": {
+              "x": 420,
+              "y": 60
+            }
+          },
+          "speed": {
+            "component": "process/Linear",
+            "metadata": {
+              "x": 420,
+              "y": 300
+            }
+          },
+          "drive": {
+            "component": "process/SelectIn",
+            "metadata": {
+              "x": 820,
+              "y": 180
+            }
+          },
+          "too_high": {
+            "component": "compare/Greater",
+            "metadata": {
+              "x": 420,
+              "y": 500
+            }
+          },
+          "alarm": {
+            "component": "process/Alarm",
+            "metadata": {
+              "x": 820,
+              "y": 480
+            }
+          },
+          "lamp": {
+            "component": "logic/Not",
+            "metadata": {
+              "x": 1200,
+              "y": 480
+            }
+          },
+          "starts": {
+            "component": "process/Counter",
+            "metadata": {
+              "x": 820,
+              "y": -330
+            }
+          }
+        },
+        "connections": [
+          {
+            "src": {
+              "data": 6.25
+            },
+            "tgt": {
+              "block": "level",
+              "port": "k"
+            }
+          },
+          {
+            "src": {
+              "data": -25
+            },
+            "tgt": {
+              "block": "level",
+              "port": "m"
+            }
+          },
+          {
+            "src": {
+              "block": "level",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "pump",
+              "port": "input"
+            }
+          },
+          {
+            "src": {
+              "data": 60
+            },
+            "tgt": {
+              "block": "pump",
+              "port": "threshold"
+            }
+          },
+          {
+            "src": {
+              "data": 25
+            },
+            "tgt": {
+              "block": "pump",
+              "port": "hysteresis"
+            }
+          },
+          {
+            "src": {
+              "block": "level",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "speed",
+              "port": "in"
+            }
+          },
+          {
+            "src": {
+              "data": 0.1
+            },
+            "tgt": {
+              "block": "speed",
+              "port": "k"
+            }
+          },
+          {
+            "src": {
+              "block": "pump",
+              "port": "output"
+            },
+            "tgt": {
+              "block": "drive",
+              "port": "select"
+            }
+          },
+          {
+            "src": {
+              "data": 0
+            },
+            "tgt": {
+              "block": "drive",
+              "port": "in_false"
+            }
+          },
+          {
+            "src": {
+              "block": "speed",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "drive",
+              "port": "in_true"
+            }
+          },
+          {
+            "src": {
+              "block": "level",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "too_high",
+              "port": "in1"
+            }
+          },
+          {
+            "src": {
+              "data": 95
+            },
+            "tgt": {
+              "block": "too_high",
+              "port": "in2"
+            }
+          },
+          {
+            "src": {
+              "block": "too_high",
+              "port": "out"
+            },
+            "tgt": {
+              "block": "alarm",
+              "port": "input"
+            }
+          },
+          {
+            "src": {
+              "block": "alarm",
+              "port": "normal"
+            },
+            "tgt": {
+              "block": "lamp",
+              "port": "in"
+            }
+          },
+          {
+            "src": {
+              "block": "pump",
+              "port": "output"
+            },
+            "tgt": {
+              "block": "starts",
+              "port": "up"
+            }
+          }
+        ],
+        "inports": [
+          {
+            "name": "level_sensor",
+            "block": "level",
+            "port": "in"
+          },
+          {
+            "name": "acknowledge",
+            "block": "alarm",
+            "port": "acknowledge"
+          }
+        ],
+        "outports": [
+          {
+            "name": "pump",
+            "block": "pump",
+            "port": "output"
+          },
+          {
+            "name": "pump_speed",
+            "block": "drive",
+            "port": "output"
+          },
+          {
+            "name": "alarm_lamp",
+            "block": "lamp",
+            "port": "out"
+          },
+          {
+            "name": "pump_starts",
+            "block": "starts",
+            "port": "count"
+          }
+        ]
+      },
+      "bindings": {
+        "environment": "live-demo",
+        "bindings": [
+          {
+            "port": "level_sensor",
+            "env": "io7-ai",
+            "index": 1
+          },
+          {
+            "port": "acknowledge",
+            "env": "io3-di",
+            "index": 3
+          },
+          {
+            "port": "pump",
+            "env": "io6-dq",
+            "index": 2
+          },
+          {
+            "port": "pump_speed",
+            "env": "io4-aq",
+            "index": 2
+          },
+          {
+            "port": "alarm_lamp",
+            "env": "io6-dq",
+            "index": 3
+          }
+        ]
+      }
+    }
+  ],
+  "types": []
+}

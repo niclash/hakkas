@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* In the demo's copy of the emulator's page: one environment, so no list of them; and on the shared
+   controller nobody rebuilds it for the others. */
+.app .body { grid-template-columns: minmax(0, 1fr) !important; }
+.app .body > :first-child { display: none; }
+[data-demo=shared] :is([data-testid=tab-settings], [data-testid=persist]) { display: none; }

@@ -19,7 +19,7 @@ compatible with. It is versioned (§3.1) so it can change.
 The same messages on two transports (*decided*, 2026-10-23); only the framing differs:
 
 - **WebSocket**, for the browser UI (also usable from scripts): `ws://localhost:<port>/control`
-  on the emulator's HTTP server, which also serves the UI and the assets (§3.4). Text frames,
+  (the page connects to `control` in the directory it was served from) on the emulator's HTTP server, which also serves the UI and the assets (§3.4). Text frames,
   one message per frame. The UI is served from the same origin, so there is no cross-origin
   access. A request with an `Origin` header other than the server's own (`http://localhost:<port>`
   or `http://127.0.0.1:<port>`) is refused with HTTP 403. A request without one, from a script,

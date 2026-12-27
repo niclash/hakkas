@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // What the browser keeps to resume a session without the password (06 §2, 02 §2.3.1): the
 // user, the resume id and the resume key, in localStorage (key "hakkas.session"). Each origin
-// is one engine, so there is one session to keep. Storage can be unavailable or hold anything,
+// is one engine, so there is one session to keep; where several are behind one server, each in a
+// directory of its own, the directory is part of the key. Storage can be unavailable or hold anything,
 // so every read is checked and every access may fail quietly.
 
+import {pageDirectory} from "@/address";
 import {fromBase64, toBase64} from "@/components/protocols/scram";
 
 export interface KeptSession {
@@ -12,7 +14,11 @@ export interface KeptSession {
     key: Uint8Array;
 }
 
-export const sessionKey = "hakkas.session";
+export function sessionKeyFor(page: string): string {
+    return page === "/" ? "hakkas.session" : "hakkas.session:" + page;
+}
+
+export const sessionKey = sessionKeyFor(pageDirectory());
 
 // The browser's localStorage; a parameter so tests pass their own.
 type SessionStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;

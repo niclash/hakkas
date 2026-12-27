@@ -11,10 +11,11 @@ export interface Opened {
     id: string;
 }
 
-export function addressFor(opened: Opened | undefined): string {
+// `page`: the page's directory, "/" on a controller.
+export function addressFor(opened: Opened | undefined, page: string = pageDirectory()): string {
     if (opened?.kind === "map")
-        return "/?map";
-    return opened === undefined ? "/" : "/?" + new URLSearchParams({[opened.kind]: opened.id}).toString();
+        return page + "?map";
+    return opened === undefined ? page : page + "?" + new URLSearchParams({[opened.kind]: opened.id}).toString();
 }
 
 // What the address's query names, if anything.
@@ -28,6 +29,11 @@ export function parseAddress(search: string): Opened | undefined {
     if (q.has("map"))
         return {kind: "map", id: ""};
     return undefined;
+}
+
+// The directory the page was served from, with its "/" at the end.
+export function pageDirectory(): string {
+    return typeof location === "undefined" ? "/" : location.pathname.replace(/[^/]*$/, "");
 }
 
 // The page's title: the product, and what is open.

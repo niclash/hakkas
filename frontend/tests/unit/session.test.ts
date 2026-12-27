@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
-import {forgetSession, keepSession, keptSession, reconnectDelay, sessionKey} from "@/session";
+import {forgetSession, keepSession, keptSession, reconnectDelay, sessionKey, sessionKeyFor} from "@/session";
 
 // 06 §2: what resumes a session, kept in the browser.
 
@@ -27,6 +27,11 @@ describe("kept session", () => {
         expect(Array.from(kept!.key)).toEqual(Array.from(key));
         forgetSession(s);
         expect(s.items.size).toBe(0);
+    });
+
+    it("one for each directory a page is served from", () => {
+        expect(sessionKey).toBe("hakkas.session");
+        expect(sessionKeyFor("/demo/i/1/")).not.toBe(sessionKeyFor("/demo/i/2/"));
     });
 
     it("ignores anything else stored, and storage that fails", () => {

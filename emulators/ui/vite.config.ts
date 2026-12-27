@@ -9,6 +9,7 @@ const emulator = process.env.EMULATOR_HTTP ?? 'http://localhost:8090';
 
 export default defineConfig({
   plugins: [vue()],
+  base: './',      // the page may be in a directory of its server
   build: {
     // Not assets/: the emulator serves its plugins' pictures there.
     assetsDir: 'ui',

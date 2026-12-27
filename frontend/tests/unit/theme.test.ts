@@ -32,7 +32,7 @@ describe("theme", () => {
     });
 
     it("loads a theme from /themes/", () => {
-        expect(themeUrl("dark")).toBe("/themes/dark.css");
+        expect(themeUrl("dark")).toBe("themes/dark.css");
     });
 });
 

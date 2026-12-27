@@ -35,7 +35,7 @@ describe("a picture's source", () => {
     });
 
     it("is the device's copy when the url gives no image, or there is none", async () => {
-        const copy = "/environment/pictures/colibri_aiv.webp";
+        const copy = "environment/pictures/colibri_aiv.webp";
         expect(await loadPicture({url, copy: "colibri_aiv.webp"}, deps({images: [copy]})))
             .toEqual({src: copy, width: 200, height: 100, copy: true});
         expect(await loadPicture({copy: "colibri_aiv.webp"}, deps({images: [copy]}))).toMatchObject({copy: true});
@@ -47,7 +47,7 @@ describe("a picture's source", () => {
         expect(await loadPicture({url: "http://vendor.example/a.png"}, deps({images: ["http://vendor.example/a.png"]}, log)))
             .toBeUndefined();
         expect(log).toEqual([]);
-        expect(await loadPicture({copy: "../secret"}, deps({images: ["/environment/pictures/..%2Fsecret"]})))
+        expect(await loadPicture({copy: "../secret"}, deps({images: ["environment/pictures/..%2Fsecret"]})))
             .toBeUndefined();
     });
 });

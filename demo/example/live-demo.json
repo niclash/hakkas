@@ -1,0 +1,72 @@
+{
+  "carrier": "colibri_8",
+  "cycleMs": 20,
+  "queueSize": 10,
+  "modules": [
+    {
+      "slot": 1,
+      "type": "colibri_pt1000",
+      "serial": "DEMO-0001"
+    },
+    {
+      "slot": 2,
+      "type": "colibri_aiv",
+      "serial": "DEMO-0002"
+    },
+    {
+      "slot": 3,
+      "type": "colibri_dio1",
+      "serial": "DEMO-0003"
+    },
+    {
+      "slot": 4,
+      "type": "colibri_aqv",
+      "serial": "DEMO-0004"
+    },
+    {
+      "slot": 5,
+      "type": "colibri_relay",
+      "serial": "DEMO-0005"
+    },
+    {
+      "slot": 6,
+      "type": "colibri_fet",
+      "serial": "DEMO-0006"
+    },
+    {
+      "slot": 7,
+      "type": "colibri_aic",
+      "serial": "DEMO-0007"
+    }
+  ],
+  "inputs": {
+    "io1.ai.1": {
+      "source": {
+        "sine": {
+          "offset": 20,
+          "amplitude": 1.5,
+          "period": 120
+        }
+      },
+      "noise": 0.02
+    },
+    "io2.ai.1": {
+      "source": 1.5,
+      "noise": 0.01
+    },
+    "io2.ai.2": {
+      "source": 5,
+      "noise": 0
+    },
+    "io7.ai.1": {
+      "source": {
+        "sine": {
+          "offset": 12.2,
+          "amplitude": 7.4,
+          "period": 90
+        }
+      },
+      "noise": 0.01
+    }
+  }
+}
