@@ -32,7 +32,8 @@ for _ in $(seq 60); do
 	[ -f "$conf/running.json" ] && break
 	sleep 1
 done
-cat "$conf/running.json" "$conf/hakkas.json"
+cat "$conf/running.json"
+grep -v secret "$conf/hakkas.json"
 curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="app"'
 curl -fsS http://127.0.0.1:8090/ >/dev/null
 ls "$data/graphs"

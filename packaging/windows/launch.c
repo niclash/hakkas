@@ -46,6 +46,8 @@ int main(void)
 	BOOL alone = GetConsoleProcessList(ids, 2) == 1;
 	if (alone)
 		SetConsoleTitleW(L"Hakkas Desktop");
+	/* Ctrl+C works even if what started this program ignores it: that is inherited. */
+	SetConsoleCtrlHandler(NULL, FALSE);
 	SetConsoleCtrlHandler(on_console, TRUE);
 	if (!CreateProcessW(NULL, command, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) {
 		fprintf(stderr, "cannot start Node.js (error %lu)\n", GetLastError());

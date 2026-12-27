@@ -30,7 +30,8 @@ Check 'a user' ((hakkas --confdir $conf user list) -eq 'admin admin')
 $desktop = Start-Process "$app\bin\hakkas-desktop.exe" '--info --no-browser' -PassThru
 $null = $desktop.Handle      # or its exit code is not kept
 Wait 'it runs' 60 { (Test-Path "$conf\running.json") -or $desktop.HasExited }
-Get-Content "$conf\running.json", "$conf\hakkas.json"
+Get-Content "$conf\running.json"
+Get-Content "$conf\hakkas.json" | Select-String -NotMatch secret
 Check 'the editor' ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8080/).Content -match '<div id="app"')
 Check 'the emulator' ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8090/).StatusCode -eq 200)
 Check 'the example' ((Get-ChildItem "$env:LOCALAPPDATA\hakkas-desktop\graphs").Count -eq 1)
@@ -42,11 +43,18 @@ Add-Type -Namespace W -Name C -MemberDefinition '
 [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint pid);
 [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);
 [DllImport("kernel32.dll")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint group);'
-[W.C]::FreeConsole(); [W.C]::AttachConsole(PID); [W.C]::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
-[W.C]::GenerateConsoleCtrlEvent(0, 0); Start-Sleep 1
-'@ -replace 'PID', $desktop.Id
+$r = @([W.C]::FreeConsole())
+$r += [W.C]::AttachConsole(PID)
+$r += [W.C]::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
+$r += [W.C]::GenerateConsoleCtrlEvent(0, 0)
+Start-Sleep 1
+"sent: $r" | Set-Content build\ctrl-c.log
+'@ -creplace 'PID', $desktop.Id
 Set-Content build\ctrl-c.ps1 $send
 Start-Process powershell '-NoProfile -ExecutionPolicy Bypass -File build\ctrl-c.ps1' -Wait -WindowStyle Hidden
+Get-Content build\ctrl-c.log
+Start-Sleep 5
+Get-Process hakkas*, node, colibri-emulator -ErrorAction SilentlyContinue | Format-Table Id, ProcessName | Out-String
 Wait 'Ctrl+C stops all of it' 15 { $desktop.HasExited -and -not (Get-Process hakkas -ErrorAction SilentlyContinue) }
 Check 'cleanly' (($desktop.ExitCode -eq 0) -and -not (Test-Path "$conf\running.json"))
 
