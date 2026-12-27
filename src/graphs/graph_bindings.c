@@ -85,9 +85,9 @@ enum graph_status graph_bind(Graph *g, const EnvBindingSpec *spec, const Linkabl
 	enum graph_status st = graph_bind_check(g, spec);
 	if (st != GRAPH_OK)
 		return st;
-	Block *b;
-	uint32_t port;
-	(void)resolve(g, spec, &b, &port);
+	Block *b = NULL;
+	uint32_t port = 0;
+	(void)resolve(g, spec, &b, &port); /* graph_bind_check has: it succeeds */
 	Runtime *rt = g->rt;
 	if (spec->env == NULL)
 		return GRAPH_ERR_INVALID_ARGUMENT;

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hakkas Desktop
+Comment=Program a Colibri controller, with an emulated one to try it on
+Exec=hakkas-desktop
+Icon=hakkas-desktop
+Terminal=true
+Categories=Development;Engineering;
+Keywords=automation;PLC;Colibri;flow;

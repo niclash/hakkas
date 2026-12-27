@@ -17,6 +17,8 @@ tests/                unit tests and end-to-end protocol tests (CTest; e2e.h: th
                       engine in-process with real WebSocket clients)
 library/schedules/    the schedule standard library: composite type files (schedule/DaySchedule,
                       WeekSchedule, MonthSchedule, YearSchedule; 03 §6.2), not built in
+docs/building.md      every build: development, packages, the Colibri firmware
+packaging/            the installable desktop package (its README.md)
 docs/manual/          the User's Manual (VitePress; its README.md)
 examples/             the sister project's files, kept unmodified; its graph files load as
                       they are (05 §2.1), e.g. `hakkas describe topology examples/example.json`
@@ -43,6 +45,8 @@ the modules the core compiles) built with hakkas' own configuration header
 (`third_party/mbedtls-config/`); hakkas code uses it only through `src/system/crypto.h`.
 
 ## Building
+
+All the builds in one page, with the firmware and the installable packages: [`docs/building.md`](docs/building.md).
 
 Needs CMake ≥ 3.25, Ninja, and gcc and/or clang. ccache is used if present.
 

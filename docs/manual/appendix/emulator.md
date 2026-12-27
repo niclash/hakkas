@@ -7,7 +7,19 @@ file for it.
 
 ## D.1 Starting the two
 
-In the repository (it needs Node.js 24 for the emulator):
+**With the package** *Hakkas Desktop* (Section 16.1), start it from the menu, or with
+`hakkas-desktop`. It starts both, connects them and opens their pages in the browser. The first
+time, it asks for the user you will log in with, and runs the thermostat example. Ctrl+C, or
+closing its window, stops both. To run another example, choose its environment by name, and
+upload its process:
+
+```sh
+hakkas-desktop heating        # or ahu, or an environment of your own
+```
+
+The examples' files are in `/usr/lib/hakkas-desktop/examples/`.
+
+**From the source**, in the repository (it needs Node.js 24 for the emulator):
 
 1. **Build** hakkas and its editor (`./build-debug.sh` in the root), and the emulator with its own
    page (`./build-debug.sh` in `emulators/`).

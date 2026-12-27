@@ -1235,6 +1235,19 @@ What the IEC 61131-3 library has and hakkas lacked, most needed first.
   engine or by *Upload…*. The sister project's `"process"` references still are
   (`examples/example.json`).
 
+## Phase 15 — The desktop as a package (requested 2026-12-27)
+
+One package with hakkas, its editor, the Colibri emulator and Node.js, and a launcher that starts
+and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 §1.2).
+
+- [x] **97. Debian and RPM packages** (done 2026-12-27): `packaging/linux/build.sh`. Tried unpacked,
+  also on Ubuntu 22.04's libraries. Open: installing it on each system, arm64, Hakkas' licence, signing.
+- [ ] **98. macOS**: the POSIX port without `eventfd`, `accept4` and the other Linux-only calls;
+  an installer, built on GitHub's hosted machines, signed and notarized (needs an Apple account).
+- [ ] **99. Windows**: a port of the PAL (sockets, files, console, signals), another transport for
+  the environment link than a Unix socket (04 §0.1: ask first), an installer, and its signing.
+- [x] **100. One page for every build** (done 2026-12-27): `docs/building.md`.
+
 ## Section X — Examples (requested 2026-10-27, being designed)
 
 Worked examples in `examples/`, each a set of process files (06 §4.16) with its bindings for the

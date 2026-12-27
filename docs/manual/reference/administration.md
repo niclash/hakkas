@@ -7,6 +7,15 @@ flash.
 
 ## 16.1 Installing
 
+**On your desktop**, install the package *Hakkas Desktop*, which has the Colibri emulator too:
+
+```sh
+sudo apt install ./hakkas-desktop_*.deb        # Debian, Ubuntu
+sudo dnf install ./hakkas-desktop-*.rpm        # Fedora, RHEL
+```
+
+Appendix D shows how to start it. The rest of this section is for a computer that controls something.
+
 Hakkas is one program, `hakkas`, and its editor, a set of web files. Build both from the
 source (the repository's `README.md` has the details):
 

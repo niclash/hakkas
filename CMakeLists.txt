@@ -122,6 +122,12 @@ if(HAKKAS_BUILD_POSIX_RUNTIME)
       endif()")
     install(DIRECTORY ${PROJECT_SOURCE_DIR}/frontend/dist/ DESTINATION ${CMAKE_INSTALL_DATADIR}/hakkas/web)
   endif()
+
+  # The desktop package: with the emulator and a launcher (packaging/README.md).
+  option(HAKKAS_DESKTOP "Make the Hakkas Desktop package (packaging/linux/build.sh)" OFF)
+  if(HAKKAS_DESKTOP)
+    include(cmake/HakkasDesktop.cmake)
+  endif()
 endif()
 
 if(HAKKAS_BUILD_TESTS)
