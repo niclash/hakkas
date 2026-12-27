@@ -18,7 +18,8 @@ hakkas-desktop heating        # or ahu, or an environment of your own
 ```
 
 The examples' files are in `/usr/lib/hakkas-desktop/examples/`, on a Mac in
-`/Applications/Hakkas Desktop.app/Contents/Resources/lib/hakkas-desktop/examples/`. Section 16.7 has the options, and
+`/Applications/Hakkas Desktop.app/Contents/Resources/lib/hakkas-desktop/examples/`, on Windows in
+`%LOCALAPPDATA%\Programs\Hakkas Desktop\lib\hakkas-desktop\examples`. Section 16.7 has the options, and
 where your own files are.
 
 **From the source**, in the repository (it needs Node.js 24 for the emulator):

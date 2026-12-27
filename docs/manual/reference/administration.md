@@ -19,6 +19,9 @@ On a **Mac** (macOS 13.5 or later), open the `.pkg` for its processor, `arm64` f
 Settings* → *Privacy & Security* and choose *Open Anyway*. *Hakkas Desktop* is then among the
 applications. It runs in a Terminal window; close that to stop it.
 
+On **Windows** (10 or later), run the `.exe`. It isn't signed yet either, so Windows warns: choose *More
+info* and *Run anyway*. *Hakkas Desktop* is then in the Start menu, and runs in a window of its own.
+
 Appendix D shows how to start it, and Section 16.7 what its commands do and where its files are. The rest of this section is for a computer that controls something.
 
 Hakkas is one program, `hakkas`, and its editor, a set of web files. Build both from the
@@ -67,7 +70,7 @@ defaults. Sections are nested objects: `{"log": {"level": "info"}}`.
 | `max_connections` | `4` | how many browser connections at once |
 | `change_threshold` | `0.05` | how much a number must change to travel on (Section 2.2) |
 | `time_zone` | `"UTC0"` | local time for the calendar blocks, as a POSIX TZ string, e.g. Sweden: `"CET-1CEST,M3.5.0,M10.5.0/3"` |
-| `environment.socket` | none | the Unix socket of the environment program, such as the Colibri emulator (Appendix D) |
+| `environment.socket` | none | the Unix socket (on Windows, the pipe) of the environment program, such as the Colibri emulator (Appendix D) |
 | `environment.pictures` | none | a directory of the device pictures' copies |
 | `retain.max_write_interval_s` | `30` | the shortest time between two writes of the same retained value |
 | `log.level` | `"warn"` | `fine`, `info`, `warn` or `error` (16.5) |
@@ -200,7 +203,11 @@ The package *Hakkas Desktop* installs three commands. Each prints its options wi
 | Time zone | UTC, unless set | the computer's, as it was at the first start |
 | I/O | what `environment.socket` names, if set | the emulator |
 
-The emulated controllers are in `~/.local/share/colibri-emulator`. Removing or upgrading the package
+On Windows, `hakkas-desktop` keeps its configuration in `%APPDATA%\hakkas-desktop` and the processes in
+`%LOCALAPPDATA%\hakkas-desktop`.
+
+The emulated controllers are in `~/.local/share/colibri-emulator`, on Windows in
+`%LOCALAPPDATA%\colibri-emulator`. Removing or upgrading the package
 leaves all of these directories as they are.
 
 **`hakkas-desktop [options] [<environment>]`** starts with the named environment, else with the last

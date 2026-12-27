@@ -9,21 +9,22 @@ Colibri emulator and the Node.js the emulator runs on. *Hakkas Desktop* in the m
 | Debian, Ubuntu (`.deb`) and Fedora, RHEL (`.rpm`), x86_64 | `packaging/linux/build.sh` |
 | the same on arm64 | the same script, on an arm64 computer (not tried yet) |
 | macOS 13.5 or later (`.pkg`), Apple silicon and Intel | `packaging/macos/build.sh`; GitHub builds and tries both |
-| Windows | to do (`docs/plan.md`, task 99) |
+| Windows 10 (1903) or later (`.exe`), x86_64 | `packaging/windows/build.sh`; GitHub builds and tries it |
 
 ## Building
 
 ```sh
-packaging/linux/build.sh           # into build/packages/; on a Mac, packaging/macos/build.sh
+packaging/linux/build.sh           # into build/packages/; on the others, macos/ and windows/build.sh
 ```
 
 It needs what the development builds need (`docs/building.md`), and on Linux `dpkg-dev`, `rpm` and
-`curl`, on a Mac the Xcode command line tools. It makes the packages for the computer's own
-architecture. `parts.sh` is what both scripts share.
+`curl`, on a Mac the Xcode command line tools, on
+Windows Git Bash, Inno Setup 6 and MinGW-w64 (UCRT). It makes the packages for the computer's own
+architecture. `parts.sh` is what the scripts share.
 
-**Without a Mac**: every push that changes the code makes GitHub build, test, install and try the
-installer on an Apple silicon and an Intel Mac (`.github/workflows/macos.yml`). The installers are
-under *Actions* → *macOS* → the run → *Artifacts*, for anyone logged in to GitHub, for 90 days.
+**Without a Mac or Windows**: every push that changes the code makes GitHub build, test, install and
+try the installers on an Apple silicon Mac, an Intel Mac and Windows (`.github/workflows/`). They
+are under *Actions* → *macOS* or *Windows* → the run → *Artifacts*, for anyone logged in to GitHub, for 90 days.
 
 - **Node.js** is the official build, fetched once from nodejs.org into `build/downloads/` and
   checked against `node.sha256`. To update it, put the new release's lines there.
@@ -34,7 +35,7 @@ under *Actions* → *macOS* → the run → *Artifacts*, for anyone logged in to
 - **Licences**: `THIRD-PARTY-NOTICES.txt` is made from what is in the package
   (`desktop/notices.mjs`). Hakkas' own is GPL-2.0-only: whoever gets a package must be able to get
   its source too.
-- The packages are not signed yet (`docs/plan.md`, tasks 106 and 107).
+- The packages are not signed yet (`docs/plan.md`, tasks 106 to 108).
 
 ## Installing
 
@@ -52,6 +53,10 @@ sudo rm -r "/Applications/Hakkas Desktop.app" /usr/local/bin/{hakkas,hakkas-desk
 sudo pkgutil --forget com.currentmakers.hakkas-desktop
 ```
 
+**Windows**: run the `.exe`. It is not signed, so Windows warns first: *More info* → *Run anyway*. It
+installs for the user, without administrator's rights, unless told otherwise. Remove it under
+*Settings* → *Apps*. The user's files stay, in all cases.
+
 ## What is where
 
 | Path | What |
@@ -60,9 +65,11 @@ sudo pkgutil --forget com.currentmakers.hakkas-desktop
 | `/usr/share/hakkas/web` | the editor |
 | `/usr/lib/hakkas-desktop/` | the launcher (`desktop/hakkas-desktop.mjs`), Node.js, the emulator, the examples |
 | macOS: `/Applications/Hakkas Desktop.app` | all of the above, in `Contents/Resources/{bin,share,lib}`; the commands are links in `/usr/local/bin` |
+| Windows: `%LOCALAPPDATA%\Programs\Hakkas Desktop` | the same, in `bin`, `share` and `lib`; `bin` is added to the PATH |
 | `~/.config/hakkas-desktop/` | the user's `hakkas.json` and `users.json` |
 | `~/.local/share/hakkas-desktop/` | the user's processes |
 | `~/.local/share/colibri-emulator/` | the emulated controllers, shared with an emulator started by hand |
+| Windows: `%APPDATA%\hakkas-desktop`, `%LOCALAPPDATA%\hakkas-desktop`, `%LOCALAPPDATA%\colibri-emulator` | these three |
 
 The first start asks for a user, since no password comes with the package, and puts the thermostat
 example in place. Only this computer can reach it, unless `host` in `hakkas.json` is changed.
