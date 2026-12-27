@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Every system's tests and Hakkas Desktop package; when all pass, the packages go to the release
+# page "Alpha" (packaging/README.md).
+name: Packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'specifications/**', 'src/platform/zephyr/**', 'zephyr/**']
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: Linux
+    uses: ./.github/workflows/linux.yml
+  macos:
+    name: macOS
+    uses: ./.github/workflows/macos.yml
+  windows:
+    name: Windows
+    uses: ./.github/workflows/windows.yml
+  alpha:
+    name: Alpha release
+    needs: [linux, macos, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: alpha-release      # one at a time, each to its end
+    defaults:
+      run:
+        shell: bash .github/run-step.sh {0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {path: packages, merge-multiple: true}
+      - name: Release
+        run: .github/release-alpha.sh packages
+        env:
+          GH_TOKEN: ${{ github.token }}

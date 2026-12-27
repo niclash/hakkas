@@ -7,9 +7,14 @@ Colibri emulator and the Node.js the emulator runs on. *Hakkas Desktop* in the m
 | System | State |
 |---|---|
 | Debian, Ubuntu (`.deb`) and Fedora, RHEL (`.rpm`), x86_64 | `packaging/linux/build.sh` |
-| the same on arm64 | the same script, on an arm64 computer (not tried yet) |
-| macOS 13.5 or later (`.pkg`), Apple silicon and Intel | `packaging/macos/build.sh`; GitHub builds and tries both |
-| Windows 10 (1903) or later (`.exe`), x86_64 | `packaging/windows/build.sh`; GitHub builds and tries it |
+| the same on arm64 | the same script, on an arm64 computer |
+| macOS 13.5 or later (`.pkg`), Apple silicon and Intel | `packaging/macos/build.sh` |
+| Windows 10 (1903) or later (`.exe`), x86_64 | `packaging/windows/build.sh` |
+
+**The newest of each** is on the page [Alpha](https://github.com/niclash/hakkas/releases/tag/alpha) of the
+repository, for anyone. Every push to `main` that changes the code makes GitHub build, test, install
+and try them all (`.github/workflows/packages.yml`); when all of them pass, they replace the ones on
+that page (`.github/release-alpha.sh`), and its tag `alpha` moves to their commit.
 
 ## Building
 
@@ -22,9 +27,8 @@ It needs what the development builds need (`docs/building.md`), and on Linux `dp
 Windows Git Bash, Inno Setup 6 and MinGW-w64 (UCRT). It makes the packages for the computer's own
 architecture. `parts.sh` is what the scripts share.
 
-**Without a Mac or Windows**: every push that changes the code makes GitHub build, test, install and
-try the installers on an Apple silicon Mac, an Intel Mac and Windows (`.github/workflows/`). They
-are under *Actions* → *macOS* or *Windows* → the run → *Artifacts*, for anyone logged in to GitHub, for 90 days.
+A run's own packages, also when another system failed, are under *Actions* → *Packages* → the run →
+*Artifacts*, for anyone logged in to GitHub, for 90 days.
 
 - **Node.js** is the official build, fetched once from nodejs.org into `build/downloads/` and
   checked against `node.sha256`. To update it, put the new release's lines there.

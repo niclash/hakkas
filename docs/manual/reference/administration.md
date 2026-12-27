@@ -7,7 +7,8 @@ flash.
 
 ## 16.1 Installing
 
-**On your desktop**, install the package *Hakkas Desktop*, which has the Colibri emulator too:
+**On your desktop**, install the package *Hakkas Desktop*, which has the Colibri emulator too. The
+newest is at [github.com/niclash/hakkas](https://github.com/niclash/hakkas/releases/tag/alpha), for each system:
 
 ```sh
 sudo apt install ./hakkas-desktop_*.deb        # Debian, Ubuntu

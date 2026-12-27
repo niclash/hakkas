@@ -1256,6 +1256,9 @@ and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 ย
   the top of every source file. The Apache-2.0 parts it is used with (Zephyr,
   mbedTLS) are no obstacle, the user's decision. elkjs (EPL-2.0) is replaced by our own layout
   (`arrange.ts`, 06 ยง4.4), which also leaves room for fixed values and cuts the editor to a quarter.
+- [x] **109. The Alpha page** (requested and done 2026-12-27): GitHub puts the packages of the last
+  commit where every system passed on one release page, `releases/tag/alpha`
+  (`.github/workflows/packages.yml`); Linux is built and tried there too, on x86_64 and arm64.
 - [ ] **106. Signing the Linux packages** (deferred by the user 2026-12-27). Suggested: a GPG key for
   CurrentMakers packages, its main key offline and a signing subkey in use; first the RPM and a file
   of checksums, then our own apt and dnf repositories, whose signature is what apt checks.
