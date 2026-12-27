@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Authorization (02 §2): the SCRAM-SHA-256 login of 02 §2.3, sessions and
  * their secrets (02 §2.5), roles and capabilities (02 §2.4), login rate

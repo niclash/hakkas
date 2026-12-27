@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The configuration (05 §1.1): defaults, parsing, overrides. See
  * system/config.h. Reading and writing the file is system/config_file.c.

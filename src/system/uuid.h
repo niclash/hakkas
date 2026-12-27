@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Random (version 4) UUIDs in text form: graph ids created without one
  * (02 §3.2 new_graph) and the engine id when none is configured (05 §1.1

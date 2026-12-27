@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The process map's model (06 §4.17, plan task 79): every process's ports and every link
 // between processes, fed only by the engine's messages (02 §1.1). Kept free of Vue and Rete so
 // that it can be unit tested. Applying a message is idempotent: a link or port that is already

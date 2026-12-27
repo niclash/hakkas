@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX external environment link (platform/posix/env_link.h, 04 §0.1;
  * plan task 22) against a fake environment program inside the test: a

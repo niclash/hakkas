@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * End-to-end multi-client and robustness tests (plan task 20, 05 §5, 02
  * §1.1, §0, §4), over real WebSocket connections to the whole engine started

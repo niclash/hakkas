@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The calendar primitives (03 §6.2): timing/MinuteRange, timing/DayOfWeek,
  * timing/DayOfMonth, timing/MonthOfYear, timing/DayOfYear and

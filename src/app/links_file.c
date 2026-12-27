@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The saved links between processes (05 §2.3). See app/links_file.h.
  */

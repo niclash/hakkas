@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Retained values (05 §2.4). See graphs/retain.h.
  */

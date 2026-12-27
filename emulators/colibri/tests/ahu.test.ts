@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // hakkas' Air Handling Unit example (hakkas plan X1, examples/ahu/) with the real hakkas against
 // the emulated Colibri 8 of examples/ahu/ahu.json: the seasons' regulators, a stopped unit,
 // frost protection and Extended operation. The example's calendar settings are adapted to the

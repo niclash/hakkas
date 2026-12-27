@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Chapter 13, the air handling unit (examples/ahu): the whole process, running on its emulated
 // Colibri 8 with every connection watched, in a large window; then each part the chapter
 // describes, cut out as a process of its own (its blocks, their values and the connections

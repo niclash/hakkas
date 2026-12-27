@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Work queue tests (01 §3.2). Written against HAKKAS_QUEUE_CAPACITY, so the
  * same file also runs as test_work_queue_small, built with a tiny capacity.

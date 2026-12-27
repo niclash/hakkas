@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * HTTP/1.1 request heads (RFC 9112): an incremental parser shared by the web
  * server (engine/web_server.h, 05 §3) and the WebSocket upgrade (02 §0, plan

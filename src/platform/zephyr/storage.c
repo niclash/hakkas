@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-2.0-only
  * Copyright CurrentMakers
  *
  * Zephyr PAL storage (01 §0.1, 05 §2.3) over Zephyr's file system API (on

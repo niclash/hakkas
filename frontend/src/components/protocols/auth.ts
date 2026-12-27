@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {Connection} from "@/components/protocols/websocket";
 import {Challenge, clientNonce, computeProof, computeResumeProof} from "@/components/protocols/scram";
 import {KeptSession} from "@/session";

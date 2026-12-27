@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The calendar primitives' setting strings (03 §6.2): selector strings
  * ("1-5", "6,7", "1-3,5") and time-of-day ranges ("12:30-15:45"). The block

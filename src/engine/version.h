@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #ifndef HAKKAS_ENGINE_VERSION_H
 #define HAKKAS_ENGINE_VERSION_H
 

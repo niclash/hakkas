@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Engine startup and shutdown (05 §1.4). See engine/engine.h.
  */

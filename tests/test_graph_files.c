@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Graph files (app/graph_files.h, app/file_names.h; 05 §2, 02 §3.2–§3.4):
  * file names, the canonical format and its round trip, every initial type,

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The configuration (05 §1.1): every key of hakkas.json with its default,
  * parsing the file, command-line overrides, the generated engine_id and

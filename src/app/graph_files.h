@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Graph files (05 §2): saving a graph to its canonical JSON file, loading
  * graph files into the Graphs registry, persist (02 §3.3 network:persist)

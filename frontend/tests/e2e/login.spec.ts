@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {PROGRAMMER, expect, type Page, test, VIEWER} from "./fixtures";
 import {loggedIn, login, processItem} from "./ui";
 

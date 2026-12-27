@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The engine-wide runtime context (01 §2.2, §3.2): everything the generic
  * block runtime needs beyond a single graph.

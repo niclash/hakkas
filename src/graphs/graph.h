@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The graph model and the one generic block runtime (01 §2.2–§3.3, 03 §2).
  *

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Engine startup and shutdown (05 §1.4, 01 §5): the startup sequence wired
  * end to end, written once against the PAL and the core modules, for every

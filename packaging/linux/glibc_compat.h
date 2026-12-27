@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Included first in every file of a Linux package build (cmake/HakkasDesktop.cmake): takes the
  * versions of two C library functions that glibc before 2.38 has too, so that a package made on

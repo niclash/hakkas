@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Graph files (05 §2): save, load, persist, delete. See app/graph_files.h.
  */

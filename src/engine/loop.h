@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The engine loop (01 §3.2, §3.2.1): the one loop of the engine thread,
  * written once against the PAL (platform/pal.h). It owns the listening

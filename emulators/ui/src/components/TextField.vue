@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <input type="text" :value="text" spellcheck="false" autocomplete="off" @focus="focused = true" @blur="blur"
          @input="text = ($event.target as HTMLInputElement).value" @change="change" @keydown.esc="revert">

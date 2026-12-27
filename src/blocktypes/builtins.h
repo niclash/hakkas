@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Internal to blocktypes/: the built-in type families (03 §3), each a static
  * const array of definitions in the order of the 03 §3 table, registered by

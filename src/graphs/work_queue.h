@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The work queue (01 §3.2): the engine's single global FIFO of typed entries,
  * a fixed-capacity ring buffer. Every crossing from one block to another, every

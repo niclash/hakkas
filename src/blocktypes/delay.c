@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * timing/Delay (03 §3.4) and timing/Pulse (03 §3.15), registered after
  * timing/Seconds (blocktypes/timing.c): TIMER_SCHEDULED types woken when their

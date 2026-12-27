@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // hakkas' heating circuit example (hakkas plan X3, examples/heating-circuit/, the User's Manual's
 // Chapter 12) with the real hakkas against the emulated Colibri 8 of
 // examples/heating-circuit/heating.json: the shunt valve after the start delay, the night

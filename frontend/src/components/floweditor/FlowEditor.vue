@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <script lang="ts" setup>
 import SidePane from "@/components/SidePane.vue";
 import Processes from "@/components/Processes.vue";

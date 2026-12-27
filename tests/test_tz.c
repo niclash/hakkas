@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * POSIX TZ strings and local time (system/tz.h; 01 §3.4, 05 §1.1): parsing,
  * the calendar arithmetic, UTC to local time compared with glibc's

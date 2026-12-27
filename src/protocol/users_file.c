@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The users file through the PAL (02 §2.2, 05 §2.3). See protocol/users.h.
  */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The editor's selection of blocks and the moves of a dragged selection (06 §4): local view
 // state, not engine state. Kept free of Rete so that it can be unit tested; selection/editor.ts
 // wires it to the editor.

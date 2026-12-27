@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Chapter 12, the heating circuit (examples/heating-circuit): uploaded with Upload…, its
 // composite type looked into, and running on its emulated Colibri 8 with every connection watched.
 import {fileURLToPath} from "node:url";

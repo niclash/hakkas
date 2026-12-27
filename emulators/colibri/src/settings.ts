@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The settings form (control protocol §3.3, spec §8.3): the running environment's configuration
 // as fields and values, and `configure` (§4.2) applied to it.
 import type {Catalog} from './catalog.js';

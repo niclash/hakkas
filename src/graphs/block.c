@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The generic block runtime (01 §2.3, 03 §2): update, the compute step,
  * output_set with the change threshold (01 §3.3), start and stop, and the

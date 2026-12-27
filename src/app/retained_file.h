@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The map of retained values (05 §2.4, graphs/retain.h): which block each
  * ring of the store belongs to, <datadir>/retained.json.

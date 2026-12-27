@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The JSON forms of the graph model (graphs/graph_json.h; 05 §2.1, 02 §3.4):
  * exact number printing, node metadata from and to JSON with opaque keys, the

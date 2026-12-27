@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The process/ types of 03 §3.2-§3.9 and §7.1 (blocktypes/process_more.c),
  * process/Latch (03 §3.14), timing/Delay (03 §3.4) and timing/Pulse (03 §3.15):

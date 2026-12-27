@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A pane beside the canvas with its edge at the page's side (06 §4.19). Hidden, its contents
        stay, so that a dialog or the device window opened from it does too. -->

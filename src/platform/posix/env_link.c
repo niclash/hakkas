@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX external environment link (04 §0.1). See
  * platform/posix/env_link.h.

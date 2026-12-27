@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-2.0-only
  * Copyright CurrentMakers
  *
  * The Zephyr console log sink: every log line through printk. The host

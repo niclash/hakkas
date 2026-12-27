@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The noise's random generator (spec §3.1, `--seed`): a small seeded generator, so a run with the
 // same seed gives the same noise.
 

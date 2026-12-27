@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The process map's Rete nodes (06 §4.17): one per process, its inports as inputs and its
 // outports as outputs, and one per channel of the environment, a sensor as an output and an
 // actuator as an input; all on one socket (a line joins any of the first to any of the second).

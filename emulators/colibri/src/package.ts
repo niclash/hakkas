@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The package's own files, found relative to this module, so the same paths hold in `src/` (tests)
 // and in `dist/` (the built emulator).
 import {readFileSync} from 'node:fs';

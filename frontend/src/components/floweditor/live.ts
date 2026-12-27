@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Live values (06 §4.7): the open process's watched inputs, sent to the engine as network:edges,
 // and the values its network:data brings. The views (connection labels, the inspector) read
 // `live`; the graph event handlers keep the watches in step with the process.

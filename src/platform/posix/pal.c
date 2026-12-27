@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * POSIX PAL: initialization, the monotonic clock, the wall clock and the
  * random source (01 §0, §3.4; 02 §2.5 item 1). Storage is in storage.c.

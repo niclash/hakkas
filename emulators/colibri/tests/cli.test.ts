@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from 'vitest';
 import {DEFAULT_HTTP_PORT, parseCommandLine, type Command, type Host, type Options} from '../src/cli.js';
 

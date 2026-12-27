@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #include "engine/web_server.h"
 
 #include <inttypes.h>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {BlockSelection, MoveThrottle, Position, SelectionDrag} from "@/components/floweditor/selection/blocks";
 

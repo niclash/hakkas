@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Reading a password (02 §2.2, 05 §1.2). See platform/posix/password.h.
  */

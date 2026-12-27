@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Internal to graphs/: what the runtime (runtime.c), the structural
  * operations (graph.c, graph_ports.c) and the generic block runtime (block.c)

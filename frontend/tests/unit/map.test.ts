@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {isSensor} from "@/components/bindings";
 import type {Binding, EnvDescription} from "@/components/protocols/environment";

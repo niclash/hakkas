@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- What to download (06 §4.16): the processes, their bindings, the environment for the emulator. -->
   <Popup :onOk="download" :onCancel="() => emit('close')" okLabel="Download" :okDisabled="files === 0 || busy">

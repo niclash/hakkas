@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The WebSocket layer: the pure pieces of protocol/websocket.h, and the
  * server (engine/ws_server.h, 02 §0) over the engine loop and the POSIX PAL

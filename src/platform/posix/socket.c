@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * POSIX PAL sockets (01 §0.2): plain BSD sockets, every one non-blocking and
  * close-on-exec. pal_poll is in wakeup.c, next to the wakeup it also waits on.

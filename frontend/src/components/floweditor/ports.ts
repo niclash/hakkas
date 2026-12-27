@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Process ports drawn as markers (06 §4.8): a PortNode per inport and outport, connected to its
 // block port and placed at the process's edge; a marker shows its port's environment bindings
 // (06 §4.14, from the environment's store). Called from the event handlers, so every change here

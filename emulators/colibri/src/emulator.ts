@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The emulator's run: from startup to a stop request.
 import {loadCatalog, publishCopies} from './catalog.js';
 import type {Options} from './cli.js';

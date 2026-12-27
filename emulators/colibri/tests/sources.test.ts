@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from 'vitest';
 import {Checker, type Json} from '../src/check.js';
 import {acceptedSources, readSource, type RowType, type Source} from '../src/sources.js';

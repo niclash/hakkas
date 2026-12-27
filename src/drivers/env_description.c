@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The environment's description (04 §1). See drivers/env_description.h.
  */

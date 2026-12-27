@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #include "blocktypes/block_types.h"
 
 #include <string.h>

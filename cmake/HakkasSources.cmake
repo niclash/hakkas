@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Source lists. Module layout: 01 §6.
 #
 # HAKKAS_CORE_SOURCES is the portable core: no RTOS or POSIX headers (enforced

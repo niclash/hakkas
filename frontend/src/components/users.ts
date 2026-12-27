@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The users of the engine, as an admin sees them (06 §4.20), and changing the own password.
 
 import {ref} from "vue";

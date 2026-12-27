@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <script setup lang="ts">
 
 // A modal dialog. `cancelLabel: null` shows only the OK button.

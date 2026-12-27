@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {Protocols} from "@/components/protocols/protocols";
 
 export interface Packet {

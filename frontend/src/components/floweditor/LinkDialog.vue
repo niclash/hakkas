@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- Linking a process port to another process's (06 §4.18): an inport to an outport feeding it, an
        outport to an inport. From a block port that no process port exposes, it first makes one,

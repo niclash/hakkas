@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * process/Linear (03 §3): out = k*in+m, stateless and event-driven like the
  * math/... types (see blocktypes/math.c for the conventions).

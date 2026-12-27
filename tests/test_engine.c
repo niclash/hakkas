@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Engine startup and shutdown (engine/engine.h, 05 §1.4) over the POSIX PAL,
  * in-process through the C API (hakkas_create, hakkas.h), in a fresh

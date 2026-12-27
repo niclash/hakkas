@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Where process ports are drawn (06 §4.8): inputs left of everything in the process, outputs
 // right of it, each level with its block port, moved down where two would overlap. Kept free of
 // Rete so that it can be unit tested.

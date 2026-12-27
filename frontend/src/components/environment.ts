@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The engine's environment, as its messages show it (02 §3.7, 06 §4.14): the description, and
 // every process's bindings. Changed only by the engine's events (02 §1.1).
 

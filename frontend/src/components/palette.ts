@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The block palette (06 §4.5): searching it, and what a type's tooltip says. Kept free of Vue
 // so that it can be unit tested.
 

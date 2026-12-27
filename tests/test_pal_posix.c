@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Tests for the POSIX PAL (01 §0.1): clocks, random source, storage. Storage
  * tests run in a fresh temporary directory that is removed afterwards.

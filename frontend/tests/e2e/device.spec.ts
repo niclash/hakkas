@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {expect, test} from "./fixtures";
 import {loggedIn} from "./ui";
 

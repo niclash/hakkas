@@ -1,11 +1,10 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {NodeEditor} from 'rete';
 
 import {Area2D, AreaExtensions, AreaPlugin} from 'rete-area-plugin';
 import {ConnectionPlugin, Presets as ConnectionPresets, SocketData} from 'rete-connection-plugin';
 
 import {Presets as VuePresets, VueArea2D, VuePlugin} from 'rete-vue-plugin';
-
-import type {AutoArrangePlugin} from 'rete-auto-arrange-plugin';
 
 import {MinimapExtra, MinimapPlugin} from 'rete-minimap-plugin';
 import {RerouteExtensions, RerouteExtra, ReroutePlugin,} from 'rete-connection-reroute-plugin';
@@ -15,6 +14,9 @@ import ValueNodeView from "@/components/floweditor/ValueNodeView.vue";
 import ConnectionView from "@/components/floweditor/ConnectionView.vue";
 import SocketView from "@/components/floweditor/SocketView.vue";
 import {Position} from "rete-area-plugin/_types/types";
+import {arrangeBlocks} from "@/components/floweditor/arrange";
+import {VALUE_GAP} from "@/components/floweditor/value-position";
+import {socketOffset} from "@/components/floweditor/values";
 import {setupBlockSelection} from "@/components/floweditor/selection/editor";
 
 type AreaExtra =
@@ -33,9 +35,9 @@ export class FlowEditor extends NodeEditor<Schemes> {
     onDrop: ((initial: SocketData, socket: SocketData | null, created: boolean) => void) | undefined;
     // The menu key (or Shift+F10) was pressed (06 §4.4).
     onMenuKey: (() => void) | undefined;
-    // Where "Arrange blocks" would put each block, by the editor's node id (06 §4.4): computed
-    // by the auto-arrange plugin, applied by the engine.
-    arrangement: (() => Promise<Map<string, Position>>) | undefined;
+    // Where "Arrange blocks" would put each block, by the editor's node id (06 §4.4,
+    // arrange.ts); applied by the engine.
+    arrangement: (() => Map<string, Position>) | undefined;
 
     constructor(area: AreaPlugin<Schemes, AreaExtra>) {
         super();
@@ -73,29 +75,25 @@ export async function createEditor(container: HTMLElement) {
 
     editor.use(area);
 
-    // The auto-arrange plugin and its layout engine (elkjs, most of the editor's code by size)
-    // are loaded the first time "Arrange blocks" is used (06 §5).
-    let arrange: AutoArrangePlugin<Schemes> | undefined;
-    const arranger = async () => {
-        if (arrange === undefined) {
-            const {AutoArrangePlugin, Presets} = await import('rete-auto-arrange-plugin');
-            arrange = new AutoArrangePlugin<Schemes>();
-            arrange.addPreset(Presets.classic.setup());
-            area.use(arrange);
-        }
-        return arrange;
-    };
-    // The arrangement is computed only: each block is moved by its changenode's event.
-    editor.arrangement = async () => {
-        const nodes = editor.getNodes().filter(n => n instanceof PrimitiveNode);
-        const connections = editor.getConnections().filter(c =>
-            editor.getNode(c.source) instanceof PrimitiveNode && editor.getNode(c.target) instanceof PrimitiveNode);
-        const keep = {setEditor() {}, setArea() {}, async apply() {}};
-        const {result} = await (await arranger()).layout({nodes, connections, applier: keep as never});
-        const positions = new Map<string, Position>();
-        for (const child of result.children ?? [])
-            positions.set(child.id, {x: child.x ?? 0, y: child.y ?? 0});
-        return positions;
+    // The arrangement is computed only: each block is moved by its changenode's event. Its top left
+    // corner stays where the process's is.
+    editor.arrangement = () => {
+        const blocks = editor.getNodes().filter(n => n instanceof PrimitiveNode);
+        const shown = new Map(blocks.map(n => [n.id, n]));
+        const views = blocks.flatMap(n => area.nodeViews.get(n.id)?.position ?? []);
+        const values = editor.getNodes().filter(isValueNode);
+        const at = arrangeBlocks(blocks.map(n => ({
+            id: n.id, width: n.width, height: n.height,
+            left: Math.max(0, ...values.filter(v => v.block === n.id).map(v => v.width + VALUE_GAP)),
+        })), editor.getConnections().flatMap(c => {
+            const from = shown.get(c.source), to = shown.get(c.target);
+            return from === undefined || to === undefined ? [] : [{from: from.id, to: to.id,
+                fromY: socketOffset(editor, from, String(c.sourceOutput), "output"),
+                toY: socketOffset(editor, to, String(c.targetInput), "input")}];
+        }));
+        const corner = (of: Position[]) => ({x: Math.min(...of.map(p => p.x)), y: Math.min(...of.map(p => p.y))});
+        const was = corner(views), is = corner([...at.values()]);
+        return new Map([...at].map(([id, p]) => [id, {x: p.x - is.x + was.x, y: p.y - is.y + was.y}]));
     };
     area.use(vueRender);
     area.use(connection);

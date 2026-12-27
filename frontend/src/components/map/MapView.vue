@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The process map (06 §4.17): the processes, the links between them, and the I/O they are
        bound to. -->

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The licences of what the package contains, on standard output: the vendored C libraries and the
 // npm packages of the editor, the emulator and its page (their lock files' non-development ones).
 //   node packaging/desktop/notices.mjs <repository>

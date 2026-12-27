@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <li class="hk-list-item hk-process" data-testid="process" :data-id="id" :class="{active, unsaved: graph.unsaved, stopped: !graph.running}"
       :title="graph.description" @click="!renaming && emit('open')">

@@ -234,8 +234,6 @@ blocks keep their names when those are free, or get the next free number (`heati
 running from left to right. Each block's new position goes to the controller like a move by
 hand, so one Ctrl+Z puts every block back.
 
-The layout takes a moment the first time: its code loads only when you use it.
-
 ## 5.10 Undo and redo
 
 | Keys | What |

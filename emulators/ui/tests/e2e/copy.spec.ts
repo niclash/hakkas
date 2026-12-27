@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {createHash, createHmac, pbkdf2Sync, randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';

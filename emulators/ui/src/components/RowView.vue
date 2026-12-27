@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <tr class="row" :class="row.kind" data-testid="row" :data-key="row.key" :data-kind="row.kind">
     <td :title="row.description">

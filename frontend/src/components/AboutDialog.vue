@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <Popup :onOk="() => emit('close')" :onCancel="() => emit('close')" :cancelLabel="null" okLabel="Close">
     <h4>About</h4>

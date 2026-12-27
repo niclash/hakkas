@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The slot scan cycle (spec §4) and the write queues (§4.1): one slot served per cycle time, on
 // deadlines so the cycle does not drift; the writes from hakkas queued per module and applied at
 // its turn; the counters of the control protocol's `stats` (§3.6).

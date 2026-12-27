@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The own password (06 §4.20), for every user. -->
   <Popup :onOk="send" :onCancel="() => emit('close')" :okLabel="busy ? 'Working…' : 'Change'" :okDisabled="busy">

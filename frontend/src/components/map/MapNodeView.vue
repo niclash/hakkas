@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A process on the map (06 §4.17): its name and running mark, its inports on the left and
        its outports on the right. -->

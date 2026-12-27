@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The bindings file (04 §4). See drivers/bindings_file.h.
  */

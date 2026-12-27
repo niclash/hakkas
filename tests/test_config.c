@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The configuration (system/config.h, 05 §1.1): defaults, a full and a
  * partial file, a missing file, malformed files, unknown keys, wrong types

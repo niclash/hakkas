@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // A Connection that never opens a socket: messages are fed in through its real dispatch
 // (onMessage), and what it sends is recorded.
 

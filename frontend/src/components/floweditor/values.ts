@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Fixed values drawn as value nodes (06 §4.3): each initial is a ValueNode connected to its
 // input, placed just left of the input and moved with its block. Called from the graph event
 // handlers, so every change here follows an engine event.

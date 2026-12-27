@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {existsSync} from 'node:fs';
 import {EMULATOR_MAIN, UI_DIST} from './paths';
 

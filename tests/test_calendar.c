@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The calendar primitives (03 §6.2, blocktypes/calendar.c): selector and
  * range strings, each primitive's matching and next boundary under a

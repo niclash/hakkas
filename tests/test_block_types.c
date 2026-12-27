@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Block type registry and built-in stateless types (03 §3); the descriptors of
  * process/PID (its behavior: tests/test_pid.c) and timing/Interval (its

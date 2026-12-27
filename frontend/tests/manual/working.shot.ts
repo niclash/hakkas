@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The side panes, and Part III, Working with hakkas (Chapters 5-10): the editor's menus and selection, a composite
 // type, the process list, the environment, the device window, the mapping and upload dialogs, and
 // a viewer's view. The thermostat (examples/thermostat) and the air handling unit (examples/ahu)

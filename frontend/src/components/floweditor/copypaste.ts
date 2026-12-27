@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Cut, copy, paste and duplicate in the editor (06 §4.10). Ctrl+X, Ctrl+C and Ctrl+V go through
 // the browser's cut, copy and paste events, so the clip reaches the system clipboard and comes from it
 // also on a plain-http page (navigator.clipboard needs a secure context); the page keeps the

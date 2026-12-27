@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // SCRAM-SHA-256 client side of the login handshake (specifications/02-wire-protocol.md §2.3).
 //
 // Pure JavaScript (@noble/hashes): crypto.subtle exists only in secure contexts (HTTPS or

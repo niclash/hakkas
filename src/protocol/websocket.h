@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * WebSocket (RFC 6455) pieces that need no sockets: the handshake's accept
  * key, the frame header codec, close codes, the UTF-8 validator of text

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * End-to-end test helpers (e2e.h): the engine in-process, real WebSocket
  * clients, the SCRAM client side, JSON comparison.

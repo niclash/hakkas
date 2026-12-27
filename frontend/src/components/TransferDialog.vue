@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- Uploading process files, a backup or type files (06 §4.16): what it would do, asked first;
        then its progress, the mapping dialog where a process's bindings do not fit, and the report. -->

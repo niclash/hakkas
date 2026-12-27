@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Retained values (05 §2.4): the one value (a number or a bool) a block of a
  * type with a retain input keeps over a stop and a power cut.

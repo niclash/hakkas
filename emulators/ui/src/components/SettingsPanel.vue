@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="settings" data-testid="settings-panel">
     <p class="intro">

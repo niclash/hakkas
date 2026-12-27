@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The server's side of the login (specifications/02-wire-protocol.md §2.2–§2.3), written with
 // node:crypto, independently of the frontend's @noble/hashes code, so that each checks the other.
 

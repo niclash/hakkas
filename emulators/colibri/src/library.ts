@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The environment library (spec §5.1): a directory with `environments/` (one `<name>.json` per
 // environment), `bindings/` (the user's bindings files, which the emulator does not read) and
 // `state.json` (which environment ran last). Every operation acts on the files at once.

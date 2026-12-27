@@ -1,6 +1,10 @@
 Hakkas Desktop, by CurrentMakers.
 
-No licence has been stated for Hakkas itself yet.
+Copyright CurrentMakers.
+
+This program is free software; you can redistribute it and/or modify it under the terms of the GNU
+General Public License version 2 as published by the Free Software Foundation (LICENSE). It comes
+with ABSOLUTELY NO WARRANTY.
 
 The third-party software in this package is under its own licences:
 - THIRD-PARTY-NOTICES.txt: the C libraries and the JavaScript packages;

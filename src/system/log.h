@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Logging (05 §4): four severity levels with one threshold, printf-style
  * macros that tag each line with its source file and line, and output through

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * POSIX PAL: the event loop's wakeup, the cross-context handoff, the stop
  * request and pal_poll (01 §0.2, §3.2).

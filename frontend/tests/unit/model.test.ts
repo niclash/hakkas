@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {beforeEach, describe, expect, it} from "vitest";
 import {attachModel, componentTemplates, messageLog, vueModel} from "@/components/model";
 import {describeEnvironment} from "@/components/environment";

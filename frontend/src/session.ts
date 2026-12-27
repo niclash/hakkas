@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // What the browser keeps to resume a session without the password (06 §2, 02 §2.3.1): the
 // user, the resume id and the resume key, in localStorage (key "hakkas.session"). Each origin
 // is one engine, so there is one session to keep. Storage can be unavailable or hold anything,

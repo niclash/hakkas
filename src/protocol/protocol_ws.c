@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The protocol dispatcher on the WebSocket server (protocol/dispatcher.h,
  * engine/ws_server.h): the WsHandler whose ctx is the Protocol, and the

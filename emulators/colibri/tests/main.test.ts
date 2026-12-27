@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The built command, run as a process.
 import {execFileSync, spawn} from 'node:child_process';
 import {existsSync, mkdtempSync, rmSync} from 'node:fs';

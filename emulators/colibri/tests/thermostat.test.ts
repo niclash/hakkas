@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // hakkas' thermostat example (hakkas plan X2, examples/thermostat/, the User's Manual's
 // Chapter 4) with the real hakkas against the emulated Colibri 8 of
 // examples/thermostat/thermostat.json: the heater switched by the room temperature around the

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The user's names of the environment's channels (plan task 69). See
  * app/channel_names.h.

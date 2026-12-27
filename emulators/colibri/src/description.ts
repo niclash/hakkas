@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The environment description the emulator gives hakkas (spec §6, 04 §1): the ports per slot,
 // the modules and the carrier, built from the emulated system; and the checks hakkas makes of
 // it (04 §0, "Validation"), so a description it would refuse is found here first.

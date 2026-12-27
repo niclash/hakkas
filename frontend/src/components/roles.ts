@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // What the session may do (06 §4.11), from the capabilities of its login (02 §2.4). The UI only
 // stops offering what the engine would refuse; the engine's refusals stay the guard. Kept free
 // of Vue so that it can be unit tested.

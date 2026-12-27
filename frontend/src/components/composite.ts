@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Creating a composite block type from the selected blocks (06 §4.9, 02 §3.4.3): the port
 // mapping the dialog starts from, its checks, and the commands that build the type's component
 // graph. Kept free of Vue and Rete so that it can be unit tested.

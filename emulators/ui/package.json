@@ -1,6 +1,7 @@
 {
   "name": "emulator-ui",
   "version": "0.1.0",
+  "license": "GPL-2.0-only",
   "private": true,
   "description": "The generic browser UI of hakkas' emulators: draws what an emulator describes over its control protocol",
   "type": "module",

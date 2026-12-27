@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Graph-level ports: inports and outports (01 §2.2 Port, 02 §3.4). Metadata
  * only — a public name mapped to one inner block's input or output — with no

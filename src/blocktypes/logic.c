@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * logic/And, logic/Or, logic/Xor, logic/Not (03 §6.2): boolean logic for
  * combining calendar primitives and other bool signals. Stateless,

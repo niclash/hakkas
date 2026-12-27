@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import type {Page} from "@playwright/test";
 import {readFileSync} from "node:fs";
 import {expect, test} from "./fixtures";

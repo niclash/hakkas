@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The selectors (03 §3.11; plan task 81), registered after process/Integrator
  * (blocktypes/process_more.c): stateless, event-driven (compute_on_input,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Live values (06 §4.7): the inputs the client watches, sent whole as network:edges (a request
 // replaces the previous set, 02 §4.2), and how a value is shown. Kept free of Vue and Rete so
 // that it can be unit tested.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {cropOf, drawing, loadPicture, Loaded, PictureDeps, rotationOf, shownSize} from "@/components/pictures";
 import {badgeText, layout, valueKey, valueText} from "@/components/device";

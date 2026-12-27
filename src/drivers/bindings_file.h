@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The bindings file (04 §4; decided, environment SPI design, step 3): the
  * per-process, per-environment file that binds a process's ports (its

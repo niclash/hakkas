@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Evaluating sources (control protocol §5) and bringing values into a channel's range and
 // resolution (spec §7.2). Times are in seconds since the source was set.
 import type {NumberSource, Source} from './sources.js';

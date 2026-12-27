@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Sources (01-control-protocol.md §5) as the source editor handles them: which kind one is, a
 // sensible new one of a kind for a row, a short description, and formatting a row's value.
 import type {Json, JsonObject, Row, SourceKind} from './protocol/types';

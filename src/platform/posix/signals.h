@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * POSIX stop signals (01 §0.2, plan task 12): SIGINT and SIGTERM ask the
  * engine loop to stop (pal_request_stop), which then closes its sockets and

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * File names of persisted graphs and composite types (05 §2.3): a graph id
  * or type name, encoded so it is a safe and reversible file name.

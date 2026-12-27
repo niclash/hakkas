@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The emulator with the real hakkas (plan task E8): hakkas' POSIX build connects to the
 // emulator's environment link, binds a process to an AIV input and an SSR output, and values
 // travel both ways through the scan cycle. Skipped when hakkas is not built (HAKKAS_BIN, else

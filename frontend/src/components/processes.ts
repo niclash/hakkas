@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The process list's logic (06 §4.6). Kept free of Vue so that it can be unit tested.
 
 // How long a process has run, for people: "less than a minute", "5 min", "2 h 5 min", "3 d 4 h".

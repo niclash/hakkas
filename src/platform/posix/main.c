@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX runtime's entry point: the console log sink, the PAL, then the
  * command line (platform/posix/cli.h, 05 §1.2).

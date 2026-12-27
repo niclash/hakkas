@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The environment's description (04 §1, hakkas_env.h): validation, lookup,
  * equality, and its JSON form, which the POSIX external environment link

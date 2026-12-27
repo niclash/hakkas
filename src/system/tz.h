@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Local time from a POSIX TZ string (01 §3.4, 05 §1.1 time_zone, 03 §6.2):
  * parsing the string, converting UTC to local broken-down time, and finding

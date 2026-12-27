@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <script setup lang="ts">
 
 import {computed, nextTick, onMounted, onUnmounted, ref, watch} from "vue";
@@ -586,7 +587,7 @@ const act = async (action: MenuAction, arg?: string) => {
       break;
     case "arrange": {
       // Each block moves with its changenode's event.
-      const positions = await editor.arrangement?.() ?? new Map<string, Position>();
+      const positions = editor.arrangement?.() ?? new Map<string, Position>();
       positions.forEach((p, id) => {
         const target = editor.getNode(id);
         const now = editor.area.nodeViews.get(id)?.position;

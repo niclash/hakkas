@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The credential store (02 §2.2). See protocol/users.h.
  */

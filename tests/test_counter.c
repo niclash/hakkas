@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * process/Counter (03 §3.13, blocktypes/counter.c), driven in a graph with
  * explicit engine time as tests/test_process_more.c does.

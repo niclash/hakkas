@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Builds the Hakkas Desktop packages for this computer's architecture (packaging/README.md):
 #
 #   packaging/linux/build.sh          build/packages/hakkas-desktop{_…deb,-….rpm}

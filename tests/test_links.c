@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Links between processes (01 §2.2 Port, graphs/graph.h; plan task 21f) on
  * the Graphs registry with controlled draining: values cross a link through

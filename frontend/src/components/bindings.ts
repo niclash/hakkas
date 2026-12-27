@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Environment bindings in the frontend (06 §4.14): the environment's channels, what binding a
 // process port to one would give (plan task 70: process ports, never block ports), a bindings
 // file's form (04-drivers.md §4) and its mapping.

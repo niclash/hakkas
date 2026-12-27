@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The control protocol's client (01-control-protocol.md): one WebSocket to the emulator that
 // served the page, a mirror of its state, and requests with their answers. The mirror changes
 // only from what the emulator sends (the principle of 00-README.md): a request changes nothing

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Undo and redo in the editor (06 §4.13): every undoable graph command this tab sends is
 // recorded with its inverse, in steps (one user action each: the commands sent together, or a
 // drag between begin() and end()), per process, the 500 newest kept in sessionStorage (so a

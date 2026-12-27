@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The Graphs registry and event notification (01 §2.2, §4; 02 §3.2–§3.4,
  * §3.4.1, §4.1): graph create/delete/rename, UUIDs from the real PAL random

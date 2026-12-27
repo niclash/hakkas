@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {existsSync} from "node:fs";
 import {DIST_DIR, HAKKAS_BIN} from "./paths";
 

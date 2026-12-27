@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Download, backup and upload (06 §4.16), over the transfer's own connection: reading the
 // processes and types into a file, and making a file's types and processes on the engine.
 

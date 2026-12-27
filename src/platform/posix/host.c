@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX host (05 §1.2). See platform/posix/host.h.
  */

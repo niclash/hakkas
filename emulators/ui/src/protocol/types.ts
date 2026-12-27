@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The control protocol's messages (emulators/specifications/01-control-protocol.md §3), as the
 // UI reads them.
 

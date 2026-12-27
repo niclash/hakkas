@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The links between processes as the process editor shows them (06 §4.18): what a process port is
 // linked to, read from the process map's state (map/map.ts), which the engine's events feed.
 

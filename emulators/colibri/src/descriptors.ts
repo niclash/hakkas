@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The descriptors of module types (spec §7.1), carrier types, communication module types and MCU
 // module types (§5.4): what they hold, and reading one from its JSON form.
 import {Checker, join, type Json, type JsonObject} from './check.js';

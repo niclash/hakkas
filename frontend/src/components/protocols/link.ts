@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {Connection} from "@/components/protocols/websocket";
 
 // One end of a link between processes (02 §3.8): a process and its port's public name.

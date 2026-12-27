@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {paletteGroups, socketKind, typeTooltip} from "@/components/palette";
 import {ComponentEvent} from "@/components/protocols/component";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The boards' pictures (04 §1 "Pictures", 06 §4.15; plan tasks 75, 77): where a picture comes
 // from, and what it looks like as shown (cropped, then turned clockwise).
 //

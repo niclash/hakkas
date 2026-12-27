@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The crypto layer (system/crypto.h, 01 §6) over the vendored mbedTLS subset,
  * checked against published test vectors: SHA-1 and SHA-256 (FIPS 180-4

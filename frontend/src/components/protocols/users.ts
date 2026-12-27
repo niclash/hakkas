@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {Connection} from "@/components/protocols/websocket";
 import {wrapPassword} from "@/components/protocols/scram";
 

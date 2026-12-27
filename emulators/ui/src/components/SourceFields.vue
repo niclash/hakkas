@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="fields" data-testid="source-fields">
     <label class="kind">

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {createApp} from 'vue';
 import App from './App.vue';
 import {Client, type Socket} from './protocol/client';

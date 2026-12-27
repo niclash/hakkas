@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A process port (06 §4.8): its public name, at the process's edge, joined to its block port;
        with the environment channels it is bound to (06 §4.14) and the other processes' ports it is

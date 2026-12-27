@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A link between processes, or a process port's binding to a channel (06 §4.17), with its
        live value in the middle of its line. -->

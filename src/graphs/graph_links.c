@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Links between processes (01 §2.2 Port; plan task 21f): one graph's outport
  * feeding another graph's inport, carried exactly like an edge. See

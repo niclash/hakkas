@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The engine's environment (02 §3.7, 06 §4.14): its carrier, modules and channels, what each
        channel is bound to, and the open process's bindings file. -->

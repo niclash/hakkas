@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The local C API (hakkas.h, 02 §6) over the whole engine in-process (the
  * end-to-end helpers, e2e.h): every function's success path and its

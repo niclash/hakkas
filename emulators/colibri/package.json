@@ -1,6 +1,7 @@
 {
   "name": "colibri-emulator",
   "version": "0.1.0",
+  "license": "GPL-2.0-only",
   "private": true,
   "description": "Emulates a Colibri system's I/O side for hakkas on the desktop",
   "type": "module",

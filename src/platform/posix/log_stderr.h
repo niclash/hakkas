@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX console log sink (05 §4): writes each log line to stderr.
  */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // A block rename sent from the inspector and not answered yet (06 §4.2). The engine answers
 // with the graph:renamenode event, or refuses with a network:error that names no command
 // (02 §3.4.1); while a rename is pending, the refusals it can cause are taken as its own and

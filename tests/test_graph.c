@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The generic block runtime and the graph model (01 §2.2–§3.3, 03 §2,
  * 02 §3.4.1), driven with the real built-in math types plus a few test types.

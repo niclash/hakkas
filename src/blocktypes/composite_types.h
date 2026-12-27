@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Composite block types — groups (03 §5): building a composite type from its
  * authoring JSON (03 §5.1), registering it in the block type registry

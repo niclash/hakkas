@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {challengeReply, makeUser, resumeKey, verifyProof, verifyResumeProof} from "../support/scram-server";
 import {KeptSession} from "@/session";

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX command line (platform/posix/cli.h, 05 §1.2), run in-process:
  * parsing every command and option, usage errors, the configuration's

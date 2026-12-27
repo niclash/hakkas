@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {allowed, permissions, roleLabel} from "@/components/roles";
 import {menuFor} from "@/components/floweditor/menus";

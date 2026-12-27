@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The process map (06 §4.17, plan task 79): its state, fed by one connection's link:links,
 // link:add/remove, process port events (system-wide, 02 §4.1) and new and deleted processes;
 // opening and closing it; and the map's own undo history (06 §4.13). The view is MapView.vue.

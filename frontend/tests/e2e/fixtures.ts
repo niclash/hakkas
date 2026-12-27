@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The end-to-end fixtures: every test gets its own hakkas engine — the real executable, on
 // free loopback ports, with a fresh temporary configuration, users file and processes —
 // serving the frontend's build (frontend/dist), and a browser page that fails the test on

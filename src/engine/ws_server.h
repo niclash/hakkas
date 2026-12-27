@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The FBP WebSocket server (02 §0): RFC 6455 on port + 1, over the engine
  * loop (engine/loop.h), with the upgrade request parsed by protocol/http.h

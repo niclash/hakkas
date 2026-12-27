@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Unit tests for the POSIX build tree, run with CTest (05 §5).
 
 # hakkas_add_test(<name> [SOURCES <file>...] [LIBS <library>...]): builds

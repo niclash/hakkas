@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {readFileSync} from "node:fs";
 import {currentTheme, defaultTheme, storedTheme, THEME_KEY, themeUrl} from "@/theme";

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #include "platform/posix/signals.h"
 
 #include <signal.h>

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The engine loop (engine/loop.h, 01 §3.2.1) over the POSIX PAL's sockets,
  * poll, handoff and stop request (01 §0.2): real loopback sockets on

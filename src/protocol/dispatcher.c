@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The protocol dispatcher (02 §1-§3). See protocol/dispatcher.h.
  */

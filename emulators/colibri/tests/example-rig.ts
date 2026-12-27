@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // A rig for hakkas' examples (hakkas plan Section X, examples/<x>/): the real hakkas running an
 // example's process with its bindings against the emulated device of the example's environment
 // file. Used by the examples' tests; each skips when hakkas is not built (HAKKAS_BIN, else the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Copy, paste and duplicate (06 §4.10): the selected blocks with the connections between them
 // and their fixed values, as JSON (also on the system clipboard), and the commands that paste
 // them into a process. Kept free of Vue and Rete so that it can be unit tested.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The server's wire messages (02 §1, §3). See protocol/messages.h.
  */

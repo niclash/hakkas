@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Composite block types (03 §5). See blocktypes/composite_types.h.
  */

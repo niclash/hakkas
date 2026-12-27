@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Build the Colibri emulator (colibri/dist/) and the emulators' UI (ui/dist/, which the
 # emulator serves), then start it with ./run-debug.sh:
 #

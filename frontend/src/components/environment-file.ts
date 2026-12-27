@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The environment as a file for the Colibri emulator (06 §4.16; the emulator's spec §5): the
 // carrier, the module in each slot and the communication modules, from the engine's description
 // (02 §3.7). The emulator's own *Copy from device…* makes the same from a device it can reach.

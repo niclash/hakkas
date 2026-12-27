@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-2.0-only
  * Copyright CurrentMakers
  *
  * Zephyr PAL sockets (01 §0.2): Zephyr's BSD-like zsock_* API, every socket

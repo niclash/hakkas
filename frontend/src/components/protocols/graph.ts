@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // noinspection JSUnusedGlobalSymbols
 
 import {Connection} from "./websocket"

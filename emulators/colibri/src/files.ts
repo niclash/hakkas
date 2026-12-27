@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Writing files so that a crash or a full disk never leaves half of one: the data goes to a
 // temporary file in the same directory, is synced, and then takes the file's place.
 import {randomBytes} from 'node:crypto';

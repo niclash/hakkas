@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The web server (05 §3): serves the frontend's static assets from webdir on
  * port, over the engine loop (engine/loop.h), with the HTTP/1.1 request

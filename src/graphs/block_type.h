@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * BlockTypeDef: the per-type data record that drives the one generic block
  * runtime (01 §2.3, 03 §2), and BlockCtx, what a type's compute function sees.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The JSON forms of the graph model's metadata and initial values (05 §2.1,
  * 02 §3.4), shared by graph files (app/graph_files.h) and the wire protocol

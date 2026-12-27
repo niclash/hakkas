@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Local time from a POSIX TZ string. See system/tz.h.
  */

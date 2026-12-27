@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // An environment file, `<name>.json` (spec §5): reading its form, checking it against the
 // catalog, and writing it back.
 import type {Catalog} from './catalog.js';

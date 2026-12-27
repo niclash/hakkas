@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Logging (spec §3.1): one line per event, `<level> <message>`, on standard error by default.
 // The levels and their order are hakkas' (05 §4).
 

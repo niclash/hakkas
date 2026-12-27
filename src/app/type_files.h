@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Type files (05 §2.3, 03 §5.1): the composite block types persisted in
  * <datadir>/types/<encoded name>.json, saved, deleted and loaded at startup

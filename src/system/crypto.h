@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Cryptographic primitives and the base64 encodings, for the WebSocket
  * handshake (RFC 6455 §4.2.2: SHA-1 and base64), SCRAM-SHA-256 login and

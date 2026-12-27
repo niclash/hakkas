@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A connection, or a value node's line (06 §4.3), with its input's live value (06 §4.7); or a
        process port's line, drawn as a binding's when its port is bound (06 §4.14). -->

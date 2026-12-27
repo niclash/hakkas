@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Download, upload, backup and restore of processes (06 §4.16): the file — processes in the
 // graph file form (05 §2.1) with their bindings files (04 §4), and the composite types they use as
 // component graphs (02 §3.4.3) —, a graph read from its snapshot, the commands that make one

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Generates the User's Manual's Chapter 15, the block type reference (reference/block-types.md),
 // decided with the user 2026-10-27 (plan U1): from the specification, so that it cannot drift
 // from it. The types and their sections come from the table of specifications/03-block-types.md

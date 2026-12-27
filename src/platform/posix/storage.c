@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * POSIX PAL storage (01 §0.1, 05 §2.3): plain files in a directory tree,
  * written atomically through <path>.tmp, fsync and rename; streaming reads

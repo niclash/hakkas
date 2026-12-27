@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The device window's model (06 §4.15, plan task 78): what is drawn where on the carrier's
 // picture, and every channel's live value (environment:watch, 02 §3.7), while the window is open.
 

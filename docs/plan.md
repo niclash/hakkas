@@ -1241,12 +1241,19 @@ One package with hakkas, its editor, the Colibri emulator and Node.js, and a lau
 and connects them (decided with the user 2026-12-27; `packaging/README.md`, 05 §1.2).
 
 - [x] **97. Debian and RPM packages** (done 2026-12-27): `packaging/linux/build.sh`. Tried unpacked,
-  also on Ubuntu 22.04's libraries. Open: installing it on each system, arm64, Hakkas' licence, signing.
+  also on Ubuntu 22.04's libraries. Open: installing it on each system, arm64.
 - [ ] **98. macOS**: the POSIX port without `eventfd`, `accept4` and the other Linux-only calls;
   an installer, built on GitHub's hosted machines, signed and notarized (needs an Apple account).
 - [ ] **99. Windows**: a port of the PAL (sockets, files, console, signals), another transport for
   the environment link than a Unix socket (04 §0.1: ask first), an installer, and its signing.
 - [x] **100. One page for every build** (done 2026-12-27): `docs/building.md`.
+- [x] **105. The licence** (decided by the user and done 2026-12-27): GPL-2.0-only, in `LICENSE` and at
+  the top of every source file. The Apache-2.0 parts it is used with (Zephyr,
+  mbedTLS) are no obstacle, the user's decision. elkjs (EPL-2.0) is replaced by our own layout
+  (`arrange.ts`, 06 §4.4), which also leaves room for fixed values and cuts the editor to a quarter.
+- [ ] **106. Signing the Linux packages** (deferred by the user 2026-12-27). Suggested: a GPG key for
+  CurrentMakers packages, its main key offline and a signing subkey in use; first the RPM and a file
+  of checksums, then our own apt and dnf repositories, whose signature is what apt checks.
 
 ## Phase 16 — The playground on currentmakers.com (requested 2026-12-27, not designed yet)
 

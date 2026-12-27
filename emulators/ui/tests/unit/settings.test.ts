@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from 'vitest';
 import {countersOf, groupFields, listText, optionKey, parseList} from '@/settings';
 import type {Field, Scene, Stats} from '@/protocol/types';

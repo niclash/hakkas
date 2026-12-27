@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {defineConfig, devices} from '@playwright/test';
 
 // End-to-end tests (tests/e2e): the built frontend in a real browser against a real hakkas

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Chapter 3, First contact: the login screen and a tour of the main screen, with the thermostat
 // of Chapter 4 (examples/thermostat) running on its Colibri 8, bound to its I/O.
 import {readFileSync} from "node:fs";

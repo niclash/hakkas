@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The environment SPI (04 §0, §1; decided, environment SPI design, step 4;
  * the C types decided in plan task 22): how the environment — whatever hosts

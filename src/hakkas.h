@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The local C API (02 §6; decided, plan task 21e): hakkas embedded in a host
  * program. The host — the POSIX command line (platform/posix/host.c), the

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <section ref="panel" class="hk-panel hk-inspector" data-testid="inspector" aria-label="Inspector">
     <div class="hk-panel-header">

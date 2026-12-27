@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Composite block types (03 §5; plan task 21): the authoring format and
  * every registration refusal (blocktypes/composite_types.h), the canonical

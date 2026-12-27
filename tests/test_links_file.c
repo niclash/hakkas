@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The saved links between processes (app/links_file.h, 05 §2.3; plan task
  * 62): the form, each reference split on its last '.', unknown members

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The saved links between processes (05 §2.3; decided with the user
  * 2026-10-25, plan task 62, replacing the process list's "links" — 00-README

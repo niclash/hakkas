@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The vendored cJSON (third_party/cjson/, 01 §6): a usage check of the pinned
  * release as built into the core — a graph-file-like round trip (05 §2.1),

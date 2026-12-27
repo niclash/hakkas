@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Build and run the test suite.
 #
 #   ./run-tests.sh                    debug build, all tests

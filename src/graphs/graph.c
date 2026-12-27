@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The graph model's structural operations (01 §2.2, 02 §3.4, 02 §3.4.1). See
  * graphs/graph.h for the validation order, event reporting and value delivery

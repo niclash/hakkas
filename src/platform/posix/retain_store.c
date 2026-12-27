@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX store of retained values. See platform/posix/retain_store.h.
  */

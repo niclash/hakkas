@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The settings form (01-control-protocol.md §3.3) as the UI lays it out, and the counters
 // (§3.6) as it lists them. Kept free of Vue so that it can be unit tested.
 import type {Field, Json, Row, Scene, Stats} from './protocol/types';

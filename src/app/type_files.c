@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Type files (05 §2.3): save, delete, load at startup. See app/type_files.h.
  */

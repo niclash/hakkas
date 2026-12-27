@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Graph and type file names (05 §2.3). See app/file_names.h.
  */

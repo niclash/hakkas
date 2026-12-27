@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <form class="editor" data-testid="source-editor" @submit.prevent="emit('apply', draft)" @keydown.esc="emit('cancel')">
     <SourceFields v-model="draft" :kinds="kinds" :range="row" :unit="row.unit"/>

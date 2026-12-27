@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="panel" data-testid="signal-panel">
     <BoardView :client="client"/>

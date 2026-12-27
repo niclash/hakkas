@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {defineConfig, devices} from '@playwright/test';
 
 // The User's Manual's screenshots (plan Section U, docs/manual/): scripts in tests/manual that

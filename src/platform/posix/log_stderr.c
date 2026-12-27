@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #include "platform/posix/log_stderr.h"
 
 #include <stdio.h>

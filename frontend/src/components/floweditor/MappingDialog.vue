@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The mapping dialog (06 §4.14): a bindings file whose entries do not all apply as they are.
        Each entry is mapped to a process port and a channel, or skipped; Apply replaces the

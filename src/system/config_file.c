@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The configuration file through the PAL (05 §1.1): reading it, and writing
  * the generated auth.server_secret back. See system/config.h.

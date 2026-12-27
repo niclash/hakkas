@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * End-to-end live dataflow (plan task 20, 05 §5; 03 §2-§3.1, 02 §4.2): a
  * small graph built over the wire on the whole engine started in-process

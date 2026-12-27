@@ -1,5 +1,5 @@
 /*
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: GPL-2.0-only
  * Copyright CurrentMakers
  *
  * What every Zephyr host of Hakkas needs (05 §1.3, §1.4), board-agnostic:

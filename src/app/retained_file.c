@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The map of retained values (05 §2.4). See app/retained_file.h.
  */

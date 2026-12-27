@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Moving around the editor (06 §4.0): the wheel and a trackpad's two-finger scroll pan, a pinch or
 // Ctrl+wheel zooms, and a right press opens the context menu only when released in place, since a
 // right drag pans.

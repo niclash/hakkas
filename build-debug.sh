@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Build the debug engine (build/debug/) and the frontend (frontend/dist/), and put them
 # together in dist-debug/ with dist-debug/run-debug.sh to start them:
 #

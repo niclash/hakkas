@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="hk-value-draft" data-testid="value-draft" :style="{left: x + 'px', top: y + 'px'}"
        @pointerdown.stop>

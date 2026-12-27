@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {mkdtempSync, rmSync, writeFileSync, existsSync} from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';

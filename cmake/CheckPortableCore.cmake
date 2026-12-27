@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Fails if any file under src/ outside a platform port directory
 # (src/platform/<port>/) includes an RTOS or POSIX header (CLAUDE.md,
 # "Portable core"; 01 §0). Portable headers directly in src/platform/, such as

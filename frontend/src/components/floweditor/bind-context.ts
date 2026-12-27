@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // What the binding checks (bindings.ts) need of the open process, read from the editor.
 
 import {PrimitiveNode} from "@/components/model";

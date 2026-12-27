@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {ref, type Ref} from "vue";
 
 // The panes left and right of the canvas (06 §4.19): open, collapsed into the page's edge, or

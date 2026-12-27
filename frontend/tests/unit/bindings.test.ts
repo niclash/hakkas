@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {
     bindingsFileText, channelLabel, channelName, channelProblem, channelsOf, channelText, CheckContext, checkEntries,

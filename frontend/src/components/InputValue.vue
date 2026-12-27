@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="hk-inspector-value" :data-testid="'input-value-' + port.id">
     <p v-if="source.kind === 'connected'" class="hk-inspector-source" data-testid="input-state">

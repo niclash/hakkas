@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Starts the debug build that ./build-debug.sh put together in this directory (dist-debug/):
 # the engine (bin/hakkas) serving the frontend (web/), with its configuration in conf/ and
 # its processes in data/graphs/. On the first run it asks for a user to log in with.

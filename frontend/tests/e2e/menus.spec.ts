@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import type {Page} from "@playwright/test";
 import {expect, test} from "./fixtures";
 import {block, blockPosition, blocks, connections, inputLabels, loggedIn, openProcess, selectedIds, valueNode} from "./ui";

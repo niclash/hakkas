@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The device as a picture (control protocol §3.4, Colibri spec §8.4): the board with each part
        in its place and each channel at its point — an input operable where it is, an output shown

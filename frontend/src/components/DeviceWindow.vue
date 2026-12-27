@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The device window (06 §4.15, plan task 78): the carrier's picture with its modules in their
        slots and every channel's live value on them; in the page, or popped out into a window of

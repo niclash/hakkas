@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // A second client of the engine, speaking the wire protocol (02) from Node: another user
 // editing the same process, or an observer checking what the UI sent.
 

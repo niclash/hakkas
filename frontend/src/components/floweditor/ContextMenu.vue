@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div ref="root" class="hk-menu" data-testid="context-menu" :style="{left: left + 'px', top: top + 'px'}"
        @pointerdown.stop @contextmenu.prevent.stop @keydown="key">

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- The users and their roles (06 §4.20), for an admin. The list changes with the engine's events. -->
   <Popup :onOk="() => emit('close')" :onCancel="() => emit('close')" :cancelLabel="null" okLabel="Close">

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- Binding a process port to an environment channel (06 §4.14): an inport to a sensor, an
        outport to an actuator. From a block port that no process port exposes, it first makes one

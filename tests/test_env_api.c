@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The environment through the local C API (hakkas.h, 02 §6; plan task 22)
  * over the whole engine in-process (e2e.h), with a fake environment:

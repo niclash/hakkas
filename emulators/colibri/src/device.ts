@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Copying an environment from a device (spec §5.3, plan task E16): the emulator's server — not
 // the browser, so there is no cross-origin access — logs in to the device's hakkas over its wire
 // protocol (02 §2.3), asks for its environment description (02 §3.7) and makes an environment

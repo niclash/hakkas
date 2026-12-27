@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {existsSync} from "node:fs";
 import {describe, expect, it} from "vitest";
 import {environmentFileName, environmentFileText, hasEnvironmentFile} from "@/components/environment-file";

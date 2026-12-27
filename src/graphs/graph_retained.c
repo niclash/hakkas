@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Retained entries of placeholder blocks (05 §2.2): the connections and graph
  * ports of a loaded graph file that reference a block whose type is not

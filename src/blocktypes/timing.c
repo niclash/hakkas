@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * timing/Interval (03 §3.1): a periodic pulse generator, PWM source or edge
  * generator. A TIMER_SCHEDULED type: every compute returns the delay to the

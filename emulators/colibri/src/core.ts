@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The emulator's core (control protocol, spec §5.1, §8): the running environment with its
 // emulated system, scan cycle and link to hakkas, the library, and the control channel's
 // clients. Clients send requests; the core applies each, broadcasts the resulting state to

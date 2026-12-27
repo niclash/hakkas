@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The deadline set (01 §3.2 item 7, decided in plan task 8): every timer of
  * the engine lives in the portable core as a deadline, an absolute engine

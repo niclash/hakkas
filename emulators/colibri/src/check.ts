@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Checking JSON data read from files and clients: each problem is recorded with the path of the
 // value it concerns (`channels[1].min`), and reading goes on, so one pass reports every problem.
 

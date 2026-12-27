@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Retained values (05 §2.4; graphs/retain.h, app/retained_file.h,
  * platform/posix/retain_store.h): the records and rings, a write cut short,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Generates hakkas_version.h with the build version string reported as
 # "version" in runtime:runtime (02 §3.2.1): the project version plus, when
 # building from a git checkout, `git describe` output. Evaluated at configure

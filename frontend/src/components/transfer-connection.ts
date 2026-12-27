@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The transfer's own connection (06 §4.16): a second connection of the session, resumed with the
 // kept session (02 §2.3.1), so that reading and uploading processes leave the editor's
 // connection, its scope and its watches alone. It reads graphs by their snapshots and sends the

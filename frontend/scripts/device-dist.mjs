@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The frontend for a device's flash (06 §5): every file of dist/ stored only as <file>.gz in
 // dist-device/, which the engine's web server serves with Content-Encoding: gzip
 // (05 §3, "Pre-compressed assets"). Run by `npm run build:device` after the build.

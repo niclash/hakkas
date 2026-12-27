@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The HTTP/1.1 request head parser (protocol/http.h, plan task 13): complete
  * and split input, limits, malformed heads, header lookup (including the

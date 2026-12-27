@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * process/Counter (03 §3.13) and process/Latch (03 §3.14), registered after
  * process/MultiplexOut (blocktypes/select.c).

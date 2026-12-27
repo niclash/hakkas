@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Reading a password for `hakkas user add|passwd` (02 §2.2, 05 §1.2): never
  * from argv.

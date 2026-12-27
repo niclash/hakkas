@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * process/PID (03 §6.1, plan task 23), driven with explicit engine time like
  * tests/test_timers.c: the tests play the engine loop (runtime_fire_timers,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {NetworkProtocol} from "@/components/protocols/network";
 import {ComponentProtocol} from "@/components/protocols/component";
 import {GraphProtocol} from "@/components/protocols/graph";

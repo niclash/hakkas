@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- In <body>: inside a sticky panel its z-index would only count within the panel. -->
   <Teleport to="body">

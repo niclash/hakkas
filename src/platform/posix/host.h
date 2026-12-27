@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX host (05 §1.2, §1.4; decided, plan task 21e): `run` embeds the
  * runtime through the local C API (hakkas.h) and manages process lifetime

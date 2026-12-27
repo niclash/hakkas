@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The protocol dispatcher (protocol/dispatcher.h, protocol/messages.h; 02 §1-
  * §3.6, §4.1, 05 §4), driven in-process: fake connections capture every

@@ -4,6 +4,9 @@ A flow-based-programming runtime in C. The portable core runs on any hosted C to
 POSIX runtime runs it on Linux (x86_64 desktop, Raspberry Pi), and the Zephyr port runs it on
 MCUs (a Zephyr module, see "Zephyr" below). The design lives in [`specifications/`](specifications/00-README.md).
 
+**Licence**: GPL-2.0-only ([`LICENSE`](LICENSE)). The libraries in `third_party/` and the npm packages have
+their own.
+
 ## Layout
 
 ```

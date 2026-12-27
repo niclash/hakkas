@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Writes the description of an emulator environment file (examples/<x>/<env>.json) as the
 // Colibri emulator sends it to hakkas, for the manual's screenshots, which serve it from the
 // test fixtures' fake environment program. The pictures are described with their copies

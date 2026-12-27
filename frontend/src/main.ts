@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import './assets/hakkas.css'
 import './components/model'
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {expect, test} from "./fixtures";
 import {EXAMPLE_GRAPH} from "./paths";
 import {block, blockIds, blockPosition, blocks, connections, inputLabels, loggedIn, openProcess} from "./ui";

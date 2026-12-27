@@ -26,9 +26,9 @@ It makes both packages for the computer's own architecture.
 - **Older systems**: the packages need glibc 2.34 (Debian 12, Ubuntu 22.04, RHEL 9) wherever they
   are built (`linux/glibc_compat.h`); the script stops if hakkas needs a later one.
 - **Licences**: `THIRD-PARTY-NOTICES.txt` is made from what is in the package
-  (`desktop/notices.mjs`). Hakkas' own is not stated yet (`linux/copyright`, and
-  `CPACK_RPM_PACKAGE_LICENSE` in `cmake/HakkasDesktop.cmake`).
-- The packages are not signed.
+  (`desktop/notices.mjs`). Hakkas' own is GPL-2.0-only: whoever gets a package must be able to get
+  its source too.
+- The packages are not signed yet (`docs/plan.md`, task 106).
 
 ## Installing
 

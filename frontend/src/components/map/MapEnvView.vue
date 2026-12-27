@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A channel of the environment on the map (06 §4.17), as a process port in the process editor
        (PortNodeView.vue): the user's name for it, with the channel at its outer end. -->

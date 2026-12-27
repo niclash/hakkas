@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Fixed values on inputs (initials, 02 §3.4) as the inspector edits them (06 §4.2). Kept free
 // of Vue and Rete so that it can be unit tested.
 

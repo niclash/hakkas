@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The environment's engine side (plan task 22; 04 §0, §1, §4): the
  * description (validation, its JSON form, equality), the bindings file's

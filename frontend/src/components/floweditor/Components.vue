@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <section ref="panel" class="hk-panel">
     <div class="hk-panel-header">

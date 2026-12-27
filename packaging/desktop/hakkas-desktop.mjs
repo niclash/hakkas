@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Hakkas Desktop (packaging/README.md): starts the Colibri emulator and hakkas, connects them,
 // opens the browser, and stops both. Run by the Node.js that is in the package. The first start
 // makes the user's configuration, asks for a user, and puts the thermostat example in place.

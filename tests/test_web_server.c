@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The web server (engine/web_server.h, 05 §3) over the engine loop and the
  * POSIX PAL: real loopback connections to a server on an ephemeral port,

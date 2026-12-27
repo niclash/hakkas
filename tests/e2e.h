@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * End-to-end test helpers (plan task 20, 05 §5): the whole engine started
  * in-process over the POSIX PAL through the local C API (hakkas.h, on

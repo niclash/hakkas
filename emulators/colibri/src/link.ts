@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The environment link (spec §3, 04 §0.1): the emulator is the server of a Unix socket that
 // hakkas connects to. One connection at a time; on each, the description first, then every
 // current sensor value, then the changes at each slot's turn. hakkas' greeting is checked and

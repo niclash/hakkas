@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX command line (05 §1.2): parsing the arguments, building the
  * configuration from defaults < configuration file < options, and running

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {Connection} from "@/components/protocols/websocket";
 
 // The environment's description (specifications/04-drivers.md §1), as environment:description

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * End-to-end catalog tests (plan task 20, 05 §5): the 02 message catalog as
  * the assertion basis, over real WebSocket connections to the whole engine

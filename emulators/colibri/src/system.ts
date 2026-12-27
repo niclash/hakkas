@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The emulated system (spec §2, §7): the carrier's slots with their modules, every channel and
 // signal with its state key (§8.3), the inputs' sources and noise, and the outputs' values. It
 // computes a slot's inputs when asked (the scan cycle, plan task E5, decides when); time and

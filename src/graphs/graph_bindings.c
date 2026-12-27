@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Environment bindings (04 §4; plan tasks 22, 70): a process inport whose
  * block input is fed by a sensor channel, a process outport whose block

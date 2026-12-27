@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="hk-overlay">
     <form class="hk-dialog hk-composite-dialog" role="dialog" aria-modal="true" aria-labelledby="hk-composite-title"

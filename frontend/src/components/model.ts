@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {ClassicPreset as Classic, GetSchemes} from "rete";
 import {ComponentEvent} from "@/components/protocols/component";
 import {Port} from "@/components/protocols/protocols";

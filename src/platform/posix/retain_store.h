@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX store of retained values (05 §2.4, hakkas_retain.h): a file of
  * HAKKAS_RETAIN_AREA_SIZE bytes, written in place.

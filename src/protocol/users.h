@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The credential store (02 §2.2): the users file's records, parsing and
  * printing the file, deriving a user's SCRAM-SHA-256 keys from a password,

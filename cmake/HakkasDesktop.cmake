@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # The Hakkas Desktop package for Linux (packaging/README.md): hakkas and its editor (installed by
 # HAKKAS_PACKAGE), the Colibri emulator, the Node.js it runs on, and the launcher that starts them.
 # packaging/linux/build.sh builds the parts and passes HAKKAS_DESKTOP_PARTS, the directory with
@@ -24,7 +25,7 @@ install(PROGRAMS ${_packaging}/linux/colibri-emulator.sh DESTINATION bin RENAME 
 install(FILES ${_packaging}/linux/hakkas-desktop.desktop DESTINATION share/applications)
 install(FILES ${PROJECT_SOURCE_DIR}/frontend/src/assets/logo.svg
   DESTINATION share/icons/hicolor/scalable/apps RENAME hakkas-desktop.svg)
-install(FILES ${_packaging}/linux/copyright ${HAKKAS_DESKTOP_PARTS}/LICENSE.nodejs
+install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${_packaging}/linux/copyright ${HAKKAS_DESKTOP_PARTS}/LICENSE.nodejs
   ${HAKKAS_DESKTOP_PARTS}/THIRD-PARTY-NOTICES.txt DESTINATION share/doc/hakkas-desktop)
 
 set(CPACK_PACKAGE_NAME hakkas-desktop)
@@ -45,7 +46,7 @@ set(CPACK_DEBIAN_PACKAGE_RECOMMENDS xdg-utils)
 set(CPACK_DEBIAN_COMPRESSION_TYPE xz)
 
 set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
-set(CPACK_RPM_PACKAGE_LICENSE "LicenseRef-Not-Stated")
+set(CPACK_RPM_PACKAGE_LICENSE "GPL-2.0-only AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MIT")
 set(CPACK_RPM_PACKAGE_GROUP Development/Tools)
 set(CPACK_RPM_PACKAGE_SUGGESTS xdg-utils)
 # The files as they are: Node.js unstripped, no build-id links beside another package's; and not

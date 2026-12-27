@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The engine's side of the environment SPI (04 §0, §4; hakkas_env.h;
  * plan task 22): everything above the SPI, platform-independent (01 §6

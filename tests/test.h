@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Minimal unit-test harness. Each test file is one executable registered with
  * CTest; it exits non-zero if any check failed.

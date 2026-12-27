@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The catalog: every module, carrier, communication module and MCU module type, loaded from the plugin
 // directories (spec §7): the built-in one, then each --plugins directory, in order.
 import {access, copyFile, mkdir, readdir, readFile} from 'node:fs/promises';

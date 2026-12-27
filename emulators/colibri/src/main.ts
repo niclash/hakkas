@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: GPL-2.0-only
 // The colibri-emulator command (spec §3.1).
 import os from 'node:os';
 import {parseCommandLine, USAGE} from './cli.js';

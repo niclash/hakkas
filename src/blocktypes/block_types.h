@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The block type registry (01 §3.5, 03 §5.1): every block type known to the
  * engine, by name, in registration order (the order component:list reports

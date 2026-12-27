@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A port's socket, colored by its type (06 §4.5); the type shows on hover. -->
   <div class="socket hk-socket" :class="'hk-socket-' + kind" :title="data.name || 'any type'"

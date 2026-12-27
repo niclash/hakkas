@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The control protocol's transports (control protocol §1): a Unix socket with newline-delimited
 // JSON, and the HTTP server on localhost with the WebSocket at /control, the UI's files and the
 // plugins' pictures. Both hand every message to the core and send what it sends.

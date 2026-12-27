@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Themes (06 §4.1): pre-installed stylesheets in /themes/, listed by /themes/themes.json, each
 // setting the variables of src/assets/hakkas.css. The choice is the viewer's, kept in this
 // browser (localStorage), not in the engine. index.html applies it before the first paint

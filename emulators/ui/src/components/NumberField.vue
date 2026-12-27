@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <input type="number" :min="min" :max="max" :step="step" :value="text" @focus="focused = true"
          @blur="blur" @input="text = ($event.target as HTMLInputElement).value" @change="change"

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div class="hk-value-node" data-testid="value-node" :data-target="data.blockLabel + '.' + data.port"
        :class="{editing}" :title="editing ? '' : can.edit ? data.value + ' (double-click to change)' : data.value" @dblclick.stop="edit">

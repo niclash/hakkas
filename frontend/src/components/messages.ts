@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The messages panel (06 §4.12): the engine's mirrored log lines (network:output and an error
 // line's network:error, 05 §4) and the refusals shown in the error bar, newest last, the
 // oldest dropped beyond a limit. Kept free of Vue so that it can be unit tested.

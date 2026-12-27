@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Page helpers: what a user does in the frontend, and what they see.
 
 import {expect, type Locator, type Page} from "@playwright/test";

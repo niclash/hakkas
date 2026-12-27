@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <!-- A board's picture drawn into rect as shown: its crop, turned about the rect's centre
        (06 §4.15, components/pictures.ts). -->

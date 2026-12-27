@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Selecting blocks in the editor and acting on the selection (06 §4): click, Ctrl/Shift-click,
 // a left-drag marquee on the canvas (Shift/Ctrl: adding), Escape or a click on the canvas, Ctrl+A,
 // Delete or Backspace, F2 (rename), and dragging the selection; a right drag pans (06 §4.0).

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The Platform Abstraction Layer interface (01 §0): the only functions through
  * which the portable core reaches the platform. Each port implements them

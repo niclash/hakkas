@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The open process or block type in the page's address (06 §2.1): "/?process=<id>" or
 // "/?type=<name>", so that it can be bookmarked, a reload keeps it and the browser's back and
 // forward buttons move between what was open. In the query rather than the path: the web

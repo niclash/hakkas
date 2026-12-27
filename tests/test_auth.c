@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Authorization (protocol/auth.h, 02 §2.3-§2.5) through its Authorizer
  * interface, with a controlled clock and random source and test users made

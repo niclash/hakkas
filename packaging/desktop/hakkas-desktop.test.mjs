@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // node --test packaging/desktop/hakkas-desktop.test.mjs
 import assert from 'node:assert/strict';
 import {mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Starts the Colibri emulator that ./build-debug.sh built, with its UI:
 #
 #   ./run-debug.sh                    the environment that ran last; the UI on http://localhost:8090/

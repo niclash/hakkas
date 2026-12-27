@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #include "engine/ws_server.h"
 
 #include <stdio.h>

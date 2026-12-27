@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import type {ProcessLink} from "@/components/protocols/link";
 import {Cmd, factsOf, History, holds, inverseOf, Link, makeStep, push, StateReader} from "@/components/undo";

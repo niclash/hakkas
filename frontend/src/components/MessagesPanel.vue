@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <section class="hk-messages" data-testid="messages" aria-label="Messages">
     <div class="hk-messages-bar">

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX external environment link (04 §0.1; decided, environment SPI
  * design, step 5; implemented in plan task 22): the environment SPI

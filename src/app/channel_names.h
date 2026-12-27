@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The user's names of the environment's channels (04 §1 "Channel names",
  * 02 §3.7, plan task 69): what is connected to a channel, e.g. "Boiler

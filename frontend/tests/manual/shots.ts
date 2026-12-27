@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Helpers for the manual's screenshots (playwright.manual.config.ts).
 import type {Locator, Page} from "@playwright/test";
 import {fileURLToPath} from "node:url";

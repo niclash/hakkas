@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
 <template>
   <div v-if="secret !== ''" class="hk-app">
     <header class="hk-topbar">

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The credential store (protocol/users.h, 02 §2.2): names and roles, the
  * key derivation, adding, changing and removing users, printing and parsing

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from 'vitest';
 import {evaluate, fit, rollOver, roundTo} from '../src/evaluate.js';
 import {seededRandom} from '../src/random.js';

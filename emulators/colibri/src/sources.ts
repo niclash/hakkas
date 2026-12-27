@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // An input's or signal's source (control protocol §5): a constant or a function of time. This
 // file reads and checks them; evaluating them is the model's (plan task E4).
 import {Checker, isObject, join, type Json} from './check.js';

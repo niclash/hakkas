@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The engine's side of the environment SPI (04 §0, §4). See
  * drivers/environment.h.

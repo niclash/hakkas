@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Timers (01 §3.2 item 7, 03 §2) and timing/Interval (03 §3.1), driven with
  * explicit engine time: the tests play the engine loop, calling

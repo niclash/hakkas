@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Chapter 4, Building the thermostat (examples/thermostat): the process built step by step in
 // the editor as the chapter describes it, on the example's Colibri 8 (a Pt1000 and a relay), with
 // a screenshot at each step. The schedule's blocks (4.8) are made by a second client, as the

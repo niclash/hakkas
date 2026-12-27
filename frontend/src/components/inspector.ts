@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // What the inspector panel shows for the selected blocks (06 §4.2), from the blocks' types
 // (component:component). Kept free of Vue and Rete so that it can be unit tested.
 

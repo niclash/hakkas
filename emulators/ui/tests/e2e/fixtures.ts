@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The end-to-end fixtures: every test gets its own Colibri emulator — the real command, on a
 // free port, with a fresh library holding the test's environment — serving the UI's build,
 // and a page that fails the test on any page error. A test may also use a control client (a

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-only
 """Sets an input of the Colibri emulator and follows an output, over its control socket.
 
 The control protocol (emulators/specifications/01-control-protocol.md) is newline-delimited

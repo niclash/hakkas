@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The POSIX command line (05 §1.2). See platform/posix/cli.h.
  */

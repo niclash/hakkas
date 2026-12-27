@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The store of retained values (05 §2.4), handed to the runtime by the host
  * in HakkasParams.retain_store: a small non-volatile area of bytes that can

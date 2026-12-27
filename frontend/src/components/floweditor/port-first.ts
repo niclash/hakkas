@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // A dialog that gives a process port a counterpart (an environment channel, 06 §4.14, or another
 // process's port, 06 §4.18). From a block port that no process port exposes it first makes one
 // (its name asked, the block port's offered), then sends the command: one undo step, and the port

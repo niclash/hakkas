@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Undo and redo (06 §4.13): this tab's own edits of a process, as steps of graph commands
 // with their inverses. Undoing sends the inverse commands — the engine stays the source of
 // truth — after checking that the process still is as the step left it; a step that someone

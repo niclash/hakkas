@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {Client, RETRY_MS, type Socket} from '@/protocol/client';
 

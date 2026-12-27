@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {ref, type Ref} from "vue";
 
 // Whether a side panel is collapsed (06 §4.6, §4.14): the viewer's choice, kept by the browser

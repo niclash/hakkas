@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Chapter 11, the process map: an outdoor station's temperature linked into the air handling unit
 // (examples/ahu), beside the thermostat (examples/thermostat).
 import {mkdtempSync, readFileSync, writeFileSync} from "node:fs";

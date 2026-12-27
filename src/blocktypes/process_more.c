@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The process/ types decided on 2026-10-15 (03 §3.2-§3.9, §7.1), registered
  * right after process/PID (blocktypes/process.c) in the order of the 03 §3

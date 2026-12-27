@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The math/... block types (03 §3): stateless, event-driven (compute_on_input,
  * TIMER_NONE, state_size 0, the engine-wide change threshold), ports

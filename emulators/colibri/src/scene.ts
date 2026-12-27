@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The scene (control protocol §3.4, spec §8.3): the board, a part per I/O slot, and a row per
 // channel and signal, built from the emulated system. Pictures are served under `assets/`.
 //

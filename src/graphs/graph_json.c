@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The JSON forms of node and edge metadata and of initial values (05 §2.1,
  * 02 §3.4). See graphs/graph_json.h.

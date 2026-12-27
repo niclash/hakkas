@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Where a value node is drawn (06 §4.3). Kept free of Rete so that it can be unit tested.
 
 export type Position = { x: number, y: number };

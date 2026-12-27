@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * The selecting block types of plan Phase 13: math/Min and math/Max
  * (03 §3.10), which ignore an input fed by nothing (BlockCtx.sourced,

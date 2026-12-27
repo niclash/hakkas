@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The editor's context menus (06 §4.4): which items a right-click offers, by what was clicked.
 // Kept free of Vue and Rete so that it can be unit tested; ReteController carries out the
 // actions, each as commands to the engine.

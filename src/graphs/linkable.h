@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * Linkable: the dynamically-typed value every port holds (01 §2.1), with its
  * converters, stringification and parsing.

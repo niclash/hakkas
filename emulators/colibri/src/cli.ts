@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // The command line (spec §3.1).
 import {parseArgs} from 'node:util';
 import path from 'node:path';

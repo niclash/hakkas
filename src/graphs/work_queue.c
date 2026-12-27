@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
 #include "graphs/work_queue.h"
 
 #include <inttypes.h>

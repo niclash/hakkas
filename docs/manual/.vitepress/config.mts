@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 import {defineConfig} from 'vitepress';
 
 // The path the site is served under: HAKKAS_MANUAL_BASE when building, else /hakkas/user-manual/

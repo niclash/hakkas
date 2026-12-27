@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Warning and sanitizer flags for the POSIX build tree, applied to hakkas'
 # own targets only via the hakkas_compile_options interface library.
 
