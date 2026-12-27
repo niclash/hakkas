@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# macOS: the tests, and the Hakkas Desktop installer, installed and tried (packaging/README.md).
+name: macOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'specifications/**', 'src/platform/zephyr/**', 'zephyr/**']
+permissions:
+  contents: read
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    name: ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: arm64, runner: macos-15}
+          - {arch: x86_64, runner: macos-15-intel}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        # A failure's last lines become an annotation, which can be read without logging in.
+        shell: bash -c 'set -o pipefail; bash -e "$1" 2>&1 | tee "$RUNNER_TEMP/log" || { grep -vE "^::" "$RUNNER_TEMP/log" | tail -40 | awk "BEGIN {printf \"::error::\"} {gsub(/%/,\"%25\"); printf \"%s%%0A\", \$0} END {print \"\"}"; exit 1; }' _ {0}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}      # the version counts the commits
+      - uses: actions/setup-node@v7
+        with: {node-version: 24}
+      - name: Tools
+        run: command -v ninja || brew install ninja
+      - name: Build
+        run: cmake --preset debug && cmake --build --preset debug
+      - name: Test
+        run: ctest --preset debug -j4 --output-on-failure
+      - name: Package
+        run: packaging/macos/build.sh
+      - name: Install and try
+        run: packaging/macos/try.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hakkas-desktop-macos-${{ matrix.arch }}
+          path: build/packages/*.pkg
+          if-no-files-found: error

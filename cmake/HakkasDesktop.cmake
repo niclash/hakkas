@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-only
-# The Hakkas Desktop package for Linux (packaging/README.md): hakkas and its editor (installed by
+# The Hakkas Desktop package (packaging/README.md): hakkas and its editor (installed by
 # HAKKAS_PACKAGE), the Colibri emulator, the Node.js it runs on, and the launcher that starts them.
-# packaging/linux/build.sh builds the parts and passes HAKKAS_DESKTOP_PARTS, the directory with
+# packaging/<system>/build.sh builds the parts and passes HAKKAS_DESKTOP_PARTS, the directory with
 # what is not in the source tree: node, LICENSE.nodejs, THIRD-PARTY-NOTICES.txt.
 
 target_compile_options(hakkas_compile_options INTERFACE
-  "SHELL:-include ${PROJECT_SOURCE_DIR}/packaging/linux/glibc_compat.h"
   "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=")      # no path of the build computer in the program
+if(NOT APPLE)
+  target_compile_options(hakkas_compile_options INTERFACE
+    "SHELL:-include ${PROJECT_SOURCE_DIR}/packaging/linux/glibc_compat.h")
+endif()
 
 set(_desktop lib/hakkas-desktop)      # not lib64 or lib/<arch>: the launchers name it
 set(_packaging ${PROJECT_SOURCE_DIR}/packaging)
@@ -20,13 +23,18 @@ install(FILES ${_emulators}/colibri/package.json DESTINATION ${_desktop}/emulato
 install(DIRECTORY ${_emulators}/colibri/dist ${_emulators}/colibri/data DESTINATION ${_desktop}/emulators/colibri)
 install(DIRECTORY ${_emulators}/colibri/node_modules/ws DESTINATION ${_desktop}/emulators/colibri/node_modules)
 install(DIRECTORY ${_emulators}/ui/dist DESTINATION ${_desktop}/emulators/ui)
-install(PROGRAMS ${_packaging}/linux/hakkas-desktop.sh DESTINATION bin RENAME hakkas-desktop)
-install(PROGRAMS ${_packaging}/linux/colibri-emulator.sh DESTINATION bin RENAME colibri-emulator)
+install(PROGRAMS ${_packaging}/desktop/hakkas-desktop.sh DESTINATION bin RENAME hakkas-desktop)
+install(PROGRAMS ${_packaging}/desktop/colibri-emulator.sh DESTINATION bin RENAME colibri-emulator)
+install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${_packaging}/desktop/copyright ${HAKKAS_DESKTOP_PARTS}/LICENSE.nodejs
+  ${HAKKAS_DESKTOP_PARTS}/THIRD-PARTY-NOTICES.txt DESTINATION share/doc/hakkas-desktop)
+
+if(APPLE)
+  return()      # packaging/macos/build.sh makes the app and its installer from these files
+endif()
+
 install(FILES ${_packaging}/linux/hakkas-desktop.desktop DESTINATION share/applications)
 install(FILES ${PROJECT_SOURCE_DIR}/frontend/src/assets/logo.svg
   DESTINATION share/icons/hicolor/scalable/apps RENAME hakkas-desktop.svg)
-install(FILES ${PROJECT_SOURCE_DIR}/LICENSE ${_packaging}/linux/copyright ${HAKKAS_DESKTOP_PARTS}/LICENSE.nodejs
-  ${HAKKAS_DESKTOP_PARTS}/THIRD-PARTY-NOTICES.txt DESTINATION share/doc/hakkas-desktop)
 
 set(CPACK_PACKAGE_NAME hakkas-desktop)
 set(CPACK_PACKAGE_VENDOR CurrentMakers)

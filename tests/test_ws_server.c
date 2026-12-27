@@ -321,7 +321,7 @@ typedef struct {
 static Client client_connect_port(uint16_t port)
 {
 	Client cl = {0};
-	cl.fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	cl.fd = socket(AF_INET, SOCK_STREAM, 0);
 	CHECK(cl.fd >= 0);
 	struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(port)};
 	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);

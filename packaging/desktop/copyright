@@ -8,4 +8,4 @@ with ABSOLUTELY NO WARRANTY.
 
 The third-party software in this package is under its own licences:
 - THIRD-PARTY-NOTICES.txt: the C libraries and the JavaScript packages;
-- LICENSE.nodejs: Node.js (/usr/lib/hakkas-desktop/node), and what it contains.
+- LICENSE.nodejs: Node.js (lib/hakkas-desktop/node), and what it contains.

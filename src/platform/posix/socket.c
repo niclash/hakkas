@@ -5,8 +5,8 @@
  *
  * Decisions (plan task 12): numeric IPv4/IPv6 addresses only (no name
  * resolution); SO_REUSEADDR on listeners; IPV6_V6ONLY off, so "::" serves
- * IPv4 too; TCP_NODELAY on accepted connections; MSG_NOSIGNAL on every send
- * instead of ignoring SIGPIPE process-wide; every call is retried on EINTR.
+ * IPv4 too; TCP_NODELAY on accepted connections; no SIGPIPE from a send
+ * (sys_send), instead of ignoring it process-wide; every call is retried on EINTR.
  */
 #include "platform/pal.h"
 
@@ -17,6 +17,8 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
+
+#include "platform/posix/sys.h"
 
 static enum pal_err from_errno(int err)
 {
@@ -86,7 +88,7 @@ enum pal_err pal_socket_listen(const char *host, uint16_t port, int backlog, pal
 	socklen_t len;
 	if (host == NULL || !parse_addr(host, port, &addr, &len) || backlog < 1)
 		return PAL_ERR_INVALID;
-	int fd = socket(addr.ss_family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	int fd = sys_socket(addr.ss_family);
 	if (fd < 0)
 		return from_errno(errno);
 	int one = 1, zero = 0;
@@ -144,8 +146,7 @@ enum pal_err pal_socket_accept(pal_socket listener, pal_socket *out, struct pal_
 	int fd;
 	do {
 		len = sizeof(addr);
-		fd = accept4(listener, (struct sockaddr *)&addr, &len,
-			     SOCK_NONBLOCK | SOCK_CLOEXEC);
+		fd = sys_accept(listener, (struct sockaddr *)&addr, &len);
 	} while (fd < 0 && errno == EINTR);
 	if (fd < 0)
 		return from_errno(errno);
@@ -182,7 +183,7 @@ enum pal_err pal_socket_write(pal_socket sock, const void *data, size_t len, siz
 		return PAL_ERR_INVALID;
 	ssize_t n;
 	do {
-		n = send(sock, data, len, MSG_NOSIGNAL);
+		n = sys_send(sock, data, len);
 	} while (n < 0 && errno == EINTR);
 	if (n < 0)
 		return from_errno(errno);
@@ -194,7 +195,7 @@ enum pal_err pal_socket_write(pal_socket sock, const void *data, size_t len, siz
 
 void pal_socket_close(pal_socket sock)
 {
-	/* No retry on EINTR: on Linux the descriptor is released anyway, and a
+	/* No retry on EINTR: the descriptor is released anyway, and a
 	 * retry could close one reused by now. */
 	if (sock >= 0)
 		(void)close(sock);

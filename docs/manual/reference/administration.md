@@ -14,6 +14,11 @@ sudo apt install ./hakkas-desktop_*.deb        # Debian, Ubuntu
 sudo dnf install ./hakkas-desktop-*.rpm        # Fedora, RHEL
 ```
 
+On a **Mac** (macOS 13.5 or later), open the `.pkg` for its processor, `arm64` for Apple silicon and
+`x86_64` for Intel. The installer isn't signed yet, so macOS refuses it the first time: go to *System
+Settings* → *Privacy & Security* and choose *Open Anyway*. *Hakkas Desktop* is then among the
+applications. It runs in a Terminal window; close that to stop it.
+
 Appendix D shows how to start it, and Section 16.7 what its commands do and where its files are. The rest of this section is for a computer that controls something.
 
 Hakkas is one program, `hakkas`, and its editor, a set of web files. Build both from the

@@ -6,9 +6,9 @@
 #include "platform/pal.h"
 
 #include <errno.h>
-#include <sys/random.h>
 #include <time.h>
 
+#include "platform/posix/sys.h"
 #include "system/log.h"
 
 static uint64_t clock_base_ms;
@@ -70,8 +70,7 @@ enum pal_err pal_random_bytes(void *buf, size_t len)
 		return PAL_ERR_INVALID;
 	unsigned char *p = buf;
 	while (len > 0) {
-		/* Flags 0: the urandom pool, blocking only until it is first seeded. */
-		ssize_t n = getrandom(p, len, 0);
+		ssize_t n = sys_random(p, len);
 		if (n < 0) {
 			if (errno == EINTR)
 				continue;

@@ -17,7 +17,7 @@ project(hakkas VERSION 0.1.0 LANGUAGES C)
 #   hakkas_core - the portable core library (everything outside src/platform/, 01 §0)
 #   hakkas_pal_posix - the POSIX PAL implementation (src/platform/posix/)
 #   hakkas_cli_posix - the POSIX command line (src/platform/posix/cli.c)
-#   hakkas      - the POSIX runtime (Linux / Raspberry Pi / x86_64 desktop)
+#   hakkas      - the POSIX runtime (Linux, Raspberry Pi, macOS)
 #   tests       - unit tests (CTest)
 # When included from another project via add_subdirectory()/FetchContent, only
 # hakkas_core is built by default. Platform ports such as a future Zephyr
@@ -84,8 +84,8 @@ if(HAKKAS_BUILD_POSIX_RUNTIME OR HAKKAS_BUILD_TESTS)
   find_package(Threads REQUIRED)
   target_link_libraries(hakkas_pal_posix PUBLIC hakkas_core Threads::Threads
     PRIVATE hakkas_compile_options)
-  # The POSIX PAL targets Linux (getrandom, 01 §0), so it may use GNU
-  # extensions; the definition stays private to the PAL sources.
+  # The POSIX PAL is for Linux and macOS (posix/sys.c, 01 §0), so it may use
+  # GNU extensions; the definition stays private to the PAL sources.
   target_compile_definitions(hakkas_pal_posix PRIVATE _GNU_SOURCE)
 
   # The command line (05 §1.2), a library so that tests can run it in-process.
@@ -125,7 +125,7 @@ if(HAKKAS_BUILD_POSIX_RUNTIME)
   endif()
 
   # The desktop package: with the emulator and a launcher (packaging/README.md).
-  option(HAKKAS_DESKTOP "Make the Hakkas Desktop package (packaging/linux/build.sh)" OFF)
+  option(HAKKAS_DESKTOP "Make the Hakkas Desktop package (packaging/README.md)" OFF)
   if(HAKKAS_DESKTOP)
     include(cmake/HakkasDesktop.cmake)
   endif()

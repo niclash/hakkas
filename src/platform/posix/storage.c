@@ -18,6 +18,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "platform/posix/sys.h"
 #include "system/log.h"
 
 #define FILE_MODE 0600
@@ -87,7 +88,7 @@ static int fsync_retry(int fd)
 {
 	int rc;
 	do {
-		rc = fsync(fd);
+		rc = sys_sync(fd);
 	} while (rc != 0 && errno == EINTR);
 	return rc;
 }

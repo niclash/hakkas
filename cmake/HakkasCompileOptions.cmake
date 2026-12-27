@@ -7,6 +7,11 @@ set(HAKKAS_SANITIZERS "" CACHE STRING "Semicolon-separated -fsanitize= list, e.g
 
 add_library(hakkas_compile_options INTERFACE)
 
+# macOS hides what is not POSIX (mkdtemp, INADDR_LOOPBACK) where _POSIX_C_SOURCE is defined.
+if(APPLE)
+  target_compile_definitions(hakkas_compile_options INTERFACE _DARWIN_C_SOURCE)
+endif()
+
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(hakkas_compile_options INTERFACE
     -Wall

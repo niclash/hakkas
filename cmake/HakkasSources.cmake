@@ -116,6 +116,7 @@ set(HAKKAS_POSIX_PAL_SOURCES
   ${HAKKAS_SOURCE_ROOT}/platform/posix/signals.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/socket.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/storage.c
+  ${HAKKAS_SOURCE_ROOT}/platform/posix/sys.c
   ${HAKKAS_SOURCE_ROOT}/platform/posix/wakeup.c
 )
 

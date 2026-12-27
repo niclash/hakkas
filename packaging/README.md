@@ -8,16 +8,22 @@ Colibri emulator and the Node.js the emulator runs on. *Hakkas Desktop* in the m
 |---|---|
 | Debian, Ubuntu (`.deb`) and Fedora, RHEL (`.rpm`), x86_64 | `packaging/linux/build.sh` |
 | the same on arm64 | the same script, on an arm64 computer (not tried yet) |
-| macOS, Windows | to do (`docs/plan.md`, tasks 98 and 99) |
+| macOS 13.5 or later (`.pkg`), Apple silicon and Intel | `packaging/macos/build.sh`; GitHub builds and tries both |
+| Windows | to do (`docs/plan.md`, task 99) |
 
 ## Building
 
 ```sh
-packaging/linux/build.sh           # into build/packages/
+packaging/linux/build.sh           # into build/packages/; on a Mac, packaging/macos/build.sh
 ```
 
-It needs what the development builds need (`docs/building.md`), and `dpkg-dev`, `rpm` and `curl`.
-It makes both packages for the computer's own architecture.
+It needs what the development builds need (`docs/building.md`), and on Linux `dpkg-dev`, `rpm` and
+`curl`, on a Mac the Xcode command line tools. It makes the packages for the computer's own
+architecture. `parts.sh` is what both scripts share.
+
+**Without a Mac**: every push that changes the code makes GitHub build, test, install and try the
+installer on an Apple silicon and an Intel Mac (`.github/workflows/macos.yml`). The installers are
+under *Actions* → *macOS* → the run → *Artifacts*, for anyone logged in to GitHub, for 90 days.
 
 - **Node.js** is the official build, fetched once from nodejs.org into `build/downloads/` and
   checked against `node.sha256`. To update it, put the new release's lines there.
@@ -28,13 +34,22 @@ It makes both packages for the computer's own architecture.
 - **Licences**: `THIRD-PARTY-NOTICES.txt` is made from what is in the package
   (`desktop/notices.mjs`). Hakkas' own is GPL-2.0-only: whoever gets a package must be able to get
   its source too.
-- The packages are not signed yet (`docs/plan.md`, task 106).
+- The packages are not signed yet (`docs/plan.md`, tasks 106 and 107).
 
 ## Installing
 
 ```sh
 sudo apt install ./build/packages/hakkas-desktop_*.deb        # Debian, Ubuntu
 sudo dnf install ./build/packages/hakkas-desktop-*.rpm        # Fedora, RHEL
+```
+
+**macOS**: open the `.pkg`. It is not signed, so macOS refuses it the first time: then choose
+*System Settings* → *Privacy & Security* → *Open Anyway*. Or in Terminal, without that question:
+`sudo installer -pkg hakkas-desktop-….pkg -target /`. To remove it:
+
+```sh
+sudo rm -r "/Applications/Hakkas Desktop.app" /usr/local/bin/{hakkas,hakkas-desktop,colibri-emulator}
+sudo pkgutil --forget com.currentmakers.hakkas-desktop
 ```
 
 ## What is where
@@ -44,6 +59,7 @@ sudo dnf install ./build/packages/hakkas-desktop-*.rpm        # Fedora, RHEL
 | `/usr/bin/hakkas-desktop`, `hakkas`, `colibri-emulator` | the commands |
 | `/usr/share/hakkas/web` | the editor |
 | `/usr/lib/hakkas-desktop/` | the launcher (`desktop/hakkas-desktop.mjs`), Node.js, the emulator, the examples |
+| macOS: `/Applications/Hakkas Desktop.app` | all of the above, in `Contents/Resources/{bin,share,lib}`; the commands are links in `/usr/local/bin` |
 | `~/.config/hakkas-desktop/` | the user's `hakkas.json` and `users.json` |
 | `~/.local/share/hakkas-desktop/` | the user's processes |
 | `~/.local/share/colibri-emulator/` | the emulated controllers, shared with an emulator started by hand |

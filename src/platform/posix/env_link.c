@@ -14,7 +14,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -23,6 +22,7 @@
 #include "drivers/env_description.h"
 #include "graphs/graph_json.h"
 #include "platform/pal.h"
+#include "platform/posix/sys.h"
 #include "system/log.h"
 
 /* The outgoing buffer, and the room a write line needs at most (a port id of
@@ -49,7 +49,7 @@ struct PosixEnvLink {
 	HakkasEnvDescription *desc; /* the first description, owned */
 	bool desc_invalid;	    /* startup: the description did not validate */
 	HakkasEnvSink *sink;	    /* from start */
-	int wake;		    /* eventfd: a write is pending, or stop */
+	SysWake wake;		    /* a write is pending, or stop */
 	pthread_t thread;
 	bool thread_started;
 
@@ -178,7 +178,7 @@ static void set_state(PosixEnvLink *l, enum posix_env_link_state st)
 /* A new non-blocking connection to the program, or -1. */
 static int link_connect(const PosixEnvLink *l)
 {
-	int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	int fd = sys_socket(AF_UNIX);
 	if (fd < 0)
 		return -1;
 	struct sockaddr_un addr;
@@ -229,7 +229,7 @@ static void close_conn(PosixEnvLink *l)
 static bool flush_out(PosixEnvLink *l)
 {
 	while (l->out_len > 0) {
-		ssize_t n = send(l->fd, l->out, l->out_len, MSG_NOSIGNAL);
+		ssize_t n = sys_send(l->fd, l->out, l->out_len);
 		if (n < 0) {
 			if (errno == EINTR)
 				continue;
@@ -525,19 +525,12 @@ static bool is_stopping(PosixEnvLink *l)
 	return stopping;
 }
 
-static void drain_wake(PosixEnvLink *l)
-{
-	uint64_t n;
-	while (read(l->wake, &n, sizeof(n)) == (ssize_t)sizeof(n))
-		;
-}
-
 /* Wait for a wakeup (a write, stop) at most timeout_ms (-1: no limit). */
 static void wait_wake(PosixEnvLink *l, int timeout_ms)
 {
-	struct pollfd p = {l->wake, POLLIN, 0};
+	struct pollfd p = {l->wake.in, POLLIN, 0};
 	if (poll(&p, 1, timeout_ms) > 0)
-		drain_wake(l);
+		sys_wake_clear(l->wake.in);
 }
 
 static void disconnected(PosixEnvLink *l, const char *why)
@@ -559,7 +552,7 @@ static void exchange(PosixEnvLink *l)
 		fill_out(l);
 	struct pollfd p[2] = {
 		{l->fd, (short)(POLLIN | (l->out_len > 0 ? POLLOUT : 0)), 0},
-		{l->wake, POLLIN, 0},
+		{l->wake.in, POLLIN, 0},
 	};
 	if (poll(p, 2, -1) < 0) {
 		if (errno != EINTR)
@@ -567,7 +560,7 @@ static void exchange(PosixEnvLink *l)
 		return;
 	}
 	if (p[1].revents & POLLIN)
-		drain_wake(l);
+		sys_wake_clear(l->wake.in);
 	if ((p[0].revents & POLLOUT) && !flush_out(l)) {
 		disconnected(l, "write failed");
 		return;
@@ -773,11 +766,7 @@ static int link_start(void *ctx, HakkasEnvSink *sink)
 
 static void wake_link(PosixEnvLink *l)
 {
-	uint64_t one = 1;
-	ssize_t n;
-	do
-		n = write(l->wake, &one, sizeof(one));
-	while (n < 0 && errno == EINTR);
+	sys_wake_set(l->wake.out);
 }
 
 static void link_stop(void *ctx)
@@ -848,15 +837,14 @@ bool posix_env_link_create(const char *path, uint32_t retry_ms, PosixEnvLink **o
 	memcpy(l->path, path, len + 1);
 	l->retry_ms = retry_ms > 0 ? retry_ms : 1;
 	l->fd = -1;
-	l->wake = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+	bool wakeable = sys_wake_open(&l->wake);
 	l->in = malloc(IN_INITIAL);
 	l->in_cap = IN_INITIAL;
 	l->out = malloc(OUT_CAP);
-	if (l->wake < 0 || l->in == NULL || l->out == NULL ||
+	if (!wakeable || l->in == NULL || l->out == NULL ||
 	    pthread_mutex_init(&l->lock, NULL) != 0) {
 		log_error("environment at %s: cannot create the link: %s", path, strerror(errno));
-		if (l->wake >= 0)
-			close(l->wake);
+		sys_wake_close(&l->wake);
 		free(l->in);
 		free(l->out);
 		free(l);
@@ -901,7 +889,7 @@ void posix_env_link_destroy(PosixEnvLink *l)
 	if (l->thread_started)
 		link_stop(l);
 	close_conn(l);
-	close(l->wake);
+	sys_wake_close(&l->wake);
 	pthread_mutex_destroy(&l->lock);
 	env_description_free(l->desc);
 	free(l->sens_base);

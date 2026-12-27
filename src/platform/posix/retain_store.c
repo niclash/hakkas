@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "platform/posix/sys.h"
 #include "system/log.h"
 
 /* ctx is the descriptor itself. */
@@ -58,7 +59,7 @@ static int store_write(void *ctx, uint32_t offset, const void *buf, uint32_t len
 {
 	if (write_all(fd_of(ctx), offset, buf, len) != 0)
 		return -1;
-	(void)sync_file_range(fd_of(ctx), offset, len, SYNC_FILE_RANGE_WRITE);
+	sys_start_sync(fd_of(ctx), offset, len);
 	return 0;
 }
 
@@ -66,7 +67,7 @@ static int store_flush(void *ctx)
 {
 	int rc;
 	do
-		rc = fdatasync(fd_of(ctx));
+		rc = sys_sync_data(fd_of(ctx));
 	while (rc != 0 && errno == EINTR);
 	return rc;
 }

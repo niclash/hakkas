@@ -283,7 +283,7 @@ const char *e2e_payload_str(const char *message, const char *key)
 bool e2e_tcp_connect(E2eClient *c, uint16_t port, int rcvbuf)
 {
 	*c = (E2eClient){.fd = -1};
-	c->fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	c->fd = socket(AF_INET, SOCK_STREAM, 0);
 	CHECK(c->fd >= 0);
 	if (c->fd < 0)
 		return false;

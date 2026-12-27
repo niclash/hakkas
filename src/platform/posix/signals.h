@@ -2,7 +2,7 @@
 /*
  * POSIX stop signals (01 §0.2, plan task 12): SIGINT and SIGTERM ask the
  * engine loop to stop (pal_request_stop), which then closes its sockets and
- * returns. SIGPIPE is left alone: sockets write with MSG_NOSIGNAL.
+ * returns. SIGPIPE is left alone: a socket write raises none (sys.h).
  */
 #ifndef HAKKAS_PLATFORM_POSIX_SIGNALS_H
 #define HAKKAS_PLATFORM_POSIX_SIGNALS_H

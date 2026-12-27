@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>com.currentmakers.hakkas-desktop</string>
+	<key>CFBundleName</key><string>Hakkas Desktop</string>
+	<key>CFBundleExecutable</key><string>hakkas-desktop</string>
+	<key>CFBundleIconFile</key><string>hakkas-desktop</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>@VERSION@</string>
+	<key>CFBundleVersion</key><string>@BUILD@</string>
+	<key>LSMinimumSystemVersion</key><string>@MINIMUM@</string>
+	<!-- The executable is a script: without this, macOS may ask to install Rosetta. -->
+	<key>LSArchitecturePriority</key><array><string>@ARCH@</string></array>
+	<!-- No icon in the Dock: the window is Terminal's. -->
+	<key>LSUIElement</key><true/>
+	<key>NSHumanReadableCopyright</key><string>CurrentMakers. GNU General Public License, version 2.</string>
+</dict>
+</plist>

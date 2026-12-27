@@ -449,8 +449,8 @@ static void test_describe_topology(void)
 static uint16_t free_port_pair(void)
 {
 	for (int i = 0; i < 50; i++) {
-		int a = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
-		int b = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+		int a = socket(AF_INET, SOCK_STREAM, 0);
+		int b = socket(AF_INET, SOCK_STREAM, 0);
 		struct sockaddr_in sa = {.sin_family = AF_INET};
 		sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 		socklen_t len = sizeof(sa);
@@ -701,7 +701,7 @@ static void test_run_bindings(void)
 	char sock[108];
 	snprintf(sock, sizeof(sock), "/tmp/hakkas-cli-env-%d.sock", (int)getpid());
 	unlink(sock);
-	env_srv.listen_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	env_srv.listen_fd = socket(AF_UNIX, SOCK_STREAM, 0);
 	struct sockaddr_un addr = {.sun_family = AF_UNIX};
 	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", sock);
 	CHECK(bind(env_srv.listen_fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);

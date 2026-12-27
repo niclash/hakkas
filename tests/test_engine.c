@@ -37,7 +37,7 @@
 /* Open descriptors of this process. */
 static int fd_count(void)
 {
-	DIR *d = opendir("/proc/self/fd");
+	DIR *d = opendir("/dev/fd");
 	CHECK(d != NULL);
 	if (d == NULL)
 		return -1;
@@ -160,7 +160,7 @@ static void refused(const Config *cfg, bool ephemeral, const char *what)
 /* A listening socket on 127.0.0.1 (port 0: any); its port in *port. */
 static int hold_port(uint16_t want, uint16_t *port)
 {
-	int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(want)};
 	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	if (fd < 0 || bind(fd, (struct sockaddr *)&a, sizeof(a)) != 0 || listen(fd, 1) != 0) {

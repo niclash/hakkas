@@ -22,6 +22,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #include "app/file_names.h"
 #include "app/graph_files.h"

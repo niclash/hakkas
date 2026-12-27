@@ -143,7 +143,7 @@ static void server_up(const char *describe, const char *current)
 	srv.stop = false;
 	pthread_mutex_unlock(&srv.lock);
 	unlink(srv.path);
-	srv.listen_fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	srv.listen_fd = socket(AF_UNIX, SOCK_STREAM, 0);
 	CHECK(srv.listen_fd >= 0);
 	struct sockaddr_un addr = {.sun_family = AF_UNIX};
 	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", srv.path);

@@ -35,7 +35,7 @@ static Loop loop;
 
 static int count_fds(void)
 {
-	DIR *d = opendir("/proc/self/fd");
+	DIR *d = opendir("/dev/fd");
 	if (d == NULL)
 		return -1;
 	int n = 0;
@@ -94,7 +94,7 @@ static bool run_until(pred_fn pred, void *arg)
  * non-blocking. The kernel completes the handshake before accept. */
 static int client_connect(uint16_t port)
 {
-	int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	CHECK(fd >= 0);
 	struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(port)};
 	a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -396,7 +396,7 @@ static void test_ipv6(void)
 	LoopListenerConfig cfg = {
 		.host = "::1", .out_cap = 64, .on_accept = echo_accept, .ctx = &srv};
 	CHECK(loop_listen(&loop, &cfg, &l) == PAL_OK);
-	int fd = socket(AF_INET6, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	int fd = socket(AF_INET6, SOCK_STREAM, 0);
 	CHECK(fd >= 0);
 	struct sockaddr_in6 a = {.sin6_family = AF_INET6};
 	a.sin6_port = htons(loop_listener_port(l));
@@ -449,7 +449,7 @@ static void test_slow_reader(void)
 	srv.chunk = 4000;
 	setup(true);
 	LoopListener *l = listen_local(stream_accept, 16384, 0);
-	int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	int small = 4096;
 	CHECK(setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &small, sizeof(small)) == 0);
 	struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(loop_listener_port(l))};

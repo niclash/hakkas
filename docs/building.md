@@ -5,7 +5,7 @@ Which build, and where it is described in full:
 | To | Do | More |
 |---|---|---|
 | work on Hakkas on this computer | "Desktop, for development" below | [README](../README.md) |
-| make the installable desktop packages | `packaging/linux/build.sh` | [packaging](../packaging/README.md) |
+| make the installable desktop packages | `packaging/linux/build.sh`, or `packaging/macos/build.sh` on a Mac | [packaging](../packaging/README.md) |
 | make a Colibri's firmware, with Hakkas and Lua | "Firmware" below | `colibri-manifest/CLAUDE.md`, `colibri-runtime/README.md` |
 
 ## Firmware: Zephyr with Hakkas and Lua

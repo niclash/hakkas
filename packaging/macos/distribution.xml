@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-only -->
+<installer-gui-script minSpecVersion="2">
+	<title>Hakkas Desktop</title>
+	<options customize="never" require-scripts="false" hostArchitectures="@ARCH@"/>
+	<domains enable_localSystem="true"/>
+	<volume-check>
+		<allowed-os-versions><os-version min="@MINIMUM@"/></allowed-os-versions>
+	</volume-check>
+	<choices-outline><line choice="all"/></choices-outline>
+	<choice id="all" title="Hakkas Desktop"><pkg-ref id="com.currentmakers.hakkas-desktop"/></choice>
+	<pkg-ref id="com.currentmakers.hakkas-desktop" version="@VERSION@">hakkas-desktop.pkg</pkg-ref>
+</installer-gui-script>

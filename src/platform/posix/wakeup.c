@@ -4,15 +4,15 @@
  * request and pal_poll (01 §0.2, §3.2).
  *
  * Decisions (plan task 12):
- *  - The wakeup is one eventfd (Linux, like getrandom; a self-pipe would need
- *    two descriptors). pal_poll always polls it along with the caller's
+ *  - The wakeup is a SysWake (sys.h): an eventfd, or a pipe where there is none.
+ *    pal_poll always polls it along with the caller's
  *    sockets and reads it to reset it when it fired.
  *  - The handoff is a mutex-protected ring of PAL_HANDOFF_CAPACITY work
- *    entries. A push writes the eventfd only when no wakeup is pending yet
+ *    entries. A push sets it only when no wakeup is pending yet
  *    (the flag is cleared by pal_handoff_take), so a burst of pushes costs one
  *    write. A wakeup is never lost: an entry pushed while one is pending is
  *    taken by the take that follows the pending wakeup's poll.
- *  - The stop request is a lock-free atomic flag plus an eventfd write, both
+ *  - The stop request is a lock-free atomic flag plus the wakeup, both
  *    async-signal-safe, so the SIGINT/SIGTERM handlers (signals.c) call
  *    pal_request_stop directly.
  */
@@ -25,14 +25,15 @@
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/eventfd.h>
-#include <unistd.h>
 
+#include "platform/posix/sys.h"
 #include "system/log.h"
 
 _Static_assert(PAL_HANDOFF_CAPACITY >= 1, "PAL_HANDOFF_CAPACITY out of range");
 
-static atomic_int wake_fd = -1;
+/* The wakeup: polled by the engine thread, set by any thread or signal handler. */
+static SysWake wakeup = {-1, -1};
+static atomic_int wake_fd = -1; /* wakeup.out while the loop is open */
 static atomic_bool stop_flag;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -55,22 +56,15 @@ static size_t fds_cap;
 static void wake(void)
 {
 	int fd = atomic_load(&wake_fd);
-	if (fd < 0)
-		return;
-	uint64_t one = 1;
-	ssize_t n;
-	do {
-		n = write(fd, &one, sizeof(one));
-	} while (n < 0 && errno == EINTR);
-	/* EAGAIN: the counter is saturated, so the wakeup is pending anyway. */
+	if (fd >= 0)
+		sys_wake_set(fd);
 }
 
 enum pal_err pal_loop_open(void)
 {
 	if (atomic_load(&wake_fd) >= 0)
 		return PAL_ERR_INVALID;
-	int fd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
-	if (fd < 0) {
+	if (!sys_wake_open(&wakeup)) {
 		log_error("cannot create the event loop's wakeup (errno %d)", errno);
 		return PAL_ERR_UNAVAILABLE;
 	}
@@ -78,7 +72,7 @@ enum pal_err pal_loop_open(void)
 	memset(&handoff, 0, sizeof(handoff));
 	handoff.open = true;
 	pthread_mutex_unlock(&lock);
-	atomic_store(&wake_fd, fd);
+	atomic_store(&wake_fd, wakeup.out);
 	/* A stop requested before the loop opened (e.g. an early SIGINT) still
 	 * applies: the flag is kept, and the first poll sees it. */
 	if (atomic_load(&stop_flag))
@@ -96,9 +90,8 @@ void pal_loop_close(void)
 		handoff.len--;
 	}
 	pthread_mutex_unlock(&lock);
-	int fd = atomic_exchange(&wake_fd, -1);
-	if (fd >= 0)
-		close(fd);
+	atomic_store(&wake_fd, -1);
+	sys_wake_close(&wakeup);
 	atomic_store(&stop_flag, false);
 	free(fds);
 	fds = NULL;
@@ -204,7 +197,7 @@ static uint8_t from_poll_revents(short rev)
 enum pal_err pal_poll(struct pal_pollfd *set, size_t n, uint32_t timeout_ms, size_t *ready)
 {
 	*ready = 0;
-	int wfd = atomic_load(&wake_fd);
+	int wfd = wakeup.in;
 	if (wfd < 0 || (set == NULL && n > 0))
 		return PAL_ERR_INVALID;
 	if (n + 1 > fds_cap) {
@@ -236,13 +229,8 @@ enum pal_err pal_poll(struct pal_pollfd *set, size_t n, uint32_t timeout_ms, siz
 			return PAL_OK;
 		return PAL_ERR_IO;
 	}
-	if (fds[n].revents & POLLIN) {
-		uint64_t count;
-		ssize_t r;
-		do {
-			r = read(wfd, &count, sizeof(count));
-		} while (r < 0 && errno == EINTR);
-	}
+	if (fds[n].revents & POLLIN)
+		sys_wake_clear(wfd);
 	size_t k = 0;
 	for (size_t i = 0; i < n; i++) {
 		set[i].revents = from_poll_revents(fds[i].revents);

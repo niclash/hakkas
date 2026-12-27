@@ -174,7 +174,7 @@ typedef struct {
 static Client client_connect_rcvbuf(int rcvbuf)
 {
 	Client cl = {0};
-	cl.fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+	cl.fd = socket(AF_INET, SOCK_STREAM, 0);
 	CHECK(cl.fd >= 0);
 	if (rcvbuf > 0)
 		CHECK(setsockopt(cl.fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof(rcvbuf)) == 0);
