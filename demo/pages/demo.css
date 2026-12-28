@@ -20,6 +20,7 @@ button:disabled { opacity: .45; cursor: default; }
 .top { padding: 1rem 1.5rem; }
 .landing main { max-width: 1240px; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
 .lead { font-size: 1.15rem; color: #cbd5e1; max-width: 46rem; }
+.warning { max-width: 52rem; margin: 1.5rem 0 0; padding: .8rem 1.2rem; border-left: 4px solid #f59e0b; background: #451a03; color: #fef3c7; border-radius: 0 .5rem .5rem 0; }
 .level { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: 1.5rem; margin-top: 1.5rem; }
 .level:not(.own) { display: flex; gap: 2rem; align-items: center; justify-content: space-between; }
 .level p { margin: .4rem 0; max-width: 52rem; }
@@ -53,6 +54,7 @@ button:disabled { opacity: .45; cursor: default; }
 .instance { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 .bar { display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; padding: .4rem .8rem; background: var(--surface); border-bottom: 1px solid var(--line); font-size: .92rem; }
 .gap { flex: 1; }
+.experimental { color: #fbbf24; font-size: .85rem; }
 .login { color: var(--soft); }
 .copy { background: #1e293b; border: 1px solid #334155; border-radius: .3rem; padding: .05rem .45rem; font-family: ui-monospace, monospace; font-size: .85rem; }
 .copy.copied { background: #065f46; }
