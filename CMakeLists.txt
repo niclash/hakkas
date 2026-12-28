@@ -11,7 +11,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
     "Then remove the CMakeCache.txt and CMakeFiles/ this attempt created.")
 endif()
 
-project(hakkas VERSION 0.2.0 LANGUAGES C)
+project(hakkas VERSION 0.2.1 LANGUAGES C)
 if(WIN32)
   enable_language(RC)
 endif()

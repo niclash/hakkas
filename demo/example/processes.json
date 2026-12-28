@@ -26,15 +26,15 @@
           "lit": {
             "component": "timing/Pulse",
             "metadata": {
-              "x": 400,
-              "y": 120
+              "x": 422,
+              "y": -156
             }
           },
           "dark": {
             "component": "compare/Less",
             "metadata": {
-              "x": 400,
-              "y": 360
+              "x": 547,
+              "y": 570
             }
           },
           "light": {
@@ -147,15 +147,15 @@
           "knob": {
             "component": "process/Linear",
             "metadata": {
-              "x": 40,
-              "y": 80
+              "x": 41,
+              "y": -3
             }
           },
           "setpoint": {
             "component": "process/SelectIn",
             "metadata": {
-              "x": 400,
-              "y": 120
+              "x": 427,
+              "y": -124
             }
           },
           "regulator": {
@@ -366,8 +366,8 @@
           "level": {
             "component": "process/Linear",
             "metadata": {
-              "x": 40,
-              "y": 200
+              "x": -47,
+              "y": 132
             }
           },
           "pump": {
@@ -401,22 +401,22 @@
           "alarm": {
             "component": "process/Alarm",
             "metadata": {
-              "x": 820,
-              "y": 480
+              "x": 866,
+              "y": 616
             }
           },
           "lamp": {
             "component": "logic/Not",
             "metadata": {
-              "x": 1200,
-              "y": 480
+              "x": 1257,
+              "y": 599
             }
           },
           "starts": {
             "component": "process/Counter",
             "metadata": {
-              "x": 820,
-              "y": -330
+              "x": 845,
+              "y": -425
             }
           }
         },
