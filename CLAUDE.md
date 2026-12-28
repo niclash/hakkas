@@ -33,6 +33,8 @@ CMake is the canonical build system. The repository is a plain CMake project wit
 
 There is one developer. For now, commit directly on `main`; don't create feature branches.
 
+Before each commit, bump the micro part of the version (`project(hakkas VERSION x.y.z` in `CMakeLists.txt`, the only place it is kept): 0.2.0 → 0.2.1. The user decides when the major or minor part changes.
+
 ## Terminology
 
 "Graph" and "process" mean the same thing. "Group" and "composite block type" mean the same thing (`00-README.md`, Terminology).
