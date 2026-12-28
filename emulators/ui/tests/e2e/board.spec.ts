@@ -22,7 +22,7 @@ test('shows the board with its parts and the channels at their points', async ({
     const broken = await page.locator('svg image').evaluateAll(images => Promise.all(images.map(i =>
         fetch((i as SVGImageElement).href.baseVal).then(r => r.status))));
     expect(broken.every(s => s === 200)).toBe(true);
-    await expect(point(page, 'io1.ai.1')).toHaveAttribute('data-value', /^0(\.00\d+)?$/);
+    await expect(point(page, 'io1.ai.1')).toHaveAttribute('data-value', /^0\.00\d$/);
     await expect(point(page, 'io3.dq.1')).toHaveClass(/output/);
 });
 
@@ -35,7 +35,7 @@ test('a number input opens its slider where it is; a value set there comes back'
     await popover.getByTestId('board-number').fill('4.5');
     await popover.getByTestId('board-number').press('Enter');
     await expect.poll(() => control.values['io1.ai.1.source']).toBe(4.5);
-    await expect(point(page, 'io1.ai.1')).toHaveAttribute('data-value', /^4\.5$|^4\.49$|^4\.51$/);
+    await expect(point(page, 'io1.ai.1')).toHaveAttribute('data-value', /^4\.(49|50|51)\d$/);
     await popover.getByTestId('board-slider').fill('2');
     await expect.poll(() => control.values['io1.ai.1.source']).toBe(2);
     // "In the list…" closes it and marks the row.

@@ -28,7 +28,7 @@
           <title>{{ tooltip(r.row) }}</title>
           <circle v-if="round(r.row)" :cx="r.x" :cy="r.y" r="7"/>
           <template v-else>
-            <rect :x="r.x - width(r.row) / 2" :y="r.y - 8" :width="width(r.row)" height="16" rx="4"/>
+            <rect :x="r.x - width(r.row) / 2" :y="r.y - BADGE_HEIGHT / 2" :width="width(r.row)" :height="BADGE_HEIGHT" rx="4"/>
             <text :x="r.x" :y="r.y + 3.5">{{ text(r.row) }}</text>
           </template>
         </g>
@@ -60,7 +60,7 @@
 import {computed, ref, shallowRef, watch} from 'vue';
 import type {Client} from '../protocol/client';
 import type {Json, Rect, Row} from '../protocol/types';
-import {describeSource, formatValue, kindOf, stepOf} from '../sources';
+import {BADGE_HEIGHT, BADGE_WIDTH, badgeText, describeSource, formatValue, kindOf, spread, stepOf} from '../sources';
 import NumberField from './NumberField.vue';
 import {partLabel} from './part-label';
 
@@ -92,15 +92,19 @@ const cy = (r: Rect) => (r.y + r.h / 2) * H.value;
 // The filled parts with a place; an empty place shows the board's own slot.
 const placed = computed(() => m.scene.parts.filter(p => p.rect !== undefined && p.type !== null));
 
-// The rows with a point; several at one point are stacked downwards.
+// The rows with a point; several at one point are stacked downwards, and numbers beside each other
+// moved apart.
 const points = computed(() => {
   const seen = new Map<string, number>();
-  return m.scene.rows.filter(r => r.at !== undefined).map(row => {
+  const all = m.scene.rows.filter(r => r.at !== undefined).map(row => {
     const at = `${row.at!.x},${row.at!.y}`;
     const n = seen.get(at) ?? 0;
     seen.set(at, n + 1);
     return {row, x: row.at!.x * W, y: row.at!.y * H.value + 18 * n};
   });
+  const numbers = all.filter(p => p.row.type === 'number');
+  spread(numbers).forEach((x, i) => numbers[i]!.x = x);
+  return all;
 });
 
 // ---- Values ----------------------------------------------------------------------------
@@ -110,17 +114,18 @@ const source = (r: Row) => m.values[`${r.key}.source`];
 const constant = (r: Row) => r.kind === 'input' && kindOf(source(r)) === 'constant';
 const slider = (r: Row) => r.control !== 'number' && r.min !== undefined && r.max !== undefined;
 const round = (r: Row) => r.type === 'bool';
-// On the picture room is short: three significant digits (whole numbers from 1000 on), no unit;
-// the list and the tooltip have the value as it is.
+// On the picture room is short: a number in four digits, without its unit (badgeText); the list
+// and the tooltip have the value as it is.
 const text = (r: Row) => {
   const v = value(r);
   if (v === null || v === undefined)
     return '–';
   if (typeof v !== 'number')
     return v === true ? 'on' : v === false ? 'off' : String(v);
-  return Math.abs(v) >= 1000 ? String(Math.round(v)) : String(Number(v.toPrecision(3)));
+  return badgeText(v);
 };
-const width = (r: Row) => 6 + 6 * text(r).length;
+// A number's box keeps its width, whatever the value.
+const width = (r: Row) => r.type === 'number' ? BADGE_WIDTH : 6 + 6 * text(r).length;
 const classes = (r: Row) => [r.kind, value(r) === true ? 'on' : value(r) === false ? 'off' : '',
   value(r) === null || value(r) === undefined ? 'none' : '', constant(r) && r.type === 'bool' ? 'operable' : ''];
 const tooltip = (r: Row) => [`${r.label} (${r.kind})`, r.description,

@@ -47,11 +47,14 @@ test("shows the device with its live values, links to help, and pops out", async
 
     // No value yet; an actuator never written is not driven.
     await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "–");
+    const width = () => badge(page, "io1-ai[1]").locator("rect").getAttribute("width");
+    const before = await width();
     await expect(badge(page, "io2-dq")).toHaveClass(/none/);
     // The values as they come, on the picture and in the list of the channels without a point.
     engine.environmentSend({value: {port: "io1-ai", index: 1, value: 3.25}});
     engine.environmentSend({value: {port: "temp", value: 21.5}});
-    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "3.25");
+    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "3.250");
+    expect(await width()).toBe(before);     // its border stands still
     await expect(badge(page, "io1-ai[1]").locator("title")).toContainText("io1-ai[1] (in): 3.25 V");
     const temp = page.locator("[data-testid=device-other-channel][data-channel=temp]");
     await expect(temp).toContainText("21.5 °C");
@@ -63,14 +66,14 @@ test("shows the device with its live values, links to help, and pops out", async
     await expect(page.getByTestId("device-window")).toHaveCount(0);
     await expect(popup.getByTestId("device-popout")).toHaveCount(0);
     engine.environmentSend({value: {port: "io1-ai", index: 1, value: 4}});
-    await expect(badge(popup, "io1-ai[1]")).toHaveAttribute("data-value", "4");
+    await expect(badge(popup, "io1-ai[1]")).toHaveAttribute("data-value", "4.000");
     await popup.close();
     await expect(page.getByTestId("device-window")).toHaveCount(0);
     await expect(page.getByTestId("env-device")).toHaveAttribute("aria-pressed", "false");
 
     // Again, with the values it has; Close closes it.
     await page.getByTestId("env-device").click();
-    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "4");
+    await expect(badge(page, "io1-ai[1]")).toHaveAttribute("data-value", "4.000");
     await page.getByTestId("device-close").click();
     await expect(page.getByTestId("device-window")).toHaveCount(0);
 });

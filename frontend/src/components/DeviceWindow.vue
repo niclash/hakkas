@@ -36,8 +36,8 @@
           <title>{{ badgeTitle(b) }}</title>
           <circle v-if="b.port.type === 'bool'" :cx="b.x * W" :cy="y(b)" r="7"/>
           <template v-else>
-            <rect :x="b.x * W - textWidth(b) / 2" :y="y(b) - 8" :width="textWidth(b)" height="16" rx="4"/>
-            <text :x="b.x * W" :y="y(b) + 3.5">{{ badgeText(value(b)) }}</text>
+            <rect :x="x(b) - BADGE_WIDTH / 2" :y="y(b) - BADGE_HEIGHT / 2" :width="BADGE_WIDTH" :height="BADGE_HEIGHT" rx="4"/>
+            <text :x="x(b)" :y="y(b) + 3.5">{{ badgeText(value(b)) }}</text>
           </template>
         </g>
       </svg>
@@ -64,7 +64,7 @@ import BoardImage from "@/components/BoardImage.vue";
 import {vueModel} from "@/components/model";
 import {boundTo, environment} from "@/components/environment";
 import {channelLabel, channelText, portChannelName} from "@/components/bindings";
-import {Badge, badgeText, device, layout, valueKey, valueText, watchDevice} from "@/components/device";
+import {Badge, BADGE_HEIGHT, BADGE_WIDTH, badgeText, device, layout, spread, valueKey, valueText, watchDevice} from "@/components/device";
 import {Loaded, picture, shownSize} from "@/components/pictures";
 import type {EnvPort, EnvRect} from "@/components/protocols/environment";
 
@@ -107,9 +107,15 @@ const key = (c: Channel) => valueKey(c.env, c.index);
 const label = (c: Channel) => channelLabel(c.env, c.index);
 const name = (c: Channel) => portChannelName(c.port, c.index);
 const value = (c: Channel) => device.values[key(c)];
-const textWidth = (c: Channel) => 6 + 6 * badgeText(value(c)).length;
 // Badges at one point are stacked downwards.
 const y = (b: Badge) => b.y * (board.value?.h ?? 0) + b.stack * 18;
+// The number badges side by side, not on each other.
+const numbersAt = computed(() => {
+  const numbers = view.value.badges.filter(b => b.port.type !== "bool");
+  const at = spread(numbers.map(b => ({x: b.x * W, y: y(b)})));
+  return new Map(numbers.map((b, i) => [key(b), at[i]!]));
+});
+const x = (b: Badge) => numbersAt.value.get(key(b)) ?? b.x * W;
 
 // A sensor or actuator; on or off; an actuator never written is not driven.
 const badgeClass = (c: Channel) => {

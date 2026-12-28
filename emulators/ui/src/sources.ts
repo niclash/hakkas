@@ -119,6 +119,46 @@ export function formatValue(value: Json | undefined, row: Pick<Row, 'type' | 're
     return String(value);
 }
 
+// A number as a badge on the picture shows it, where room is short: four digits and the decimal
+// point (5.012, 21.37, 230.0), whole from 1000 on, no unit. Never longer than BADGE_CHARS, which
+// is every number badge's width, so that its border stands still while the value changes.
+export const BADGE_CHARS = 6;     // a sign, four digits and the point
+
+export function badgeText(v: number): string {
+    const size = Math.abs(v);
+    if (Number.isNaN(v))
+        return 'NaN';
+    for (let decimals = 3; decimals > 0; decimals--) {
+        const text = size.toFixed(decimals);
+        if (text.length <= 5)       // four digits and the point
+            return (v < 0 && Number(text) !== 0 ? '-' : '') + text;
+    }
+    const whole = String(Math.round(v));
+    return whole.length <= BADGE_CHARS ? whole : v.toExponential(v < 0 ? 0 : 1).replace('+', '');
+}
+
+// The number badges' size on the picture, in its units (the picture is 1000 wide).
+export const BADGE_WIDTH = 40;
+export const BADGE_HEIGHT = 16;
+
+// Where the number badges are drawn: at their points, but moved apart sideways, equally, where two
+// beside each other would overlap (a Pt1000's terminals are closer than two badges are wide).
+export function spread(points: {x: number, y: number}[]): number[] {
+    const at = points.map(p => p.x);
+    const pitch = BADGE_WIDTH + 2;      // and the border
+    points.forEach((p, i) => {
+        for (let j = 0; j < i; j++) {
+            const apart = Math.abs(at[i]! - at[j]!);
+            if (Math.abs(p.y - points[j]!.y) >= BADGE_HEIGHT || apart >= pitch || apart === 0)
+                continue;
+            const move = (pitch - apart) / 2 * Math.sign(at[i]! - at[j]!);
+            at[i]! += move;
+            at[j]! -= move;
+        }
+    });
+    return at;
+}
+
 // A slider's step: the resolution, or a hundredth of the range.
 export function stepOf(row: Pick<Row, 'min' | 'max' | 'resolution'>): number {
     if (row.resolution !== undefined)

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from "vitest";
 import {cropOf, drawing, loadPicture, Loaded, PictureDeps, rotationOf, shownSize} from "@/components/pictures";
-import {badgeText, layout, valueKey, valueText} from "@/components/device";
+import {BADGE_CHARS, badgeText, layout, spread, valueKey, valueText} from "@/components/device";
 import type {EnvDescription} from "@/components/protocols/environment";
 
 // 06 §4.15 (plan task 78): where a picture comes from, how it is drawn, what goes where.
@@ -139,10 +139,24 @@ describe("a value as shown", () => {
     });
 
     it("on a badge, has three significant digits and no unit", () => {
-        expect(badgeText(21.37)).toBe("21.4");
-        expect(badgeText(3.214)).toBe("3.21");
-        expect(badgeText(0.00512)).toBe("0.00512");
+        expect(badgeText(21.37)).toBe("21.37");
+        expect(badgeText(3.214)).toBe("3.214");
+        expect(badgeText(0.00512)).toBe("0.005");
+        expect(badgeText(4)).toBe("4.000");
+        expect(badgeText(230)).toBe("230.0");
+        expect(badgeText(-12.345)).toBe("-12.35");
+        expect(badgeText(-0.0001)).toBe("0.000");
+        expect(badgeText(9.9996)).toBe("10.00");
+        expect(badgeText(999.96)).toBe("1000");
         expect(badgeText(12345.6)).toBe("12346");
+        for (const v of [1234567, -1234567, 1e12, -1e12, 999999.7, -99999.7, 9.96e9, NaN])
+            expect(badgeText(v).length, String(v)).toBeLessThanOrEqual(BADGE_CHARS);
         expect(badgeText(undefined)).toBe("–");
+    });
+
+    it("moves number badges apart where they would overlap", () => {
+        expect(spread([{x: 100, y: 50}, {x: 132, y: 50}])).toEqual([95, 137]);
+        expect(spread([{x: 132, y: 50}, {x: 100, y: 55}])).toEqual([137, 95]);
+        expect(spread([{x: 100, y: 50}, {x: 150, y: 50}, {x: 110, y: 68}])).toEqual([100, 150, 110]);
     });
 });

@@ -55,7 +55,7 @@ is.
 
 ![The device window: the air handling unit's Colibri 8 running](../images/screenshots/device-window.png)
 
-- **On the picture**: a number shows its value (three digits, without its unit), and a bool is a
+- **On the picture**: a number shows its value (four digits, without its unit), and a bool is a
   dot, filled when on.
   - Sensors are outlined in the accent color, actuators in the running color (blue and green in
     the light theme).

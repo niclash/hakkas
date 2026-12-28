@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import {describe, expect, it} from 'vitest';
-import {decimals, describeSource, formatValue, kindOf, newSource, stepOf} from '@/sources';
+import {BADGE_CHARS, badgeText, decimals, describeSource, formatValue, kindOf, newSource, spread, stepOf} from '@/sources';
 
 describe('sources', () => {
     it('are told apart by their form', () => {
@@ -47,6 +47,19 @@ describe('values', () => {
         expect(formatValue(true, {type: 'bool'})).toBe('on');
         expect(formatValue(null, {type: 'number'})).toBe('—');
         expect(formatValue(NaN, {type: 'number'})).toBe('NaN');
+    });
+
+    it('moves number badges apart where they would overlap', () => {
+        expect(spread([{x: 100, y: 50}, {x: 132, y: 50}])).toEqual([95, 137]);
+        expect(spread([{x: 132, y: 50}, {x: 100, y: 55}])).toEqual([137, 95]);
+        expect(spread([{x: 100, y: 50}, {x: 150, y: 50}, {x: 110, y: 68}])).toEqual([100, 150, 110]);
+    });
+
+    it('shows a number on the picture in four digits, never wider than its box', () => {
+        expect([5.0124, 21.37, 230, 0, -12.345, 9.9996, 999.96, 12345.6].map(badgeText))
+            .toEqual(['5.012', '21.37', '230.0', '0.000', '-12.35', '10.00', '1000', '12346']);
+        for (const v of [1234567, -1234567, 1e12, -1e12, NaN])
+            expect(badgeText(v).length).toBeLessThanOrEqual(BADGE_CHARS);
     });
 
     it('step by their resolution, else a hundredth of their range', () => {
