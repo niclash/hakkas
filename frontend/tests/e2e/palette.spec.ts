@@ -99,3 +99,35 @@ test.describe("with bool and string ports", () => {
         await expect(page.getByTestId("socket-legend").locator("li")).toHaveText(["number", "bool", "string"]);
     });
 });
+
+// Without a process or type open there is nothing to put a block in.
+test("the block types show only while a process is open", async ({page, engine}) => {
+    await loggedIn(page, engine.url);
+    await expect(page.getByTestId("process")).not.toHaveCount(0);
+    await expect(page.getByTestId("process-new")).toBeVisible();
+    await expect(page.getByTestId("palette-search")).toHaveCount(0);
+    await page.getByTestId("editor").click({button: "right"});
+    await expect(page.getByTestId("context-menu")).toHaveCount(0);
+    await openProcess(page, "Simple Example");
+    await expect(page.getByTestId("palette-search")).toBeVisible();
+    await expect(page.getByTestId("new-hint")).toHaveCount(0);
+    await page.getByTestId("process-map").click();
+    await expect(page.getByTestId("palette-search")).toHaveCount(0);
+});
+
+test.describe("without any process", () => {
+    test.use({graphs: []});
+
+    test("a balloon points at New…, until there is one", async ({page, engine}) => {
+        await loggedIn(page, engine.url);
+        await expect(page.getByTestId("new-hint")).toBeVisible();
+        await page.getByTestId("process-new").click();
+        await expect(page.getByTestId("new-hint")).toHaveCount(0);
+        await page.fill("#newProcessName", "First");
+        await page.getByTestId("dialog-ok").click();
+        await expect(page.getByTestId("palette-search")).toBeVisible();
+        await entry(page, "math/Add2").click();
+        await expect(block(page, "Add2_1")).toHaveCount(1);
+        await expect(page.getByTestId("new-hint")).toHaveCount(0);
+    });
+});

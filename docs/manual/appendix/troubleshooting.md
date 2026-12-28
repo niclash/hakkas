@@ -22,6 +22,7 @@ Most problems show in one of three places:
 | Symptom | Cause and remedy |
 |---|---|
 | No block types, no *New…* | Your role is viewer or operator (Section 10.1). |
+| *New…*, but no block types | No process is open. Open one from the list, or make one with *New…*. |
 | *Not permitted: …* | Your role may not do that. |
 | *Input already connected: block.port* | An input has one source. Remove the connection, value or binding first, or draw the new connection over it (it replaces a connection or value). |
 | *Node exists: name* | Another block in the process has that name. |

@@ -483,6 +483,8 @@ const openMenu = (event: MouseEvent, context: unknown) => {
   const where = {x: event.clientX - origin.left, y: event.clientY - origin.top, at: editor.pointAt(event.clientX, event.clientY)};
   let open: Omit<OpenMenu, "items" | "x" | "y" | "at"> | undefined;
   if (context === "root") {
+    if (vueModel.currentGraphId.value === "")       // nothing is open to do anything in
+      return;
     const selected = editor.blockSelection?.selection.ids().length ?? 0;
     open = {target: {kind: "canvas", watchingAll: live.all, canPaste: hasClip(), selected}};
   } else if (context instanceof ValueNode) {

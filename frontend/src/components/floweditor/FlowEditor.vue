@@ -59,7 +59,8 @@ onMounted(() => {
   <div class="hk-workspace">
     <SidePane side="left">
       <Processes ref="procs" :current="mapOpen ? '' : vueModel.currentGraphId.value" @onSelection="(processName:string) => {openProcess(processName)}"/>
-      <Components v-if="can.edit" ref="comps" @onSelection="(compType:string) => {addComponent(compType)}"
+      <!-- Only with a process or type open to put a block in (06 §4.5). -->
+      <Components v-if="can.edit && !mapOpen && vueModel.currentGraphId.value !== ''" ref="comps" @onSelection="(compType:string) => {addComponent(compType)}"
                   @openType="(type: string) => openProcess(type)"/>
     </SidePane>
     <!-- The process map (06 §4.17) in the editor's place; the editor stays, hidden. -->

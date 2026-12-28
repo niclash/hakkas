@@ -47,6 +47,7 @@ test("a type's address", async ({page, engine}) => {
     await other.command("graph", "addnode", {graph: "user/Pair", id: "p", component: "math/Add2"});
     other.send("network", "persist", {graph: "user/Pair"});
     await loggedIn(page, engine.url);
+    await openProcess(page, "Simple Example");
     await page.locator("[data-testid=open-type][data-type='user/Pair']").click();
     await expect(page).toHaveURL(/\/\?type=user%2FPair$/);
     await expect(page).toHaveTitle("Pair — Hakkas");

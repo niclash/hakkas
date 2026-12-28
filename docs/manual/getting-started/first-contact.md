@@ -59,7 +59,8 @@ a process, *Upload…* and *Download…* move processes between controllers and 
 
 **③ The block types** are every type you can add, grouped in families: *Math*, *Compare*,
 *Logic*, *Process*, *Timing*, and your own composite types. Type part of a name in the search field to find
-one. Click a type to add a block of it, or drag it to where you want it.
+one. Click a type to add a block of it, or drag it to where you want it. The list shows while a
+process is open.
 
 **④ The environment** describes the controller's I/O: its name (here `thermostat`), the carrier board
 and each slot with its module and channels. *Device* opens a picture of the controller with every

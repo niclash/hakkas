@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import {PROGRAMMER, expect, type Page, test, VIEWER} from "./fixtures";
-import {loggedIn, login, processItem} from "./ui";
+import {loggedIn, login, openProcess, processItem} from "./ui";
 
 // 06 §2: connection and login.
 
@@ -10,6 +10,7 @@ test("logging in shows every block type and every process", async ({page, engine
     const count = (await other.next(m => m.command === "componentsready")).payload;
 
     await loggedIn(page, engine.url);
+    await openProcess(page, "Simple Example");
     await expect(page.getByTestId("block-type")).toHaveCount(count);
     await expect(page.locator("[data-type='math/Add2']")).toBeVisible();
     // 03 §3 (plan task 47): the comparisons are their own section; the bitwise blocks are gone.

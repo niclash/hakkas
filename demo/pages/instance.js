@@ -8,8 +8,8 @@ const post = action => fetch(`${api}/${action}`, {method: 'POST', headers: {'Con
 
 const TIPS = {
     shared: `<h2>Three programs are running</h2>
-<p>Log in on the left. The controller's inputs and outputs are on the right: move a slider there, or tick a box, and follow
-the value into the program. Open a program, right-click its canvas and choose <em>Watch all connections</em> to see the values.</p>
+<p>Log in to the <em>Editor</em>, open a program, right-click its canvas and choose <em>Watch all connections</em> to see its values.
+Then move a slider or tick a box under <em>Emulator</em>, at the top right: those are the controller's inputs and outputs.</p>
 <dl>
 <dt>Stairwell Light</dt><dd>Tick <b>io3-di[1]</b>, the push button: the light, <b>io6-dq[1]</b>, is on for 15 seconds. Untick and tick for more.
 Raise the daylight, <b>io2-ai[1]</b>, over 3 V, and it stays off. Then make it 5 seconds: change the <em>15</em> in the program.</dd>
@@ -21,13 +21,13 @@ Over 95 % the alarm lamp, <b>io6-dq[3]</b>, lights: acknowledge it with <b>io3-d
 <p>Then make a process of your own with <em>New…</em>, or add a block to one of these. Anything goes: it all starts afresh by itself.</p>`,
     own: `<h2>Your first program</h2>
 <ol>
-<li>Log in on the left. You are its administrator.</li>
+<li>Log in to the <em>Editor</em>. You are its administrator.</li>
 <li><em>New…</em> makes an empty process. Drag blocks from the list onto the canvas, and draw from an output's dot to an input's.</li>
 <li>Right-click a block's port and choose <em>Bind to environment…</em> to connect it to one of the controller's channels.</li>
-<li>Start the process, and set the inputs on the right: its outputs show there too.</li>
+<li>Start the process, and set the inputs under <em>Emulator</em>, at the top right: its outputs show there too.</li>
 <li><b>Save</b> the process to keep it. A controller without visitors is stopped after a while, and starts again from what was saved.</li>
 </ol>
-<p>Other modules? Change them under <em>Settings</em> on the right, <em>Persist</em>, and then <em>Restart</em> at the top.</p>
+<p>Other modules? Change them under <em>Emulator</em>, <em>Settings</em>, then <em>Persist</em>, and then <em>Restart</em> at the top.</p>
 <p>The <a href="https://currentmakers.com/software/hakkas/manual/" target="_blank" rel="noopener">User's Manual</a> builds a thermostat step by step.</p>`,
 };
 
@@ -125,24 +125,24 @@ function view(v) {
     for (const b of views)
         b.setAttribute('aria-pressed', String(b.dataset.view === v));
 }
+// The browser remembers the last one, for all of the demo's controllers.
+const VIEW = 'hakkas-demo.view';
 for (const b of views)
-    b.onclick = () => view(b.dataset.view);
-view(innerWidth < 1100 ? 'editor' : 'both');
-
-const divider = $('divider');
-const width = percent => $('frames').style.setProperty('--editor', `${Math.min(80, Math.max(20, percent))}%`);
-let at = (1 - 545 / innerWidth) * 100;
-divider.onpointerdown = e => {
-    divider.setPointerCapture(e.pointerId);
-    document.body.classList.add('dragging');        // or the frames would take the pointer
-};
-divider.onpointermove = e => divider.hasPointerCapture(e.pointerId) && width(at = e.clientX / innerWidth * 100);
-divider.onpointerup = divider.onpointercancel = () => document.body.classList.remove('dragging');
-divider.onkeydown = e => {
-    const by = {ArrowLeft: -3, ArrowRight: 3}[e.key];
-    if (by !== undefined)
-        width(at = Math.min(80, Math.max(20, at + by)));
-};
+    b.onclick = () => {
+        view(b.dataset.view);
+        try {
+            localStorage.setItem(VIEW, b.dataset.view);
+        } catch {
+            // Not kept, then.
+        }
+    };
+let last;
+try {
+    last = localStorage.getItem(VIEW);
+} catch {
+    // As at first.
+}
+view(last === 'emulator' ? last : 'editor');
 
 await ask(post('start'));
 setInterval(tick, 5000);

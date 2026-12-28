@@ -61,15 +61,10 @@ button:disabled { opacity: .45; cursor: default; }
 .views button:first-child { border-radius: .4rem 0 0 .4rem; }
 .views button:last-child { border-radius: 0 .4rem .4rem 0; }
 .views button[aria-pressed=true] { background: #064e3b; color: #d1fae5; }
-.frames { flex: 1; min-height: 0; display: flex; }
-.frames iframe { border: 0; height: 100%; min-width: 0; background: #fff; }
-#editor { width: var(--editor, calc(100% - 545px)); }
-#emulator { flex: 1; }
-.divider { flex: none; width: 8px; cursor: col-resize; background: var(--line); touch-action: none; }
-.divider:hover { background: var(--accent); }
-.dragging iframe { pointer-events: none; }
-[data-view=editor] #editor, [data-view=emulator] #emulator { width: 100%; flex: 1; }
-[data-view=editor] :is(#emulator, .divider), [data-view=emulator] :is(#editor, .divider) { display: none; }
+.frames { flex: 1; min-height: 0; position: relative; }
+/* Both keep their size while hidden: the editor fits its canvas to it. */
+.frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+[data-view=editor] #emulator, [data-view=emulator] #editor { visibility: hidden; }
 .message { margin: 0; padding: .6rem 1rem; background: #064e3b; }
 .tips { position: absolute; z-index: 2; left: .8rem; bottom: .8rem; width: min(22rem, calc(100vw - 1.6rem)); max-height: calc(100vh - 11rem); overflow: auto; background: var(--surface); border: 1px solid #334155; border-radius: .6rem; padding: 1rem 1.3rem; box-shadow: 0 12px 40px #000a; font-size: .95rem; }
 .tips ol { padding-left: 1.3rem; }
@@ -80,6 +75,4 @@ button:disabled { opacity: .45; cursor: default; }
 @media (max-width: 900px) {
   .builder { grid-template-columns: 1fr; }
   .level:not(.own) { flex-direction: column; align-items: flex-start; }
-  .views button[data-view=both] { display: none; }
-  .views button[data-view=editor] { border-radius: .4rem 0 0 .4rem; border-left: 1px solid #334155; }
 }

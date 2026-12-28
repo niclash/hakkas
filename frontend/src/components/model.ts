@@ -213,6 +213,8 @@ export const vueModel: {
     role: Ref<string>,
     // The engine's runtime:runtime (its label, version, id), for the About view.
     runtime: Ref<Record<string, unknown> | undefined>,
+    // The block types have come after the login; the processes follow at once (02 §3.2).
+    listed: Ref<boolean>,
     components: Ref<UnwrapRef<ComponentEvent[]>>,
     selectedComponent: string,
     connection: ShallowRef<WsConnection | undefined>,
@@ -222,6 +224,7 @@ export const vueModel: {
     graphs: ref(new Map<string, Graph>()),
     currentGraph: {id: "", name: "", icon: "", description: "", library: "", main: false},
     currentGraphId: ref(""),
+    listed: ref(false),
     components: ref([]),
     pipesDisabled: false,
     selectedBlocks: ref([]),
@@ -286,6 +289,7 @@ export function openGraph(conn: WsConnection | undefined, id: string) {
 export function attachModel(conn: WsConnection) {
     vueModel.graphs.value = new Map<string, Graph>();
     vueModel.components.value = [];
+    vueModel.listed.value = false;
     componentTemplates = {};
     typesFrom = undefined;
     toOpen = undefined;
@@ -316,6 +320,7 @@ export function attachModel(conn: WsConnection) {
     });
     proto.component.addListener("onComponentsReady", () => {
         typesFrom = conn;
+        vueModel.listed.value = true;
         const open = toOpen;
         toOpen = undefined;
         if (open?.conn === conn)

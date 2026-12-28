@@ -7,7 +7,12 @@
                 aria-controls="hk-process-list" @click="toggle">Processes<template v-if="collapsed"> ({{ vueModel.graphs.value.size }})</template></button>
       </h2>
       <span class="hk-panel-buttons">
-        <button v-if="can.manage" class="hk-button small" type="button" data-testid="process-new" @click="openNewProcessPopup()">New…</button>
+        <span v-if="can.manage" class="hk-balloon-anchor">
+          <button class="hk-button small" type="button" data-testid="process-new" :aria-describedby="showHint ? 'hk-new-hint' : undefined"
+                  @click="openNewProcessPopup()">New…</button>
+          <span v-if="showHint" id="hk-new-hint" class="hk-balloon" role="note" data-testid="new-hint">
+            <strong>Start here.</strong> Make a process, and the blocks to build it with appear below.</span>
+        </span>
         <button v-if="mayUpload" class="hk-button small" type="button" data-testid="process-upload"
                 title="Upload process files, a backup or type files" @click="uploadInput?.click()">Upload…</button>
         <button class="hk-button small" type="button" data-testid="process-downloads"
@@ -199,6 +204,9 @@ const showNewProcessPopup = ref(false);
 const newProcessName = ref("");
 const newProcessDescription = ref("");
 const created = ref<string | undefined>();
+
+// Without a process there is one thing to do first: a balloon points at it.
+const showHint = computed(() => vueModel.listed.value && vueModel.graphs.value.size === 0 && !showNewProcessPopup.value);
 
 const openNewProcessPopup = () => {
   newProcessName.value = "";

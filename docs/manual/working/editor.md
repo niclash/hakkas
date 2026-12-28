@@ -60,7 +60,7 @@ Your selection is your own: other people looking at the process do not see it.
 
 ## 5.3 Adding blocks, and the context menus
 
-**From the palette.** The *Block types* panel lists every type by family:
+**From the palette.** The *Block types* panel shows while a process is open, and lists every type by family:
 - *Math*, *Compare*, *Logic*, *Process* and *Timing* for the built-in types;
 - one family for each group of composite types, such as *User*.
 

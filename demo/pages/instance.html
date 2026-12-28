@@ -21,14 +21,13 @@
     <button id="restart" class="plain" title="As if its power went off and on: what was not saved is lost" hidden>Restart</button>
     <button id="delete" class="plain" hidden>Delete</button>
     <span class="views" role="group" aria-label="View">
-      <button data-view="both">Both</button><button data-view="editor">Editor</button><button data-view="emulator">Inputs and outputs</button>
+      <button data-view="editor">Editor</button><button data-view="emulator">Emulator</button>
     </span>
   </header>
   <aside id="tips" class="tips" hidden></aside>
   <p id="message" class="message" role="status">Starting the controller…</p>
   <main id="frames" class="frames" hidden>
     <iframe id="editor" title="The Hakkas editor"></iframe>
-    <div id="divider" class="divider" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0"></div>
     <iframe id="emulator" title="The controller's inputs and outputs"></iframe>
   </main>
 </body>

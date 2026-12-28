@@ -486,6 +486,44 @@ h1, h2, h3 {
   color: var(--hk-text);
 }
 
+/* A balloon under a button, pointing at it. */
+.hk-balloon-anchor {
+  position: relative;
+}
+
+.hk-balloon {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 10px);
+  left: 0;
+  width: 200px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--hk-accent);
+  color: var(--hk-accent-text);
+  box-shadow: var(--hk-shadow);
+  font-size: 13px;
+  line-height: 1.4;
+  /* Not in the moment after a login before the processes have come. */
+  animation: hk-balloon-in 0.2s 0.8s backwards;
+}
+
+@keyframes hk-balloon-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.hk-balloon::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 16px;
+  border: 7px solid transparent;
+  border-bottom-color: var(--hk-accent);
+}
+
 /* ---- Lists: processes and block types --------------------------------------------- */
 
 .hk-list {
